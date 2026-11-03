@@ -17,7 +17,8 @@ namespace Terrain.Dev;
 /// Isolated ground-rendering cost: same level, same camera, sun with shadows, procedural sky, no decals, SSAO, fog or
 /// UI. Measures GPU time with the viewport's render timer (3 s settle, then 3 s average), prints it, quits.
 /// godot --path . res://dev/perf_probe.tscn -- --mode MODE [--view x,z,yaw,pitch,dist] [--splits 1|2|4] [--shadowdist m] [--shadowsize px] [--skip mesh,mesh]
-/// Modes: none, flat (vertex colours only), ground (our renderer), ground_foliage, t3d, t3d_lite, t3d_foliage.
+/// Modes: none, flat (vertex colours only), ground (our renderer), ground_foliage, gpu_grass (ground_foliage with the clump
+/// grass replaced by the GPU grass field experiment, dev/gpu_grass/), t3d, t3d_lite, t3d_foliage.
 /// </summary>
 public partial class PerfProbe : Node3D
 {
@@ -27,6 +28,8 @@ public partial class PerfProbe : Node3D
     double _clock, _gpu, _cpu, _frames;
     int _samples;
     Rid _viewport;
+    GpuGrass _grass;
+    string _shot;
 
     public override void _Ready()
     {
@@ -61,10 +64,18 @@ public partial class PerfProbe : Node3D
                 new GroundRenderer(this).Build(world, ground, textures);
                 break;
             case "ground_foliage":
+            case "gpu_grass":
                 var foliage = Foliage();
+                new GroundRenderer(this).Build(world, ground, textures, foliage);
+                if (_mode == "gpu_grass")
+                {
+                    _grass = new GpuGrass();
+                    AddChild(_grass);
+                    _grass.Build(world, foliage, meshes);
+                    foreach (var id in GpuGrass.GrassMeshes(meshes)) foliage.ByMesh.Remove(id);
+                }
                 // --skip a,b drops those meshes, to see what each one costs
                 foreach (var id in Arg("--skip", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) foliage.ByMesh.Remove(id);
-                new GroundRenderer(this).Build(world, ground, textures, foliage);
                 var instancer = new FoliageInstancer(this);
                 instancer.LoadMeshes(meshes);
                 instancer.Build(foliage);
@@ -104,6 +115,7 @@ public partial class PerfProbe : Node3D
 
         int shadowSize = int.Parse(Arg("--shadowsize", "0"));
         if (shadowSize > 0) RenderingServer.DirectionalShadowAtlasSetSize(shadowSize, true);
+        _shot = Arg("--shot", "");
         _viewport = GetViewport().GetViewportRid();
         RenderingServer.ViewportSetMeasureRenderTime(_viewport, true);
     }
@@ -117,10 +129,16 @@ public partial class PerfProbe : Node3D
         _frames += delta;
         _samples++;
         if (_clock < 6) return;
+        if (_grass != null)
+        {
+            _grass.ReadStats();
+            GD.Print($"[Probe] gpu grass blades: near {_grass.Stats.hi}, far {_grass.Stats.lo}, overflow {_grass.Stats.overflow}");
+        }
         GD.Print($"[Probe] {_mode,-14} gpu {_gpu / _samples:F3} ms, render cpu {_cpu / _samples:F3} ms, frame {_frames / _samples * 1000:F2} ms, " +
                  $"{Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame) / 1e6:F2} M prims, " +
                  $"{Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draws");
         SetProcess(false);
+        if (_shot != "") GetViewport().GetTexture().GetImage().SavePng(_shot);
         GetTree().Quit();
     }
 
