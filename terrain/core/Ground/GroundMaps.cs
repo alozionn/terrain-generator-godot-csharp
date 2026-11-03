@@ -68,16 +68,16 @@ public sealed class GroundMaps
                 if (b + 1 < bands.Length && h > bands[b + 1].From - blend)
                 {
                     upper = b + 1;
-                    t = Noise.SmoothStep(bands[upper].From - blend, bands[upper].From + blend, h);
+                    t = Maths.SmoothStep(bands[upper].From - blend, bands[upper].From + blend, h);
                 }
                 else if (b > 0 && h < bands[b].From + blend)
                 {
                     lower = b - 1;
-                    t = Noise.SmoothStep(bands[b].From - blend, bands[b].From + blend, h);
+                    t = Maths.SmoothStep(bands[b].From - blend, bands[b].From + blend, h);
                 }
                 byte baseTex = bandTex[lower], overTex = bandTex[upper];
                 var tint = Vector3.Lerp(bandTint[lower], bandTint[upper], t);
-                float c = hasCliff ? Noise.SmoothStep(cosStart, cosFull, NormalY(w, x, z)) : 0f;
+                float c = hasCliff ? Maths.SmoothStep(cosStart, cosFull, NormalY(w, x, z)) : 0f;
                 // erosion: bare rock on gully crests, softer ground down the creases
                 float ridge = w.Ridge[i], crest = MathF.Max(0f, ridge), crease = MathF.Max(0f, -ridge);
                 if (hasCliff && ridge != 0) c = Math.Clamp(c + ero.CrestRock * crest - ero.CreaseSoften * crease, 0f, 1f);
@@ -91,7 +91,7 @@ public sealed class GroundMaps
                     tint *= Vector3.Lerp(Vector3.One, biome.Tint[i], applies);
                     float px = x * w.SampleSpacing, pz = z * w.SampleSpacing, f = biome.Frequency[i];
                     float p = biome.Amount[i] * applies
-                            * Noise.SmoothStep(biome.Threshold[i], biome.Threshold[i] + 0.25f, patchNoise.Fbm(px * f, pz * f, 3));
+                            * Maths.SmoothStep(biome.Threshold[i], biome.Threshold[i] + 0.25f, patchNoise.Fbm(px * f, pz * f, 3));
                     if (w.IsPlayable(Math.Min(w.Cells - 1, x / w.SamplesPerCell), Math.Min(w.Cells - 1, z / w.SamplesPerCell))) p *= biome.Playable[i];
                     // patches use the overlay only where no band edge holds it
                     if (bi >= 0 && biome.PatchTex[bi] != 255 && t < 0.02f && p > 0.01f && biome.PatchTex[bi] != baseTex)
@@ -109,7 +109,7 @@ public sealed class GroundMaps
                     // whatever the bands and patches show here (the one showing more becomes the base), so a band edge
                     // or a patch never cuts a road in two
                     float edge = 0.08f * roadNoise.Fbm(x * w.SampleSpacing * 0.2f, z * w.SampleSpacing * 0.2f, 2);
-                    float r = road.Amount * Noise.SmoothStep(0.86f, 0.96f, w.Path[i] + edge);
+                    float r = road.Amount * Maths.SmoothStep(0.86f, 0.96f, w.Path[i] + edge);
                     if (w.IsPlayable(Math.Min(w.Cells - 1, x / w.SamplesPerCell), Math.Min(w.Cells - 1, z / w.SamplesPerCell))) r *= road.Playable;
                     float under = baseTex == overTex ? 0f : MathF.Min(t, 1f - t);
                     if (r > under)
@@ -138,7 +138,7 @@ public sealed class GroundMaps
                 if (hasCrease && crease > 0.05f)
                 {
                     // scree and soil collect in the creases, taking the overlay unless something shows more there
-                    float amount = ero.CreaseAmount * Noise.SmoothStep(0.1f, 0.7f, crease);
+                    float amount = ero.CreaseAmount * Maths.SmoothStep(0.1f, 0.7f, crease);
                     if (amount > t && creaseTex != baseTex)
                     {
                         overTex = creaseTex;
@@ -238,44 +238,9 @@ public sealed class GroundMaps
             f.Playable[i] = d?.PlayablePatches ?? 1f;
         }
         int radius = Math.Max(1, (int)MathF.Round(w.RegionBlend / w.SampleSpacing));
-        Blur(w.Samples, radius, f.Tint);
-        foreach (var field in new[] { f.Amount, f.Frequency, f.Threshold, f.Playable }) Blur(w.Samples, radius, field);
+        Maths.BoxBlur(w.Samples, radius, f.Tint);
+        foreach (var field in new[] { f.Amount, f.Frequency, f.Threshold, f.Playable }) Maths.BoxBlur(w.Samples, radius, field);
         return f;
-    }
-
-    /// <summary>Separable box blur over an n x n field, clamped at the edges.</summary>
-    static void Blur(int n, int radius, Vector3[] field)
-    {
-        var tmp = new Vector3[field.Length];
-        for (int pass = 0; pass < 2; pass++)
-        {
-            var (src, dst) = pass == 0 ? (field, tmp) : (tmp, field);
-            int step = pass == 0 ? 1 : n, across = pass == 0 ? n : 1;
-            for (int a = 0; a < n; a++)
-                for (int b = 0; b < n; b++)
-                {
-                    Vector3 sum = Vector3.Zero;
-                    for (int k = -radius; k <= radius; k++) sum += src[a * across + Math.Clamp(b + k, 0, n - 1) * step];
-                    dst[a * across + b * step] = sum / (2 * radius + 1);
-                }
-        }
-    }
-
-    static void Blur(int n, int radius, float[] field)
-    {
-        var tmp = new float[field.Length];
-        for (int pass = 0; pass < 2; pass++)
-        {
-            var (src, dst) = pass == 0 ? (field, tmp) : (tmp, field);
-            int step = pass == 0 ? 1 : n, across = pass == 0 ? n : 1;
-            for (int a = 0; a < n; a++)
-                for (int b = 0; b < n; b++)
-                {
-                    float sum = 0;
-                    for (int k = -radius; k <= radius; k++) sum += src[a * across + Math.Clamp(b + k, 0, n - 1) * step];
-                    dst[a * across + b * step] = sum / (2 * radius + 1);
-                }
-        }
     }
 
     static float NormalY(WorldData w, int x, int z)

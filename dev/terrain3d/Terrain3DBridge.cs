@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using Godot;
+using Terrain.Core;
 using Terrain.Core.Foliage;
 using Terrain.Core.Ground;
 using Terrain.Core.World;
@@ -138,9 +139,9 @@ internal sealed class Terrain3DBridge
         for (int i = 0; i < n * n; i++)
         {
             var t = g.Tint[Source(w, i, n)];
-            px[i * 4] = (byte)(Math.Clamp(t.X, 0f, 1f) * 255f);
-            px[i * 4 + 1] = (byte)(Math.Clamp(t.Y, 0f, 1f) * 255f);
-            px[i * 4 + 2] = (byte)(Math.Clamp(t.Z, 0f, 1f) * 255f);
+            px[i * 4] = Maths.ToByte(t.X);
+            px[i * 4 + 1] = Maths.ToByte(t.Y);
+            px[i * 4 + 2] = Maths.ToByte(t.Z);
             px[i * 4 + 3] = 128;
         }
         return Image.CreateFromData(n, n, false, Image.Format.Rgba8, px);

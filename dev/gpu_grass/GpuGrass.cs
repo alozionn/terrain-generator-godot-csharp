@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrain.Core;
 using Terrain.Core.Foliage;
 using Terrain.Core.Level;
 using Terrain.Core.World;
@@ -120,8 +121,9 @@ public partial class GpuGrass : Node3D
         // clumps land on one sample each: spread them over their neighbours so density is a field, not dots
         for (int pass = 0; pass < 2; pass++)
         {
-            blades = Blur(blades, n); tall = Blur(tall, n); flower = Blur(flower, n); tallH = Blur(tallH, n);
-            tallC = Blur(tallC, n); headC = Blur(headC, n);
+            foreach (var f in new[] { blades, tall, flower, tallH }) Maths.BoxBlur(n, 1, f);
+            Maths.BoxBlur(n, 1, tallC);
+            Maths.BoxBlur(n, 1, headC);
         }
 
         var field = new byte[n * n * 4];
@@ -157,44 +159,6 @@ public partial class GpuGrass : Node3D
         _meshHi = BladeMesh(far: false);
         _meshLo = BladeMesh(far: true);
         RenderingServer.CallOnRenderThread(Callable.From(() => RtInit(place, fin, scenario, _meshHi, _meshLo)));
-    }
-
-    static float[] Blur(float[] src, int n)
-    {
-        var dst = new float[src.Length];
-        for (int z = 0; z < n; z++)
-            for (int x = 0; x < n; x++)
-            {
-                float s = 0; int c = 0;
-                for (int dz = -1; dz <= 1; dz++)
-                    for (int dx = -1; dx <= 1; dx++)
-                    {
-                        int xx = x + dx, zz = z + dz;
-                        if (xx < 0 || zz < 0 || xx >= n || zz >= n) continue;
-                        s += src[zz * n + xx]; c++;
-                    }
-                dst[z * n + x] = s / c;
-            }
-        return dst;
-    }
-
-    static System.Numerics.Vector3[] Blur(System.Numerics.Vector3[] src, int n)
-    {
-        var dst = new System.Numerics.Vector3[src.Length];
-        for (int z = 0; z < n; z++)
-            for (int x = 0; x < n; x++)
-            {
-                var s = System.Numerics.Vector3.Zero; int c = 0;
-                for (int dz = -1; dz <= 1; dz++)
-                    for (int dx = -1; dx <= 1; dx++)
-                    {
-                        int xx = x + dx, zz = z + dz;
-                        if (xx < 0 || zz < 0 || xx >= n || zz >= n) continue;
-                        s += src[zz * n + xx]; c++;
-                    }
-                dst[z * n + x] = s / c;
-            }
-        return dst;
     }
 
     /// <summary>A unit blade: UV.y 0 root .. 1 tip, x across (-0.5..0.5). Near: four pairs and a tip; far: one triangle.</summary>

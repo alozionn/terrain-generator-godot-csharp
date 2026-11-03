@@ -68,13 +68,13 @@ public static class GraphStage
                 float px = x * w.SampleSpacing, pz = z * w.SampleSpacing;
                 float kf = MathF.Exp(-(reach - dist[i]) / FloorBlend);
                 float floor = (sumH[i] + kf * fallback) / (sumW[i] + kf);
-                float path = road[i] == float.MaxValue ? 0f : 1f - Noise.SmoothStep(-0.5f, RoadClearance, road[i]);
+                float path = road[i] == float.MaxValue ? 0f : 1f - Maths.SmoothStep(-0.5f, RoadClearance, road[i]);
                 // the outline wanders, but never across a road
                 float d = dist[i] + walls.Ragged * Math.Clamp(edge.Fbm(px * 0.05f, pz * 0.05f, 3) * 2f, -1f, 1f) * (1f - path);
                 float height = walls.Height * Math.Clamp(1f + walls.Noise * 1.6f * tops.Fbm(px * 0.02f, pz * 0.02f, 3), 0.25f, 1.8f);
-                float ground = floor + height * Noise.SmoothStep(0f, wallWidth, d);
+                float ground = floor + height * Maths.SmoothStep(0f, wallWidth, d);
                 w.Height[i] += w.LandMask[i] * (ground - landHeight);
-                w.Wall[i] = Noise.SmoothStep(0f, wallWidth * 0.5f, d);
+                w.Wall[i] = Maths.SmoothStep(0f, wallWidth * 0.5f, d);
                 w.Path[i] = path;
                 surface[i] = w.Height[i];
             }

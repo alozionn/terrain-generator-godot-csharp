@@ -22,11 +22,11 @@ public static class ShapeStage
                     float px = x * w.SampleSpacing, pz = z * w.SampleSpacing;
                     float d = Distance((px - half) / size, (pz - half) / size, f);
                     d += f.CoastNoise * noise.Fbm(px * coastFreq, pz * coastFreq, 3);
-                    land = Noise.SmoothStep(f.Radius + f.Edge * 0.5f, f.Radius - f.Edge * 0.5f, d);
+                    land = Maths.SmoothStep(f.Radius + f.Edge * 0.5f, f.Radius - f.Edge * 0.5f, d);
                     // past the coast the shelf drops off following the coastline, and is open sea at every map border
                     float border = MathF.Max(MathF.Abs(px - half), MathF.Abs(pz - half)) / size;
                     float coast = f.Radius + f.Edge * 0.5f, shelfEnd = f.Shelf > 0 ? MathF.Min(0.5f, coast + f.Shelf) : 0.5f;
-                    float drop = MathF.Max(Noise.SmoothStep(coast, shelfEnd, d), Noise.SmoothStep(0.46f, 0.5f, border));
+                    float drop = MathF.Max(Maths.SmoothStep(coast, shelfEnd, d), Maths.SmoothStep(0.46f, 0.5f, border));
                     bed += (f.OpenSeaDepth - f.SeaDepth) * drop;
                 }
                 w.LandMask[i] = land;

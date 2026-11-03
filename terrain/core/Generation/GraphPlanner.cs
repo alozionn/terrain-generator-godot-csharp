@@ -403,15 +403,15 @@ public static class GraphPlanner
                 if (plan.Places.Any(p => Vector2.Distance(q, p.Centre) < p.Radius + host.Width)) continue;
                 float side = Unit(s, n + 2) < 0.5f ? -1f : 1f;
                 var dir = Turned(tangent, side * (MathF.PI * 0.5f + (Unit(s, n + 3) - 0.5f) * 0.9f));
-                float radius = Lerp(pk.Radius, Unit(s, n + 4));
-                float reach = MathF.Max(Lerp(pk.Reach, Unit(s, n + 5)), radius + host.Width * 0.5f + 4f);
+                float radius = Maths.Lerp(pk.Radius, Unit(s, n + 4));
+                float reach = MathF.Max(Maths.Lerp(pk.Reach, Unit(s, n + 5)), radius + host.Width * 0.5f + 4f);
                 var centre = q + dir * reach;
                 if (MathF.Min(MathF.Min(centre.X, centre.Y), MathF.Min(size - centre.X, size - centre.Y)) < radius + Margin) continue;
                 if (LandAt(w, centre) < 0.95f || !RingOnLand(w, centre, radius)) continue;
                 if (plan.Places.Any(p => Vector2.Distance(centre, p.Centre) < radius + p.Radius + Gap)) continue;
                 if (plan.Paths.Any(p => DistanceToPolyline(centre, p.Points) < radius + p.Width * 0.5f + (p == host ? 3f : wallGap))) continue;
 
-                float rise = Math.Clamp(Lerp(pk.Rise, Unit(s, n + 6)), -g.MaxGrade * reach, g.MaxGrade * reach);
+                float rise = Math.Clamp(Maths.Lerp(pk.Rise, Unit(s, n + 6)), -g.MaxGrade * reach, g.MaxGrade * reach);
                 var place = new PlannedPlace
                 {
                     Id = $"pocket{i + 1}", Role = PlaceRole.Pocket, Centre = centre, Origin = centre, Radius = radius, Height = hq + rise,
@@ -591,6 +591,5 @@ public static class GraphPlanner
         MinBuildable = z.MinBuildable,
     };
 
-    static float Unit(uint seed, int n) => (Seeds.Hash(n, 0, seed) >> 8) * (1f / 16777216f);
-    static float Lerp(float[] range, float t) => range is { Length: > 0 } ? range[0] + (range[^1] - range[0]) * t : 0f;
+    static float Unit(uint seed, int n) => Seeds.Unit(Seeds.Hash(n, 0, seed));
 }

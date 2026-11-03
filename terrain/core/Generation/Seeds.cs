@@ -24,6 +24,9 @@ public static class Seeds
         return h;
     }
 
+    /// <summary>A hash as a float in [0, 1), from its top 24 bits.</summary>
+    public static float Unit(uint h) => (h >> 8) * (1f / 16777216f);
+
     public static uint Hash(int x, int y, uint seed) =>
         Mix(seed ^ unchecked((uint)x * 0x8da6b343u) ^ unchecked((uint)y * 0xd8163841u));
 }

@@ -191,8 +191,8 @@ public static class StageImages
 
     static void Put(byte[] px, int o, Vector3 c)
     {
-        px[o] = (byte)(Math.Clamp(c.X, 0f, 1f) * 255f + 0.5f);
-        px[o + 1] = (byte)(Math.Clamp(c.Y, 0f, 1f) * 255f + 0.5f);
-        px[o + 2] = (byte)(Math.Clamp(c.Z, 0f, 1f) * 255f + 0.5f);
+        px[o] = Maths.ToByte(c.X);
+        px[o + 1] = Maths.ToByte(c.Y);
+        px[o + 2] = Maths.ToByte(c.Z);
     }
 }

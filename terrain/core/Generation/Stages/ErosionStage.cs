@@ -86,7 +86,7 @@ public static class ErosionStage
         for (int i = 0; i < h.Length; i++)
         {
             // keep the coast and anything near sea level as the layout made it
-            float land = Noise.SmoothStep(valley, valley + 2f, h[i]);
+            float land = Maths.SmoothStep(valley, valley + 2f, h[i]);
             if (land <= 0) continue;
             float next = h[i] + delta[i] * total * scale * land;
             h[i] = MathF.Max(next, MathF.Min(h[i], 0.4f));
@@ -132,7 +132,7 @@ public static class ErosionStage
             for (int dx = 0; dx < 4; dx++)
             {
                 uint hash = Seeds.Hash(cx + dx, cz + dz, seed);
-                float ox = (cx + dx + Unit(hash)) * size, oz = (cz + dz + Unit(Seeds.Mix(hash + 1))) * size;
+                float ox = (cx + dx + Seeds.Unit(hash)) * size, oz = (cz + dz + Seeds.Unit(Seeds.Mix(hash + 1))) * size;
                 float rx = px - ox, rz = pz - oz;
                 float t = 1f - (rx * rx + rz * rz) / reach2;
                 if (t <= 0) continue;
@@ -178,5 +178,4 @@ public static class ErosionStage
             }
     }
 
-    static float Unit(uint h) => (h >> 8) * (1f / 16777216f);
 }

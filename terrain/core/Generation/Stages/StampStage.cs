@@ -30,19 +30,19 @@ public static class StampStage
                     switch (s.Type)
                     {
                         case StampKind.Mountain:
-                            w.Height[i] += s.Height * MathF.Pow(Noise.SmoothStep(1f, 0f, r), 1.6f);
+                            w.Height[i] += s.Height * MathF.Pow(Maths.SmoothStep(1f, 0f, r), 1.6f);
                             break;
                         case StampKind.Hill:
-                            w.Height[i] += s.Height * Noise.SmoothStep(1f, 0f, r);
+                            w.Height[i] += s.Height * Maths.SmoothStep(1f, 0f, r);
                             break;
                         case StampKind.Plateau:
-                            w.Height[i] += s.Height * Noise.SmoothStep(1f, 0.6f, r);
+                            w.Height[i] += s.Height * Maths.SmoothStep(1f, 0.6f, r);
                             break;
                         case StampKind.Valley:
-                            w.Height[i] -= s.Height * Noise.SmoothStep(1f, 0f, r);
+                            w.Height[i] -= s.Height * Maths.SmoothStep(1f, 0f, r);
                             break;
                         case StampKind.Cove:
-                            float k = Noise.SmoothStep(1f, 0.35f, r);
+                            float k = Maths.SmoothStep(1f, 0.35f, r);
                             w.Height[i] += (MathF.Min(w.Height[i], -s.Height) - w.Height[i]) * k;
                             w.LandMask[i] *= 1f - k;
                             break;

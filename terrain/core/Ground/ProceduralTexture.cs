@@ -28,14 +28,12 @@ public static class ProceduralTexture
                 float n = Math.Clamp(noise.FbmTiled(x * step, y * step, Cells, Octaves) * 0.5f + 0.5f, 0f, 1f);
                 var c = Vector3.Lerp(a, b, n);
                 int o = (y * size + x) * 4;
-                pixels[o] = Byte(c.X);
-                pixels[o + 1] = Byte(c.Y);
-                pixels[o + 2] = Byte(c.Z);
-                pixels[o + 3] = Byte(n);
+                pixels[o] = Maths.ToByte(c.X);
+                pixels[o + 1] = Maths.ToByte(c.Y);
+                pixels[o + 2] = Maths.ToByte(c.Z);
+                pixels[o + 3] = Maths.ToByte(n);
             }
         });
         return pixels;
     }
-
-    static byte Byte(float v) => (byte)(Math.Clamp(v, 0f, 1f) * 255f + 0.5f);
 }

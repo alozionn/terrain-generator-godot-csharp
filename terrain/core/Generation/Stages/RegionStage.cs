@@ -24,7 +24,7 @@ public static class RegionStage
             {
                 uint h = Seeds.Hash(gx, gz, seed);
                 // keep centres off the square's edges so a 3x3 search always finds the nearest
-                centres[gz * n + gx] = ((gx + 0.15f + 0.7f * Unit(h)) * size, (gz + 0.15f + 0.7f * Unit(Seeds.Mix(h + 1))) * size);
+                centres[gz * n + gx] = ((gx + 0.15f + 0.7f * Seeds.Unit(h)) * size, (gz + 0.15f + 0.7f * Seeds.Unit(Seeds.Mix(h + 1))) * size);
             }
 
         var warpX = new Noise(Seeds.Mix(seed ^ 0x68e31da4u));
@@ -119,5 +119,4 @@ public static class RegionStage
         }
     }
 
-    static float Unit(uint h) => (h >> 8) * (1f / 16777216f);
 }

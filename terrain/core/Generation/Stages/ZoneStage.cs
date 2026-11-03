@@ -54,7 +54,7 @@ public static class ZoneStage
                     float px = x * w.SampleSpacing, pz = z * w.SampleSpacing;
                     // levelled out to a cell diagonal past the outline, so every sample of a qualifying cell is in
                     float dist = MathF.Max(0f, Outline(px, pz) - cell * 0.71f);
-                    float k = dist <= 1e-4f ? 1f : blend <= 0 ? 0f : Noise.SmoothStep(blend, 0f, dist);
+                    float k = dist <= 1e-4f ? 1f : blend <= 0 ? 0f : Maths.SmoothStep(blend, 0f, dist);
                     k *= zone.Level;
                     if (k <= 0) continue;
                     int i = w.Index(x, z);

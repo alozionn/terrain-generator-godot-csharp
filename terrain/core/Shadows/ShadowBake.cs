@@ -54,6 +54,7 @@ public static class ShadowBake
     const float Drop = 12f;
     /// <summary>Size of the dapple noise's cells, metres.</summary>
     const float DappleCell = 0.7f;
+    static readonly Noise Dapples = new(0x2545f491u);
 
     /// <param name="toSun">Direction toward the sun; it must point upward.</param>
     /// <param name="proxies">Proxies per mesh id; meshes without proxies cast nothing.</param>
@@ -184,25 +185,11 @@ public static class ShadowBake
                     // gaps between leaf clumps, sampled where the ray crosses the middle of the lobe in world space,
                     // so neighbouring texels see neighbouring gaps and the dapples come out as soft spots
                     var at = (ground + l * mid) / DappleCell;
-                    density *= MathF.Max(0f, 1f + p.Dapple * (Noise3(at.X, at.Y, at.Z) * 2f - 1f) * 1.4f);
+                    density *= MathF.Max(0f, 1f + p.Dapple * (Dapples.Value(at.X, at.Y, at.Z) * 2f - 1f) * 1.4f);
                 }
                 float depth = density * (t2 - t1);
                 map.Depth[tz * n + tx] += depth;
                 map.Reach[tz * n + tx] += depth * mid;
             }
     }
-
-    /// <summary>Smooth 3D value noise, 0..1.</summary>
-    static float Noise3(float x, float y, float z)
-    {
-        int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(y), iz = (int)MathF.Floor(z);
-        float fx = Smooth(x - ix), fy = Smooth(y - iy), fz = Smooth(z - iz);
-        float V(int dx, int dy, int dz) => (Seeds.Hash(ix + dx, (iy + dy) * 7919 + (iz + dz) * 104729, 0x2545f491u) >> 8) / 16777216f;
-        float x00 = Lerp(V(0, 0, 0), V(1, 0, 0), fx), x10 = Lerp(V(0, 1, 0), V(1, 1, 0), fx);
-        float x01 = Lerp(V(0, 0, 1), V(1, 0, 1), fx), x11 = Lerp(V(0, 1, 1), V(1, 1, 1), fx);
-        return Lerp(Lerp(x00, x10, fy), Lerp(x01, x11, fy), fz);
-    }
-
-    static float Smooth(float t) => t * t * (3 - 2 * t);
-    static float Lerp(float a, float b, float t) => a + (b - a) * t;
 }

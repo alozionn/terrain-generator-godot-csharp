@@ -67,20 +67,20 @@ public static class FoliageStage
                     for (int gx = 0; gx < n; gx++)
                     {
                         uint h = Seeds.Hash(gx, gz, s);
-                        if (Unit(h) >= p) continue;
-                        float x = (gx + Unit(Seeds.Mix(h + 1))) * sp.Spacing, z = (gz + Unit(Seeds.Mix(h + 2))) * sp.Spacing;
+                        if (Seeds.Unit(h) >= p) continue;
+                        float x = (gx + Seeds.Unit(Seeds.Mix(h + 1))) * sp.Spacing, z = (gz + Seeds.Unit(Seeds.Mix(h + 2))) * sp.Spacing;
                         if (x >= w.Size || z >= w.Size) continue;
                         if (biome >= 0)
                         {
-                            float jx = (Unit(Seeds.Mix(h + 11)) * 2 - 1) * w.RegionBlend, jz = (Unit(Seeds.Mix(h + 12)) * 2 - 1) * w.RegionBlend;
+                            float jx = (Seeds.Unit(Seeds.Mix(h + 11)) * 2 - 1) * w.RegionBlend, jz = (Seeds.Unit(Seeds.Mix(h + 12)) * 2 - 1) * w.RegionBlend;
                             if (w.BiomeAt(x + jx, z + jz) != biome) continue;
                         }
 
                         if (sp.Clusters.Threshold > -1f)
                         {
                             float c = cluster.Fbm(x * sp.Clusters.Frequency, z * sp.Clusters.Frequency, 3);
-                            float keep = Noise.SmoothStep(sp.Clusters.Threshold, sp.Clusters.Threshold + MathF.Max(1e-3f, sp.Clusters.Softness), c);
-                            if (Unit(Seeds.Mix(h + 3)) >= keep) continue;
+                            float keep = Maths.SmoothStep(sp.Clusters.Threshold, sp.Clusters.Threshold + MathF.Max(1e-3f, sp.Clusters.Softness), c);
+                            if (Seeds.Unit(Seeds.Mix(h + 3)) >= keep) continue;
                         }
 
                         int sx = Math.Min(w.Samples - 1, (int)MathF.Round(x / w.SampleSpacing)), sz = Math.Min(w.Samples - 1, (int)MathF.Round(z / w.SampleSpacing));
@@ -92,10 +92,10 @@ public static class FoliageStage
                         if (ridge < sp.Ridge[0] || ridge > sp.Ridge[^1]) continue;
                         // layout graph roads and walls; both fields are 0 without a graph, where nothing is dropped here
                         float road = w.Path[w.Index(sx, sz)];
-                        if (road > 0 && Unit(Seeds.Mix(h + 16)) >= Lerp(sp.PathDensity, 1f, 1f - road)) continue;
-                        if (wallRule && Unit(Seeds.Mix(h + 17)) >= WallKeep(sp.Wall, w.Wall[w.Index(sx, sz)])) continue;
+                        if (road > 0 && Seeds.Unit(Seeds.Mix(h + 16)) >= Maths.Lerp(sp.PathDensity, 1f, 1f - road)) continue;
+                        if (wallRule && Seeds.Unit(Seeds.Mix(h + 17)) >= WallKeep(sp.Wall, w.Wall[w.Index(sx, sz)])) continue;
                         // what keeps off the board mostly keeps off the plan's open ground too
-                        if (openDecor < 1f && Unit(Seeds.Mix(h + 18)) >= Lerp(openDecor, 1f, w.Wall[w.Index(sx, sz)])) continue;
+                        if (openDecor < 1f && Seeds.Unit(Seeds.Mix(h + 18)) >= Maths.Lerp(openDecor, 1f, w.Wall[w.Index(sx, sz)])) continue;
                         // the board's surroundings: distance to the nearest playable cell, and a slow wobble so every
                         // edge rule below follows a wandering line rather than the board's straight one
                         float boardDistance = playable.At(x, z);
@@ -105,43 +105,43 @@ public static class FoliageStage
                             // never on the board or within half the margin; beyond that, thinning in over playableFade
                             if (boardDistance < MathF.Max(0.01f, sp.PlayableMargin * 0.5f)) continue;
                             float fadeIn = MathF.Max(1e-3f, sp.PlayableFade);
-                            float keep = Noise.SmoothStep(sp.PlayableMargin, sp.PlayableMargin + fadeIn, boardDistance + wobble * fadeIn * 0.6f);
-                            if (Unit(Seeds.Mix(h + 14)) >= keep) continue;
+                            float keep = Maths.SmoothStep(sp.PlayableMargin, sp.PlayableMargin + fadeIn, boardDistance + wobble * fadeIn * 0.6f);
+                            if (Seeds.Unit(Seeds.Mix(h + 14)) >= keep) continue;
                         }
                         if (claimed.Blocked(x, z)) continue;
                         if (occupied != null && occupied[Math.Min(w.Cells - 1, (int)(z / w.CellSize)) * w.Cells + Math.Min(w.Cells - 1, (int)(x / w.CellSize))]) continue;
 
-                        float scale = Lerp(sp.Scale[0], sp.Scale[^1], Unit(Seeds.Mix(h + 4)));
+                        float scale = Maths.Lerp(sp.Scale, Seeds.Unit(Seeds.Mix(h + 4)));
                         if (sp.PlayableScale != 1f || sp.PlayableDensity < 1f)
                         {
                             // full board values on playable cells, easing back to normal over playableFade metres around
                             // them along a wandering, ragged edge, so a meadow thins out toward the board instead of
                             // stopping on a line
                             float fade = MathF.Max(1e-3f, sp.PlayableFade);
-                            float d = boardDistance + wobble * fade * 0.6f + (Unit(Seeds.Mix(h + 13)) - 0.5f) * fade * 0.5f;
-                            float t = boardDistance <= 0 || d <= 0 ? 0f : Noise.SmoothStep(0f, fade, d);
+                            float d = boardDistance + wobble * fade * 0.6f + (Seeds.Unit(Seeds.Mix(h + 13)) - 0.5f) * fade * 0.5f;
+                            float t = boardDistance <= 0 || d <= 0 ? 0f : Maths.SmoothStep(0f, fade, d);
                             if (t < 1f)
                             {
-                                if (Unit(Seeds.Mix(h + 9)) >= Lerp(sp.PlayableDensity, 1f, t)) continue;
-                                scale *= Lerp(sp.PlayableScale, 1f, t);
+                                if (Seeds.Unit(Seeds.Mix(h + 9)) >= Maths.Lerp(sp.PlayableDensity, 1f, t)) continue;
+                                scale *= Maths.Lerp(sp.PlayableScale, 1f, t);
                             }
                         }
                         float tilt = sp.Tilt * MathF.PI / 180f;
-                        float tiltX = (Unit(Seeds.Mix(h + 6)) * 2 - 1) * tilt, tiltZ = (Unit(Seeds.Mix(h + 7)) * 2 - 1) * tilt;
+                        float tiltX = (Seeds.Unit(Seeds.Mix(h + 6)) * 2 - 1) * tilt, tiltZ = (Seeds.Unit(Seeds.Mix(h + 7)) * 2 - 1) * tilt;
                         if (sp.AlignToSlope > 0)
                         {
                             // lean with the ground: rotate up toward the surface normal (world frame, see FoliageInstance)
                             var (slopeX, slopeZ) = Gradient(w, sx, sz);
-                            tiltX = Lerp(tiltX, MathF.Atan(-slopeZ), sp.AlignToSlope);
-                            tiltZ = Lerp(tiltZ, MathF.Atan(slopeX), sp.AlignToSlope);
+                            tiltX = Maths.Lerp(tiltX, MathF.Atan(-slopeZ), sp.AlignToSlope);
+                            tiltZ = Maths.Lerp(tiltZ, MathF.Atan(slopeX), sp.AlignToSlope);
                         }
                         // sunk into the ground, so rocks look bedded in rather than set down on top
-                        if (sp.Sink.Length > 0) y -= Lerp(sp.Sink[0], sp.Sink[^1], Unit(Seeds.Mix(h + 15))) * scale;
+                        y -= Maths.Lerp(sp.Sink, Seeds.Unit(Seeds.Mix(h + 15))) * scale;
                         lists[(int)(Seeds.Mix(h + 10) % (uint)lists.Length)].Add(new FoliageInstance(x, y, z,
-                            Unit(Seeds.Mix(h + 5)) * MathF.Tau,
+                            Seeds.Unit(Seeds.Mix(h + 5)) * MathF.Tau,
                             tiltX, tiltZ,
                             scale,
-                            1f + (Unit(Seeds.Mix(h + 8)) * 2 - 1) * sp.TintJitter));
+                            1f + (Seeds.Unit(Seeds.Mix(h + 8)) * 2 - 1) * sp.TintJitter));
                         if (sp.Footprint > 0) claimed.Add(x, z, sp.Footprint * scale);
                         if (hasCover)
                         {
@@ -251,15 +251,13 @@ public static class FoliageStage
         return 1f / MathF.Sqrt(dx * dx + dz * dz + 1f);
     }
 
-    static float Unit(uint h) => (h >> 8) * (1f / 16777216f);
-    static float Lerp(float a, float b, float t) => a + (b - a) * t;
 
     /// <summary>Share kept at a wall value for a species' [min, max] wall range, its inner edges softened over ±0.1.</summary>
     static float WallKeep(float[] range, float wall)
     {
         float lo = range[0], hi = range[^1], keep = 1f;
-        if (lo > 0f) keep *= Noise.SmoothStep(lo - 0.1f, lo + 0.1f, wall);
-        if (hi < 1f) keep *= 1f - Noise.SmoothStep(hi - 0.1f, hi + 0.1f, wall);
+        if (lo > 0f) keep *= Maths.SmoothStep(lo - 0.1f, lo + 0.1f, wall);
+        if (hi < 1f) keep *= 1f - Maths.SmoothStep(hi - 0.1f, hi + 0.1f, wall);
         return keep;
     }
 
