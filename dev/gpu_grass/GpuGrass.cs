@@ -9,12 +9,13 @@ using Terrain.Core.World;
 namespace Terrain.Dev;
 
 /// <summary>
-/// Experiment: a camera-following GPU grass field instead of CPU-placed clump instances. Each frame a compute kernel
+/// Experiment: a camera-following GPU grass field instead of CPU-placed clump instances. A compute kernel
 /// (gpu_grass_place.glsl) tests every grid cell around the camera and appends one blade per surviving cell into two
-/// indirect MultiMeshes (near and far blade meshes); nothing per blade runs on the CPU and the cost no longer scales
-/// with the map. What grows where comes from the existing foliage placement: the clump grass instances are splatted
-/// into per-sample maps (blades per m², tall and flower shares, tall colour and height, flower head colour), so biomes,
-/// clusters and the board's edge carry over. After Waailand (github.com/Niekvdm/godot-waailand, MIT).
+/// indirect MultiMeshes (near and far blade meshes), and places them again only once the camera has moved past
+/// <see cref="Slack"/>. Nothing per blade runs on the CPU and the cost no longer scales with the map. What grows where
+/// comes from the existing foliage placement: the clump grass instances are splatted into per-sample maps (blades per
+/// m², tall and flower shares, tall colour and height, flower head colour), so biomes, clusters and the board's edge
+/// carry over. After Waailand (github.com/Niekvdm/godot-waailand, MIT).
 /// Indirect MultiMesh rules (from Waailand's notes): allocate with use_indirect THEN set the mesh; a custom AABB;
 /// compute writes only word 1 of the draw command; never touch these MultiMeshes through the CPU-side API.
 /// </summary>
@@ -50,6 +51,8 @@ public partial class GpuGrass : Node3D
     public float DensityScale { get; set; } = 1.6f;
     public int CapHi { get; set; } = 400_000;
     public int CapLo { get; set; } = 400_000;
+    /// <summary>Metres the frustum is widened by when blades are placed; the camera may move (or turn, at Radius) this far before they are placed again.</summary>
+    public float Slack { get; set; } = 2f;
 
     /// <summary>Last frame's blade counts (near, far) and overflow bits, read with <see cref="ReadStats"/>.</summary>
     public (uint hi, uint lo, uint overflow) Stats { get; private set; }
@@ -64,6 +67,8 @@ public partial class GpuGrass : Node3D
     Rid _texHeights, _texField, _texTall, _texHead, _placeSet, _finSet;
     readonly Rid[] _mm = new Rid[2], _inst = new Rid[2], _dst = new Rid[2], _cmd = new Rid[2];
     bool _live;
+    Transform3D? _placedView;
+    (float, float, float, Vector2) _placedLens;
 
     /// <summary>Clump meshes whose instances are turned into blades; the caller drops them from the instancer.</summary>
     public static IEnumerable<string> GrassMeshes(FoliageMeshSetDefinition meshes) =>
@@ -311,13 +316,26 @@ public partial class GpuGrass : Node3D
     {
         var cam = GetViewport().GetCamera3D();
         if (!_live || cam == null) return;
-        var c = cam.GlobalPosition;
+        // The field is a pure function of the camera, placed for a frustum widened by Slack: it stays valid until the
+        // camera has moved, or turned at the edge of Radius, further than that. A still camera costs no compute at all.
+        var view = cam.GlobalTransform;
+        var lens = (cam.Fov, cam.Near, cam.Far, GetViewport().GetVisibleRect().Size);
+        if (_placedView is { } last && lens == _placedLens)
+        {
+            float moved = view.Origin.DistanceTo(last.Origin);
+            float turned = (last.Basis.Inverse() * view.Basis).GetRotationQuaternion().GetAngle();
+            if (moved + turned * Radius <= Slack) return;
+        }
+        _placedView = view;
+        _placedLens = lens;
+
+        var c = view.Origin;
         var p = new float[ParamVec4 * 4];
         void Set(int v, float x, float y, float z, float w) { p[v * 4] = x; p[v * 4 + 1] = y; p[v * 4 + 2] = z; p[v * 4 + 3] = w; }
         Set(0, c.X, c.Y, c.Z, Pitch);
         var planes = cam.GetFrustum();
         // Godot's frustum planes face outward (n.p - d > 0 outside); the kernel keeps dot(n', p) + w >= -r
-        for (int i = 0; i < 6; i++) Set(1 + i, -planes[i].Normal.X, -planes[i].Normal.Y, -planes[i].Normal.Z, planes[i].D);
+        for (int i = 0; i < 6; i++) Set(1 + i, -planes[i].Normal.X, -planes[i].Normal.Y, -planes[i].Normal.Z, planes[i].D + Slack);
         Set(7, Radius, EdgeFade, DMorph, DSwitch);
         Set(8, KLo, WidthExp, GrowM, TopDown);
         Set(9, KFar, Far.X, Far.Y, WidthCap);
