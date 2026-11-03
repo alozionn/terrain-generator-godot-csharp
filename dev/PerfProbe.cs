@@ -17,6 +17,7 @@ namespace Terrain.Dev;
 /// Isolated ground-rendering cost: same level, same camera, sun with shadows, procedural sky, no decals, SSAO, fog or
 /// UI. Measures GPU time with the viewport's render timer (3 s settle, then 3 s average), prints it, quits.
 /// godot --path . res://dev/perf_probe.tscn -- --mode MODE [--view x,z,yaw,pitch,dist] [--splits 1|2|4] [--shadowdist m] [--shadowsize px] [--skip mesh,mesh]
+/// [--textures set] (a data/ground set, default textures: the photo set; flat is the procedural colours)
 /// Modes: none, flat (vertex colours only), ground (our renderer), ground_foliage, gpu_grass (ground_foliage with the clump
 /// grass replaced by the GPU grass field experiment, dev/gpu_grass/), t3d, t3d_lite, t3d_foliage.
 /// </summary>
@@ -47,7 +48,7 @@ public partial class PerfProbe : Node3D
         var palette = Read<PaletteDefinition>($"res://data/palettes/{level.Palette}.json");
         var sets = level.Foliage.Select(id => Read<FoliageSetDefinition>($"res://data/foliage/sets/{id}.json")).ToList();
         var world = LevelGenerator.Generate(level, layout, palette, sets).World;
-        var textures = GroundTextures.Load(Read<TextureSetDefinition>("res://data/ground/textures.json"));
+        var textures = GroundTextures.Load(Read<TextureSetDefinition>($"res://data/ground/{Arg("--textures", "textures")}.json"));
         var ground = GroundMaps.Build(world, palette, textures.Ids, level.Seed, sets);
         var meshes = Read<FoliageMeshSetDefinition>("res://data/foliage/meshes.json");
         FoliageResult Foliage() => FoliageStage.Run(world, sets, level.Seed,

@@ -15,6 +15,8 @@ internal sealed class GroundTextures
 {
     /// <summary>The ground shader blends up to this many textures.</summary>
     public const int MaxTextures = 8;
+    /// <summary>Roughness of the procedural stand-ins, whose normals are flat.</summary>
+    public const float ProceduralRoughness = 0.85f;
 
     readonly List<(string id, Image albedoHeight, Image normalRoughness, float uvScale)> _entries = new();
     readonly Dictionary<string, int> _ids = new();
@@ -36,6 +38,8 @@ internal sealed class GroundTextures
     public float MipBias { get; private set; }
     public float NormalStrength { get; private set; } = 1f;
     public float BlendDepth { get; private set; } = 0.2f;
+    /// <summary>Every texture is a procedural stand-in: no normal detail anywhere, so the ground can use ground_flat.gdshader.</summary>
+    public bool Flat { get; private set; }
 
     public static GroundTextures Load(TextureSetDefinition set)
     {
@@ -57,6 +61,7 @@ internal sealed class GroundTextures
             pending.Add((def, alb, nrm));
         }
         if (size == 0) size = 512;
+        t.Flat = pending.All(p => p.alb == null || p.nrm == null);
 
         foreach (var (def, a, n) in pending)
         {
@@ -100,7 +105,7 @@ internal sealed class GroundTextures
         var noise = new FastNoiseLite { Seed = def.Id.GetHashCode(), Frequency = 8f / size, FractalOctaves = 5 };
         var alb = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
         var nrm = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
-        nrm.Fill(new Color(0.5f, 0.5f, 1f, 0.85f));
+        nrm.Fill(new Color(0.5f, 0.5f, 1f, ProceduralRoughness));
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
