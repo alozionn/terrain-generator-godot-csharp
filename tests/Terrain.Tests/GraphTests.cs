@@ -301,6 +301,21 @@ public class GraphTests
     }
 
     [Test]
+    public async Task CompactJsonReadsBackTheSame()
+    {
+        var (level, layout, _, _) = CoastRoad();
+        string compact = LevelJson.SerializeCompact(layout);
+        await Assert.That(LevelJson.Serialize(LevelJson.Deserialize<LayoutDefinition>(compact))).IsEqualTo(LevelJson.Serialize(layout));
+        // defaults are left out and number pairs stay on one line
+        await Assert.That(compact.Contains("\"lacunarity\"")).IsFalse();
+        await Assert.That(compact.Contains("\"at\": [0.3, 0.86]")).IsTrue();
+        await Assert.That(compact.Contains("PoE2's")).IsTrue();
+        var harbour = Load<LevelDefinition>("levels/harbour_village.json");
+        await Assert.That(LevelJson.Serialize(LevelJson.Deserialize<LevelDefinition>(LevelJson.SerializeCompact(harbour)))).IsEqualTo(LevelJson.Serialize(harbour));
+        await Assert.That(level.Id).IsEqualTo("coast_road");
+    }
+
+    [Test]
     public async Task UnturnUndoesTurn()
     {
         var p = new Vector2(0.3f, 0.86f);

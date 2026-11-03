@@ -38,6 +38,8 @@ public partial class Terrain : Node3D
     ZoneGrid _grid;
     Placements _placements;
     bool _showGrid = true;
+    // a layout handed to Apply instead of the level's file (the layout editor's unsaved one); rerolls keep it
+    LayoutDefinition _layoutOverride;
 
     public LevelDefinition Level { get; private set; }
     public PaletteDefinition Palette { get; private set; }
@@ -71,10 +73,13 @@ public partial class Terrain : Node3D
     public void LoadLevel(string path) => Apply(Read<LevelDefinition>(path));
 
     /// <summary>Generates and redraws everything for this level.</summary>
-    public void Apply(LevelDefinition level)
+    /// <param name="layout">Use this layout instead of reading the level's layout file (and keep using it for rerolls
+    /// and palette changes until the next level without one).</param>
+    public void Apply(LevelDefinition level, LayoutDefinition layout = null)
     {
         if (level == null) return;
-        var layout = Read<LayoutDefinition>($"{DataRoot}/layouts/{level.Layout}.json");
+        _layoutOverride = layout;
+        layout ??= Read<LayoutDefinition>($"{DataRoot}/layouts/{level.Layout}.json");
         var palette = Read<PaletteDefinition>($"{DataRoot}/palettes/{level.Palette}.json");
         if (layout == null || palette == null) return;
 
@@ -228,7 +233,7 @@ public partial class Terrain : Node3D
     {
         if (Level == null) return;
         Level.Seed = seed;
-        Apply(Level);
+        Apply(Level, _layoutOverride);
     }
 
     /// <summary>Same layout and seed, different palette.</summary>
@@ -236,7 +241,7 @@ public partial class Terrain : Node3D
     {
         if (Level == null) return;
         Level.Palette = id;
-        Apply(Level);
+        Apply(Level, _layoutOverride);
     }
 
     public void SaveLevel(string path)

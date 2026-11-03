@@ -96,7 +96,24 @@ Stamps give a level its silhouette but not its flow, and they sit in the same sp
 - **Downstream:** zones level the boards as for any zone; after the biomes, a place's `biome` pins the region under it (and any region centred on its open ground); the palette's `path` paints roads (`tex`, `tint`, `amount`, `playable` on board cells; `meadow_flat` keeps them at full strength so they run on across the camp), over whatever band edge or patch is there, so nothing cuts a road in two; foliage species gain `pathDensity` (share kept on a road, default 0) and `wall` (allowed wall range, e.g. `kenney_wall` grows thick wood only on [0.5, 1]); species that keep off the board keep `openDecor` of themselves on open ground. All of these are no-ops without a graph: the wall and path fields stay 0 and `openDecor` only applies when there is a plan.
 - **Checks:** besides the plan's problems, the generator reports when the entrance can't reach the exit on foot (`GraphStage.Reachable`: a flood fill over samples above the sea, off the walls, no steeper than 0.6 between neighbours). `WorldData.Plan` keeps the laid-out plan (places, routes, main route, pockets) for gameplay: spawn at the entrance, the exit, what each pocket holds.
 - **Measured** on `coast_road`, seeds 1–12: no issues on any; 7 passed on the first attempt, the worst took 6; 7 of 8 orientations; 2–3 pockets each. Generation about 445 ms (352 ms for `harbour_village`), shadow bake 360–390 ms (165 ms; the walls carry many more trees), 12k–17k foliage instances (30.5k), demo frame at the overview camera 0.94–0.97 ms (0.99 ms).
+- **Editing:** `dev/layout_editor.tscn` (see "Layout editor").
 - **Not yet:** several graphs per layout to pick from, mission rules (a gate on one arc of a loop, its key in a pocket), water or sheer cliffs as walls, an exit that does anything, local structure inside places (WFC or height stamps for a village or a ruin). Road edges show the 1 m sample grid up close.
+
+## Layout editor
+
+`dev/layout_editor.tscn` edits a level's layout graph over the ground the generator makes of it, for whoever authors zones: what goes where (places, paths, set pieces, pockets) and how it is filled in (biomes, walls, pocket contents). Dev only, like the rest of `dev/`.
+
+```bash
+godot --path . res://dev/layout_editor.tscn -- --level res://data/levels/coast_road.json
+```
+
+- **Map:** the ground as the current seed lays it out (bands, walls dimmed, roads), the plan over it: places as circles in their role's colour with a diamond at the authored spot (dashed ring: jitter), paths as corridors with their route (main route white), pockets cyan, boards outlined, the selected place's or pocket's set pieces as footprints with their facing. A place named in an issue gets a red ring. LMB selects and drags: a place moves its authored spot (turned back through the seed's orientation, so it works on any seed), the handle on a selected place's rim sets its radius, a set piece moves in its place's frame. Ctrl+LMB connects the selected place to another, RMB adds places or splits, unroads and deletes things, Q/E turn a set piece, Del deletes, wheel and MMB zoom and pan.
+- **Inspector:** every field of the selection (the graph with its walls, pockets and contents; a place; a path; a pocket and the content it picked; a set piece), with notes. A place's biome is picked from the level's regional foliage sets.
+- **Seeds:** [ and ] step the seed, Random picks one, Seeds… shows twelve side by side with their orientation, attempt and issues (click one to edit at it), Authored lays the plan out as drawn (not turned, no jitter).
+- **Every change** is one undo step (Ctrl+Z, Ctrl+Shift+Z; a spin box's clicks merge) and is laid out again in the background (about half a second), issues and notes listed below the map (click one to select what it names).
+- **3D** (Tab): the demo scene with the edited layout at the editor's seed, its own keys (R reroll, P palette, L lighting, G grid, orbit camera); Update 3D lays it out again after edits.
+- **Save** (Ctrl+S) writes the layout JSON with fields at their defaults left out (`LevelJson.SerializeCompact`). JSON comments are not kept; places, paths, contents and the graph have a `note` for that. Save as… writes the layout and a copy of the level under a new id, which is how a new zone starts.
+- `--seed N`, `--select place` or `--select place/piece`, `--sheet`, `--3d` open it in that state (with the demo's `--shot` for reviews).
 
 ## Climate, regions and biomes
 

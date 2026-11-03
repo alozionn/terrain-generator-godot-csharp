@@ -11,7 +11,7 @@ Level terrain for Mushrook: JSON level → seeded generator (plain C#) → our o
 - `assets/` – ground textures, Mushrook's shelter, the nature pack, generated trees (`assets/trees/`).
 - `ocean/` – the FFT ocean, a copy of the `ocean/` folder from [Tech_ocean](https://github.com/alozionn/ocean-renderer-godot-csharp) at the commit in `ocean/VENDOR.txt`. Don't edit it here; ocean changes belong in that repo. The demo hands it the terrain heights as its sea floor, so the waves calm, surf runs and the shallows tint around the island.
 - `demo/` – orbit camera demo: R reroll, P palette, L lighting, G grid, RMB orbit, MMB pan, wheel zoom, F3 cycles the FPS readout. `main.tscn` is the harbour village; `islet.tscn` is a small island after the concept sketch (house on a raised yard, sea stack in the shallows, pontoon with a boat, a calmer sea in `data/ocean_islet.json`). Placements with `"elevation"` sit at that height (0 = sea level) instead of on the ground, and a placement's `"water"` list (circles, boxes, hulls in model units) tells the demo where the model meets the water: they become the ocean's water bodies, so the rock, the pontoon piles and the boat get waterline foam and a calm lee like the island does, and a placement with a `hull` rides the swell (the ocean's own `Ocean.Floater`: heave, pitch and roll fitted to `SampleWater` over the hull's footprint); a layout's `"shelf"` sets how far out the sea bed drops to open-sea depth.
-- `dev/` – headless stage capture, renderer perf probe, Terrain3D comparison bridge, Blender generators for trees and the pontoon (`dev/blender/`). Not in Ship builds.
+- `dev/` – the layout editor (`layout_editor.tscn`, `dev/editor/`), headless stage capture, renderer perf probe, Terrain3D comparison bridge, Blender generators for trees and the pontoon (`dev/blender/`). Not in Ship builds.
 
 ## Running
 
@@ -32,6 +32,12 @@ godot --path . -- --level res://data/levels/coast_road.json
 ```
 
 The layout graph prototype: a zone laid out anew for every seed (R rerolls), with a landing, a camp board, a loop to the exit, side roads and pockets. See DESIGN.md, "Layout graphs".
+
+```bash
+godot --path . res://dev/layout_editor.tscn -- --level res://data/levels/coast_road.json
+```
+
+The layout editor: the layout graph over the ground the seed makes of it. Drag places, rims and set pieces, right-click to add, Ctrl+click to connect, edit fields in the inspector, flip seeds ([ ], Seeds… for twelve at once), Tab for 3D, Ctrl+S to save. See DESIGN.md, "Layout editor".
 
 ```bash
 godot --path . -- --shot C:/temp/shot.png --view 94,98,30,38,30

@@ -26,6 +26,43 @@ public static class LevelJson
 
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
 
+    static readonly JsonSerializerOptions CompactOptions = new(Options) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>
+    /// Like <see cref="Serialize{T}"/>, but leaves out every field that holds its default (a fresh object's value, list
+    /// items against a fresh item) and keeps number arrays on one line, so a file a tool writes reads like one written
+    /// by hand. Reads back the same, since missing fields keep their defaults.
+    /// </summary>
+    public static string SerializeCompact<T>(T value)
+    {
+        var node = JsonSerializer.SerializeToNode(value, CompactOptions);
+        if (node != null) Prune(node, typeof(T));
+        string json = node?.ToJsonString(CompactOptions) ?? "null";
+        return System.Text.RegularExpressions.Regex.Replace(json, @"\[\s*(-?[\d.eE+-]+(?:\s*,\s*-?[\d.eE+-]+)*)\s*\]",
+            m => "[" + string.Join(", ", m.Groups[1].Value.Split(',').Select(s => s.Trim())) + "]");
+    }
+
+    static void Prune(System.Text.Json.Nodes.JsonNode node, Type type)
+    {
+        if (node is System.Text.Json.Nodes.JsonArray array)
+        {
+            var item = type.IsArray ? type.GetElementType() : type.IsGenericType ? type.GetGenericArguments()[0] : null;
+            if (item != null)
+                foreach (var child in array)
+                    if (child != null) Prune(child, item);
+            return;
+        }
+        if (node is not System.Text.Json.Nodes.JsonObject obj || type.GetConstructor(Type.EmptyTypes) == null) return;
+        var defaults = JsonSerializer.SerializeToNode(Activator.CreateInstance(type), type, CompactOptions) as System.Text.Json.Nodes.JsonObject;
+        foreach (var prop in type.GetProperties())
+        {
+            string name = Options.PropertyNamingPolicy!.ConvertName(prop.Name);
+            if (!obj.TryGetPropertyValue(name, out var child)) continue;
+            if (System.Text.Json.Nodes.JsonNode.DeepEquals(child, defaults?[name])) obj.Remove(name);
+            else if (child != null) Prune(child, prop.PropertyType);
+        }
+    }
+
     /// <summary>Reads "#rrggbb" into 0..1 RGB; anything else is mid grey.</summary>
     public static Vector3 ParseColor(string? hex)
     {
