@@ -25,6 +25,7 @@ public partial class DemoRoot : Node3D
     float _yaw = 35f, _pitch = 48f, _distance = 150f;
     bool _dragging;
     int _palette, _lighting;
+    readonly System.Collections.Generic.List<Node3D> _floaters = new();
     // shot mode: settle for 3 s, then average frame time over the next 3 s, save, quit
     double _shotClock = -1, _shotMeasured;
     int _shotSamples;
@@ -125,20 +126,41 @@ public partial class DemoRoot : Node3D
         }
     }
 
-    /// <summary>Placements with a hull footprint ride the water (a fresh floater on each newly placed model).</summary>
+    /// <summary>
+    /// Placements with a hull footprint ride the water: each placed model goes under an Ocean.Floater, level at its place
+    /// and yaw, that samples the water over the hull's footprint. The last generation's floaters go with it.
+    /// </summary>
     void AddFloaters(global::Ocean.Ocean ocean)
     {
+        foreach (var f in _floaters)
+            if (IsInstanceValid(f)) f.QueueFree();
+        _floaters.Clear();
         foreach (var p in _terrain.Level.Placements)
         {
             var node = _terrain.PlacedNode(p.Id);
             var hull = p.Water.Find(f => f.Shape == "hull");
             if (node == null || hull == null) continue;
-            float scale = node.GlobalTransform.Basis.Scale.X, heading = node.GlobalRotation.Y + Mathf.DegToRad(hull.Heading);
-            node.AddChild(new Floater
+            // the footprint in the model's frame, unscaled: length along the hull's heading
+            float scale = node.GlobalTransform.Basis.Scale.X;
+            var turn = new Basis(Vector3.Up, Mathf.DegToRad(hull.Heading));
+            var centre = new Vector2(hull.At[0], hull.At[1]) * scale;
+            var corners = global::Ocean.Core.Floating.PlaneFit.Footprint(System.Numerics.Vector2.Zero,
+                new System.Numerics.Vector2(hull.Length * scale, hull.Beam * scale));
+            var points = Array.ConvertAll(corners, c =>
             {
-                Water = ocean, Axis = new Vector3(Mathf.Cos(heading), 0, -Mathf.Sin(heading)),
-                Length = hull.Length * scale, Beam = hull.Beam * scale,
+                var r = turn * new Vector3(c.X, 0, c.Y);
+                return centre + new Vector2(r.X, r.Z);
             });
+            // placed before it enters the tree: it takes its heading and rest height in _Ready
+            var floater = new global::Ocean.Floater
+            {
+                Name = $"{node.Name}Floater", Water = ocean, Points = points,
+                Draft = node.GlobalPosition.Y - ocean.GlobalPosition.Y,
+                Transform = new Transform3D(new Basis(Vector3.Up, node.Rotation.Y), node.Position),
+            };
+            node.GetParent().AddChild(floater);
+            node.Reparent(floater);
+            _floaters.Add(floater);
         }
     }
 
