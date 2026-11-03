@@ -18,5 +18,7 @@
   "macro": { "amount": 0.18, "frequency": 0.015 },
   // erosion ridge map: rock on gully crests, grey-brown scree down the creases (not the sandy "dry", which read as
   // beaches on the mountain)
-  "erosion": { "crestRock": 1.2, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.75, "shade": 0.18 }
+  "erosion": { "crestRock": 1.2, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.75, "shade": 0.18 },
+  // layout graph roads (levels without a graph have none)
+  "path": { "tex": "dirt", "amount": 0.9, "playable": 1 }
 }

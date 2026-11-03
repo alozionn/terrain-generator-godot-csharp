@@ -49,6 +49,10 @@ public partial class Terrain : Node3D
     /// <summary>Baked decor shadow on the ground (1 lit, 0 shadowed).</summary>
     public ShadowMap Shadows { get; private set; }
     public IReadOnlyList<string> Issues { get; private set; } = Array.Empty<string>();
+    /// <summary>The level's zones followed by the boards its layout graph laid out (indices match the world's cell zones).</summary>
+    public IReadOnlyList<ZoneDefinition> Zones { get; private set; } = Array.Empty<ZoneDefinition>();
+    /// <summary>The level's placements followed by its layout graph's set pieces.</summary>
+    public IReadOnlyList<PlacementDefinition> Placements { get; private set; } = Array.Empty<PlacementDefinition>();
 
     public bool ShowGrid
     {
@@ -97,8 +101,10 @@ public partial class Terrain : Node3D
         Lighting = lighting;
         World = result.World;
         Issues = result.Issues;
+        Zones = result.Zones;
+        Placements = result.Placements;
         Ground = GroundMaps.Build(World, palette, _textures.Ids, level.Seed, sets);
-        var occupied = World.CellMask(level.Placements.Select(p => (p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1])));
+        var occupied = World.CellMask(Placements.Select(p => (p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1])));
         Foliage = FoliageStage.Run(World, sets, level.Seed, occupied);
         var generated = Time.GetTicksMsec();
         BakeShadows();
@@ -107,15 +113,21 @@ public partial class Terrain : Node3D
         _ground.Build(World, Ground, _textures, Foliage);
         _foliage.Build(Foliage);
         _grid ??= new ZoneGrid(this);
-        _grid.Build(World, level.Zones);
+        _grid.Build(World, Zones);
         _grid.SetVisible(_showGrid);
         _placements ??= new Placements(this);
-        _placements.Build(World, level.Placements);
+        _placements.Build(World, Placements);
         ApplyLighting();
 
         GD.Print($"[Terrain] '{level.Id}' seed {level.Seed}: {World.Cells}x{World.Cells} cells, {World.Samples}² samples, {Foliage.Count} foliage, " +
                  $"{World.RegionBiome.Count(b => b >= 0)} regions in {World.BiomeIds.Length} biomes, " +
                  $"generate {generated - started} ms, shadow bake {baked - generated} ms, upload {Time.GetTicksMsec() - baked} ms");
+        if (World.Plan is { } plan)
+        {
+            GD.Print($"[Terrain] layout graph: {plan.Turns} quarter turns{(plan.Mirrored ? ", mirrored" : "")}, attempt {plan.Attempt + 1}, " +
+                     $"{plan.Places.Count} places ({plan.Places.Count(p => p.Role == PlaceRole.Pocket)} pockets), main route {string.Join(" > ", plan.MainRoute)}");
+            foreach (var note in plan.Notes) GD.Print($"[Terrain] {note}");
+        }
         foreach (var issue in Issues) GD.PushWarning($"[Terrain] {issue}");
         Generated?.Invoke();
     }

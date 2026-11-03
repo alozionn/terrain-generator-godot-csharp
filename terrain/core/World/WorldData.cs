@@ -27,6 +27,8 @@ public sealed class WorldData
         Moisture = new float[samples * samples];
         Region = new short[samples * samples];
         Ridge = new float[samples * samples];
+        Wall = new float[samples * samples];
+        Path = new float[samples * samples];
     }
 
     /// <summary>Samples per side.</summary>
@@ -51,6 +53,12 @@ public sealed class WorldData
 
     /// <summary>Erosion ridge map per sample: +1 on gully crests, -1 in creases, 0 where nothing was eroded.</summary>
     public float[] Ridge { get; }
+    /// <summary>Layout graph walls per sample: 0 on the plan's open ground, rising to 1 half a wall width into a wall. 0 without a graph.</summary>
+    public float[] Wall { get; }
+    /// <summary>Layout graph roads per sample: 1 on a road, fading to 0 a few metres past its edge. 0 without a graph.</summary>
+    public float[] Path { get; }
+    /// <summary>The layout graph as laid out for this seed; null for a layout without one.</summary>
+    public GraphPlan Plan { get; set; }
     /// <summary>0 cold .. 1 hot, per sample.</summary>
     public float[] Temperature { get; }
     /// <summary>0 dry .. 1 wet, per sample.</summary>

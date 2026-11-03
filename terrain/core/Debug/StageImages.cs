@@ -58,6 +58,66 @@ public static class StageImages
         return bands;
     }
 
+    /// <summary>
+    /// The layout graph over the bands: walls dimmed, roads brown, route centrelines dark (main route white), each
+    /// place's open ground outlined in its role's colour (entrance green, exit red, board yellow, landmark magenta,
+    /// pocket cyan, clearing white) with a dot at its centre. Without <paramref name="overlay"/> only the ground: walls
+    /// dimmed and roads (the layout editor draws the plan itself).
+    /// </summary>
+    public static Rgb Plan(WorldData w, PaletteDefinition palette, int scale, bool overlay = true)
+    {
+        var img = Bands(w, palette, scale);
+        var px = img.Pixels;
+        for (int y = 0; y < img.Height; y++)
+            for (int x = 0; x < img.Width; x++)
+            {
+                int i = w.Index(Math.Min(w.Samples - 1, x / scale), Math.Min(w.Samples - 1, y / scale));
+                int o = (y * img.Width + x) * 3;
+                var c = new Vector3(px[o] / 255f, px[o + 1] / 255f, px[o + 2] / 255f) * (1f - 0.45f * w.Wall[i]);
+                c = Vector3.Lerp(c, new Vector3(0.62f, 0.45f, 0.28f), Math.Clamp((w.Path[i] - 0.8f) * 6f, 0f, 1f));
+                Put(px, o, c);
+            }
+        if (w.Plan == null || !overlay) return img;
+        float toPx = scale / w.SampleSpacing;
+        void Dot(Vector2 p, float r, Vector3 c)
+        {
+            int cx = (int)(p.X * toPx), cy = (int)(p.Y * toPx), ri = (int)MathF.Ceiling(r);
+            for (int y = cy - ri; y <= cy + ri; y++)
+                for (int x = cx - ri; x <= cx + ri; x++)
+                    if (x >= 0 && y >= 0 && x < img.Width && y < img.Height && (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r)
+                        Put(px, (y * img.Width + x) * 3, c);
+        }
+        foreach (var path in w.Plan.Paths)
+        {
+            var c = path.Main ? new Vector3(1f) : new Vector3(0.15f);
+            for (int k = 1; k < path.Points.Count; k++)
+                for (float t = 0; t < 1f; t += 0.1f)
+                    Dot(System.Numerics.Vector2.Lerp(path.Points[k - 1], path.Points[k], t), 0.8f * scale, c);
+        }
+        foreach (var place in w.Plan.Places)
+        {
+            var c = RoleColor(place.Role);
+            for (int k = 0; k < 120; k++)
+            {
+                float a = k * MathF.Tau / 120;
+                Dot(place.Centre + new System.Numerics.Vector2(MathF.Cos(a), MathF.Sin(a)) * place.Radius, 0.9f * scale, c);
+            }
+            Dot(place.Centre, 2.2f * scale, c);
+            Dot(place.Origin + place.Forward * 4f, 1.2f * scale, c);
+        }
+        return img;
+    }
+
+    static Vector3 RoleColor(PlaceRole role) => role switch
+    {
+        PlaceRole.Entrance => new Vector3(0.2f, 0.95f, 0.3f),
+        PlaceRole.Exit => new Vector3(1f, 0.25f, 0.2f),
+        PlaceRole.Board => new Vector3(1f, 0.9f, 0.2f),
+        PlaceRole.Landmark => new Vector3(1f, 0.35f, 0.9f),
+        PlaceRole.Pocket => new Vector3(0.3f, 0.9f, 1f),
+        _ => new Vector3(1f),
+    };
+
     /// <summary>Grey hillshade with a low light from the north-west, so landforms (and erosion gullies) stand out.</summary>
     public static Rgb Hillshade(WorldData w, int scale) =>
         Draw(w, scale, (x, z) => w.H(x, z) < 0 ? Sea : new Vector3(MathF.Pow(Shade(w, x, z), 2.2f)));

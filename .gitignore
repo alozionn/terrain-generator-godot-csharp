@@ -15,5 +15,6 @@ addons/terrain_3d/bin/*
 # lock-file copies Windows leaves next to loaded DLLs
 *.TMP
 
-# Local roadmap: next steps stay off GitHub
+# Local roadmap and research notes: next steps stay off GitHub
 ROADMAP.md
+docs/research/

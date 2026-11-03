@@ -102,7 +102,7 @@ public partial class DemoRoot : Node3D
     /// <summary>The placements' waterline footprints, moved with their placed models, as the ocean's bodies.</summary>
     System.Collections.Generic.IEnumerable<global::Ocean.Core.Bodies.WaterBody> WaterBodies()
     {
-        foreach (var p in _terrain.Level.Placements)
+        foreach (var p in _terrain.Placements)
         {
             var node = _terrain.PlacedNode(p.Id);
             if (node == null) continue;
@@ -135,7 +135,7 @@ public partial class DemoRoot : Node3D
         foreach (var f in _floaters)
             if (IsInstanceValid(f)) f.QueueFree();
         _floaters.Clear();
-        foreach (var p in _terrain.Level.Placements)
+        foreach (var p in _terrain.Placements)
         {
             var node = _terrain.PlacedNode(p.Id);
             var hull = p.Water.Find(f => f.Shape == "hull");

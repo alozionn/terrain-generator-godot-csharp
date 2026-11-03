@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "kenney_wall",
+  // Thick wood on a layout graph's walls (the ground between its paths), so the open ground reads as the way through.
+  // Grows nothing on levels without a graph. Kenney Nature Kit models, as in the other kenney_* sets.
+  "species": [
+    { "id": "wall_trees", "meshes": ["k_oak", "k_default", "k_detailed", "k_fat", "k_pine_round_a", "k_pine_round_b", "k_pine_tall_a"],
+      "density": 12, "spacing": 3.4, "footprint": 0.42, "height": [0.8, 14], "maxSlope": 34, "playableMargin": 4,
+      "wall": [0.5, 1], "scale": [5.5, 7.5], "tilt": 3, "tintJitter": 0.07,
+      "clusters": { "frequency": 0.04, "threshold": -0.6, "softness": 0.3 } },
+    // undergrowth along the foot of the walls
+    { "id": "wall_bushes", "meshes": ["k_bush", "k_bush_large", "k_bush_detailed"], "density": 7, "spacing": 2.4, "footprint": 0.22,
+      "height": [0.8, 12], "maxSlope": 36, "playableMargin": 2, "wall": [0.2, 0.75], "scale": [3.5, 5.5], "tintJitter": 0.06 }
+  ]
+}

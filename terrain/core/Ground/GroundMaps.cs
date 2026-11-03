@@ -49,6 +49,11 @@ public sealed class GroundMaps
         var ero = palette.Erosion ?? new ErosionPaintDefinition();
         bool hasCrease = !string.IsNullOrEmpty(ero.Crease) && textureIds.ContainsKey(ero.Crease);
         byte creaseTex = Id(ero.Crease);
+        var road = palette.Path ?? new PathPaintDefinition();
+        bool hasRoad = !string.IsNullOrEmpty(road.Tex) && textureIds.ContainsKey(road.Tex);
+        byte roadTex = Id(road.Tex);
+        var roadTint = LevelJson.ParseColor(road.Tint);
+        var roadNoise = new Noise(Seeds.Derive(seed, "road-edge"));
 
         for (int z = 0; z < w.Samples; z++)
             for (int x = 0; x < w.Samples; x++)
@@ -98,6 +103,27 @@ public sealed class GroundMaps
                     }
                 }
 
+                if (hasRoad && w.Path[i] > 0.5f)
+                {
+                    // layout graph roads: the road texture down the middle, its edge broken up by noise. It lies over
+                    // whatever the bands and patches show here (the one showing more becomes the base), so a band edge
+                    // or a patch never cuts a road in two
+                    float edge = 0.08f * roadNoise.Fbm(x * w.SampleSpacing * 0.2f, z * w.SampleSpacing * 0.2f, 2);
+                    float r = road.Amount * Noise.SmoothStep(0.86f, 0.96f, w.Path[i] + edge);
+                    if (w.IsPlayable(Math.Min(w.Cells - 1, x / w.SamplesPerCell), Math.Min(w.Cells - 1, z / w.SamplesPerCell))) r *= road.Playable;
+                    float under = baseTex == overTex ? 0f : MathF.Min(t, 1f - t);
+                    if (r > under)
+                    {
+                        if (t > 0.5f) baseTex = overTex;
+                        if (roadTex != baseTex)
+                        {
+                            overTex = roadTex;
+                            t = r;
+                            tint = Vector3.Lerp(tint, roadTint, r);
+                        }
+                    }
+                }
+
                 if (hasCliff)
                 {
                     if (c > t)
@@ -130,7 +156,52 @@ public sealed class GroundMaps
                 maps.Blend[i] = t;
                 maps.Tint[i] = tint * m;
             }
+        // mending a speck can leave a neighbour on its own, so a few rounds
+        for (int round = 0; round < 4 && Despeckle(w, maps) > 0; round++) { }
         return maps;
+    }
+
+    /// <summary>
+    /// The renderer blends the paint per vertex, so a sample that shows another texture than its neighbours paints the
+    /// six triangles round it: a hexagon, sharp-edged with a crisp blend (a grass plate on a cliff face where one
+    /// sample came out a little less steep). Samples that share their texture with at most one of their eight
+    /// neighbours take the paint of the neighbour whose texture most of them show.
+    /// </summary>
+    /// <returns>How many samples were mended.</returns>
+    static int Despeckle(WorldData w, GroundMaps maps)
+    {
+        int n = w.Samples, mended = 0;
+        var shows = new byte[maps.Base.Length];
+        for (int i = 0; i < shows.Length; i++) shows[i] = maps.Blend[i] > 0.5f ? maps.Overlay[i] : maps.Base[i];
+        Span<int> votes = stackalloc int[32];
+        for (int z = 1; z < n - 1; z++)
+            for (int x = 1; x < n - 1; x++)
+            {
+                int i = w.Index(x, z), same = 0;
+                votes.Clear();
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dz == 0) continue;
+                        byte s = shows[w.Index(x + dx, z + dz)];
+                        if (s == shows[i]) same++;
+                        votes[s & 31]++;
+                    }
+                if (same > 1) continue;
+                int most = 0;
+                for (int k = 1; k < 32; k++) if (votes[k] > votes[most]) most = k;
+                foreach (int j in new[] { i - 1, i + 1, i - n, i + n, i - n - 1, i - n + 1, i + n - 1, i + n + 1 })
+                {
+                    if (shows[j] != most) continue;
+                    maps.Base[i] = maps.Base[j];
+                    maps.Overlay[i] = maps.Overlay[j];
+                    maps.Blend[i] = maps.Blend[j];
+                    maps.Tint[i] = maps.Tint[j];
+                    mended++;
+                    break;
+                }
+            }
+        return mended;
     }
 
     sealed class Biomes

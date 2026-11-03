@@ -117,6 +117,13 @@ public sealed class PlacementDefinition
     public float? Elevation { get; set; }
     /// <summary>Where the model meets the water, for the water renderer (waterline foam, lee, surf). Empty: none.</summary>
     public List<WaterFootprint> Water { get; set; } = new();
+    /// <summary>Stands on decor ground: needs no playable zone (landmarks, ruins, set pieces).</summary>
+    public bool Decor { get; set; }
+    /// <summary>
+    /// Layout graph set pieces only: metres from their place's centre (or coast point) in the place's frame, x along
+    /// its facing. The planner turns it into <see cref="Cell"/>; level placements leave it empty.
+    /// </summary>
+    public float[] Offset { get; set; } = System.Array.Empty<float>();
 }
 
 /// <summary>
@@ -143,7 +150,7 @@ public sealed class WaterFootprint
     public float Reach { get; set; }
 }
 
-/// <summary>The authored silhouette: island falloff, height stamps and noise detail.</summary>
+/// <summary>The authored silhouette: island falloff, height stamps and noise detail, and optionally a graph of places and paths.</summary>
 public sealed class LayoutDefinition
 {
     public int Version { get; set; } = 1;
@@ -153,6 +160,8 @@ public sealed class LayoutDefinition
     public DetailDefinition Detail { get; set; } = new();
     /// <summary>Gullies carved down slopes after the detail noise; off unless a strength is given.</summary>
     public ErosionDefinition Erosion { get; set; } = new();
+    /// <summary>Authored flow (places, paths, pockets, walls), laid out anew per seed; null for a layout of stamps only.</summary>
+    public GraphDefinition Graph { get; set; }
 }
 
 /// <summary>Erosion filter settings (see ErosionStage); names follow runevision's article.</summary>
@@ -246,6 +255,20 @@ public sealed class PaletteDefinition
     public ErosionPaintDefinition Erosion { get; set; } = new();
     /// <summary>Ground texture set (data/ground/{id}.json) the bands' "tex" ids refer to.</summary>
     public string Textures { get; set; } = "textures";
+    /// <summary>How layout graph roads are painted.</summary>
+    public PathPaintDefinition Path { get; set; } = new();
+}
+
+/// <summary>Roads from a layout graph: a ground texture laid along them, its edge broken up by noise.</summary>
+public sealed class PathPaintDefinition
+{
+    /// <summary>Ground texture id for roads; empty paints none.</summary>
+    public string Tex { get; set; } = "";
+    public string Tint { get; set; } = "#ffffff";
+    /// <summary>Most the road texture shows, 0..1.</summary>
+    public float Amount { get; set; } = 0.9f;
+    /// <summary>Roads over playable cells are scaled by this, so the board's grid stays readable.</summary>
+    public float Playable { get; set; } = 0.5f;
 }
 
 /// <summary>

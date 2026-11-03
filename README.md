@@ -15,6 +15,8 @@ Level terrain for Mushrook: JSON level → seeded generator (plain C#) → our o
 
 ## Running
 
+`godot` below is the Godot 4.7 .NET executable, e.g. `D:/Programming/GameDev/engines/Godot_v4.7-stable_mono_win64/Godot_v4.7-stable_mono_win64.exe` (the `_console.exe` next to it prints to the terminal), run from this folder.
+
 ```bash
 dotnet run --project tests/Terrain.Tests
 ```
@@ -23,7 +25,13 @@ dotnet run --project tests/Terrain.Tests
 godot --headless --path . res://dev/stage_capture.tscn -- --out C:/temp/terrain --seed 77
 ```
 
-Writes height, bands, zones, temperature, moisture and biome images, and prints how many regions each biome got.
+Writes height, bands, zones, temperature, moisture and biome images, and prints how many regions each biome got. For a layout with a graph it also writes the laid-out plan (`_plan.png`: places by role, routes, roads, walls dimmed) and prints where each place landed.
+
+```bash
+godot --path . -- --level res://data/levels/coast_road.json
+```
+
+The layout graph prototype: a zone laid out anew for every seed (R rerolls), with a landing, a camp board, a loop to the exit, side roads and pockets. See DESIGN.md, "Layout graphs".
 
 ```bash
 godot --path . -- --shot C:/temp/shot.png --view 94,98,30,38,30
@@ -39,7 +47,7 @@ Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `gpu_grass`, `t3d`, `t3
 
 ## What it does
 
-- Generator: island shape (round, or square with rounded corners: `"shape": "square", "corner"`), stamps, detail, erosion (runevision-style filter: gullies, crests and a ridge map), playable zones (rounded corners, wandering blend edges) with height windows, bands, climate (temperature and moisture), Voronoi regions, a biome per region, rule checks (zone windows, touches-sea, zones and placements on the map).
+- Generator: island shape (round, or square with rounded corners: `"shape": "square", "corner"`), stamps, detail, erosion (runevision-style filter: gullies, crests and a ridge map), playable zones (rounded corners, wandering blend edges) with height windows, bands, climate (temperature and moisture), Voronoi regions, a biome per region, rule checks (zone windows, touches-sea, zones and placements on the map). Optional layout graphs (prototype): authored places, paths, loops and pockets laid out per seed into open floors, wooded walls, roads, boards, pinned biomes and set pieces.
 - Biomes: regional foliage sets (meadow, forest, pinewood, heath) chosen per region by climate, interleaving across borders; each tints its ground and lays patches of its own texture (dirt, leaf litter, dry grass). A global set (rocks, stones) grows everywhere.
 - Ground: own renderer, up to 8 height-blended textures per palette, cliffs by slope and erosion crests (projected from all three axes on steep ground), scree in erosion creases, tints, macro variation, grass cover colour that fades in with distance. About 0.30 ms GPU at 1080p over an empty sky (Terrain3D was 0.53–0.73 ms).
 - Foliage: generated blade grass in two layers (tall grass that holds to about 200 m, short grass that comes in as the camera gets close), flower beds, pack models with wind. Thinning keeps a share of instances far out and grows the survivors so coverage holds; thinning is measured shorter when looking down. Grass eases out toward the board instead of stopping on its edge.

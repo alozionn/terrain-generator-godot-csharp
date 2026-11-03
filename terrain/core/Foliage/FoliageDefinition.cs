@@ -92,6 +92,16 @@ public sealed class SpeciesDefinition
     /// gullies, where loose rock collects, and off the crests. Ground that wasn't eroded is 0.
     /// </summary>
     public float[] Ridge { get; set; } = { -1f, 1f };
+    /// <summary>
+    /// Layout graph roads: fraction kept on a road, easing back to all of them a few metres past its edge. 0 keeps
+    /// roads clear; grass might keep a few tufts. No effect on levels without a graph.
+    /// </summary>
+    public float PathDensity { get; set; }
+    /// <summary>
+    /// Allowed range of the layout graph's wall field, 0 (open ground) .. 1 (half a wall width into a wall), its inner
+    /// edges softened. E.g. [0.45, 1] grows thick wood only on the walls. Levels without a graph are all 0.
+    /// </summary>
+    public float[] Wall { get; set; } = { 0f, 1f };
     /// <summary>± brightness variation per instance, 0..1.</summary>
     public float TintJitter { get; set; } = 0.1f;
     /// <summary>

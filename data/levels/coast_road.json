@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "coast_road",
+  "seed": 1,
+  "layout": "coast_road",
+  "palette": "meadow_flat",
+  "size": 200,
+  "sampleSpacing": 1.0,
+  "cellSize": 2.0,
+  // the board, the set pieces and the pockets come from the layout's graph, laid out anew for every seed
+  "zones": [],
+  "placements": [],
+  // kenney_wall grows thick wood on the graph's walls only; the biomes fill in around it
+  "foliage": ["kenney_ground", "kenney_wall", "kenney_meadow", "kenney_forest", "kenney_pinewood", "kenney_heath"],
+  "climate": { "temperature": 0.56, "gradient": [0.2, 0.2], "lapse": 0.035, "moisture": 0.42, "coast": 0.2, "coastReach": 25,
+               "noise": 0.12, "moistureNoise": 0.3, "frequency": 0.014 },
+  "regions": { "size": 36, "warp": 20, "blend": 9 },
+  "lighting": "default",
+  "ocean": ""
+}

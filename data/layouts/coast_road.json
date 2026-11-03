@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "id": "coast_road",
+  "falloff": { "kind": "island", "shape": "square", "corner": 0.08, "radius": 0.42, "edge": 0.08, "coastNoise": 0.05,
+               "landHeight": 1.2, "seaDepth": -6, "openSeaDepth": -30 },
+  "stamps": [],
+  "detail": { "amplitude": 1.0, "frequency": 0.03, "octaves": 4, "warp": 12 },
+  "erosion": { "strength": 3, "gullyWeight": 0.5, "frequency": 0.05, "octaves": 4, "gain": 0.5, "detail": 1.5,
+               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 2.0 },
+  "graph": {
+    "note": "A zone in the manner of PoE2's outdoor areas: you land on the south coast, walk up to a camp (the board), and leave by a pass in the north, either way round a wooded hill. Two side paths lead to a stone ring and a grove; two or three pockets branch off the main road. Each seed turns or mirrors the plan, moves the places, wanders the roads and picks the pockets; the ground between the paths rises into wooded walls.",
+    "orient": "any",
+    "maxGrade": 0.12,
+    "attempts": 24,
+    "walls": { "height": 3.5, "width": 14, "ragged": 3, "noise": 0.35, "floorDetail": 0.35 },
+    "places": [
+      { "id": "landing", "role": "entrance", "note": "Shore: placements are measured from the coast point, x out to sea (the jetty and boat from islet.json).",
+        "at": [0.3, 0.86], "jitter": 0.06, "radius": 11, "height": 0.7, "shore": true,
+        "placements": [
+          { "id": "pontoon", "scene": "res://assets/props/pontoon.glb", "offset": [4, 0], "cells": [6, 2], "fit": false, "elevation": 0,
+            "water": [
+              { "at": [0.2, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [0.2, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+              { "at": [2.6, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [2.6, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+              { "at": [5.0, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [5.0, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+              { "at": [7.4, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [7.4, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+              { "at": [9.8, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [9.8, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+              { "at": [11.8, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [11.8, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }
+            ] },
+          { "id": "boat", "scene": "res://assets/boats/ship-pirate-large.glb", "offset": [7, 5.5], "cells": [4, 2], "elevation": -0.55, "rotation": 90,
+            "water": [ { "shape": "hull", "length": 11, "beam": 4.2, "heading": 90, "draft": 0.8, "top": 1.2, "reach": 1.2 } ] }
+        ] },
+      { "id": "camp", "role": "board", "note": "The board: a playable zone centred on the place, two shelters on it.",
+        "at": [0.48, 0.56], "jitter": 0.05, "radius": 20, "height": 1.2,
+        "board": { "cells": [16, 14], "height": [1.0, 1.4], "corner": 5, "ragged": 3, "blend": 6 },
+        "placements": [
+          { "id": "shelter_a", "scene": "res://assets/buildings/shelter.glb", "offset": [-7, 3], "cells": [2, 2] },
+          { "id": "shelter_b", "scene": "res://assets/buildings/shelter.glb", "offset": [3, -6], "cells": [2, 2], "rotation": 90 }
+        ] },
+      { "id": "stones", "role": "landmark", "note": "A ring of standing stones (the sea stack model) on a heath, facing back down the path that leads to it.",
+        "at": [0.2, 0.33], "jitter": 0.06, "radius": 10, "height": 2.4, "biome": "kenney_heath",
+        "facing": "path",
+        "placements": [
+          { "id": "stone1", "scene": "res://assets/props/sea_stack.glb", "offset": [5.5, 0], "cells": [1, 1] },
+          { "id": "stone2", "scene": "res://assets/props/sea_stack.glb", "offset": [2.75, 4.76], "cells": [1, 1], "rotation": 60 },
+          { "id": "stone3", "scene": "res://assets/props/sea_stack.glb", "offset": [-2.75, 4.76], "cells": [1, 1], "rotation": 120 },
+          { "id": "stone4", "scene": "res://assets/props/sea_stack.glb", "offset": [-5.5, 0], "cells": [1, 1], "rotation": 180 },
+          { "id": "stone5", "scene": "res://assets/props/sea_stack.glb", "offset": [-2.75, -4.76], "cells": [1, 1], "rotation": 240 },
+          { "id": "stone6", "scene": "res://assets/props/sea_stack.glb", "offset": [2.75, -4.76], "cells": [1, 1], "rotation": 300 }
+        ] },
+      { "id": "grove", "role": "clearing", "note": "An overgrown clearing in the woods to the east.",
+        "at": [0.82, 0.58], "jitter": 0.05, "radius": 9, "height": 1.8, "biome": "kenney_forest",
+        "placements": [
+          { "id": "log", "scene": "res://assets/kenney_nature/log.glb", "offset": [0, 0], "cells": [2, 1], "rotation": 25 },
+          { "id": "stump", "scene": "res://assets/kenney_nature/stump_round.glb", "offset": [2.5, 2.5], "cells": [1, 1] }
+        ] },
+      { "id": "pass", "role": "exit", "note": "The way out: up to a pass in the north, between two stones that flank the road.",
+        "at": [0.62, 0.14], "jitter": 0.05, "radius": 9, "height": 4.5, "facing": "path",
+        "placements": [
+          { "id": "gate_l", "scene": "res://assets/props/sea_stack.glb", "offset": [3, 5], "cells": [2, 2] },
+          { "id": "gate_r", "scene": "res://assets/props/sea_stack.glb", "offset": [3, -5], "cells": [2, 2], "rotation": 180 }
+        ] }
+    ],
+    "paths": [
+      { "from": "landing", "to": "camp", "width": 11, "road": 3, "wander": 0.18 },
+      { "from": "camp", "to": "pass", "note": "The loop: two roads to the pass, one either side of a wooded hill.", "width": 9, "road": 2.5, "wander": 0.12, "loop": 0.28 },
+      { "from": "camp", "to": "stones", "width": 8, "road": 2, "wander": 0.22 },
+      { "from": "camp", "to": "grove", "note": "No road: an animal track into the woods.", "width": 7, "road": 0, "wander": 0.3 }
+    ],
+    "pockets": {
+      "count": [2, 3], "reach": [20, 28], "radius": [6, 8], "rise": [-0.2, 1.2], "width": 6, "road": 0, "wander": 0.25,
+      "contents": [
+        { "id": "woodpile", "weight": 2, "placements": [
+          { "id": "log", "scene": "res://assets/kenney_nature/log.glb", "offset": [0, 0], "cells": [2, 1], "rotation": 15 },
+          { "id": "stump_a", "scene": "res://assets/kenney_nature/stump_old.glb", "offset": [2.5, 2], "cells": [1, 1] },
+          { "id": "stump_b", "scene": "res://assets/kenney_nature/stump_round.glb", "offset": [-2, -2.5], "cells": [1, 1] }
+        ] },
+        { "id": "boulder", "weight": 1, "placements": [
+          { "id": "rock", "scene": "res://assets/nature/Rock_Medium_1.gltf", "offset": [1, 0], "cells": [3, 3], "rotation": 30 }
+        ] },
+        { "id": "pinewood", "weight": 1, "biome": "kenney_pinewood" },
+        { "id": "hut", "weight": 1, "placements": [
+          { "id": "shelter", "scene": "res://assets/buildings/shelter.glb", "offset": [1, 0], "cells": [2, 2], "rotation": 180 }
+        ] }
+      ]
+    }
+  }
+}

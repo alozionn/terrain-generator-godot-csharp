@@ -1,6 +1,8 @@
 #nullable disable
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 using Terrain.Core.Foliage;
 using Terrain.Core.Generation.Stages;
 using Terrain.Core.Level;
@@ -13,11 +15,18 @@ public sealed class GenerationResult
     public WorldData World { get; init; }
     /// <summary>Rule failures; empty when the level came out as authored.</summary>
     public IReadOnlyList<string> Issues { get; init; }
+    /// <summary>The level's zones followed by the boards its layout graph laid out; indices match <see cref="WorldData.CellZone"/>.</summary>
+    public IReadOnlyList<ZoneDefinition> Zones { get; init; }
+    /// <summary>The level's placements followed by its layout graph's set pieces.</summary>
+    public IReadOnlyList<PlacementDefinition> Placements { get; init; }
 }
 
 /// <summary>
-/// Runs the stages in order: Shape → Stamps → Detail → Erosion → Zones → Bands → Climate → Regions → Biomes →
-/// Constraints. Every stage has its own seed derived from the level seed, so tuning or rerolling one never changes another.
+/// Runs the stages in order: Shape → Stamps → [Graph] → Detail → Erosion → [Graph settle] → Zones → Bands → Climate →
+/// Regions → Biomes → [Graph biomes] → Constraints. The graph stages run for a layout with a graph: it is laid out for
+/// the seed (its stamps turn with it), shapes floors and walls, and adds its boards and set pieces to the level's own
+/// zones and placements. Every stage has its own seed derived from the level seed, so tuning or rerolling one never
+/// changes another.
 /// </summary>
 public static class LevelGenerator
 {
@@ -33,17 +42,52 @@ public static class LevelGenerator
         int cells = Math.Max(1, (int)MathF.Round(level.Size / level.CellSize));
         var world = new WorldData(cells * samplesPerCell + 1, level.SampleSpacing, samplesPerCell);
 
+        var graph = layout.Graph is { Places.Count: > 0 } g ? g : null;
+        uint graphSeed = Seeds.Derive(level.Seed, "graph");
+        var stamps = layout.Stamps;
+        if (graph != null)
+        {
+            // the stamps belong to the authored plan, so they turn and mirror with it
+            var (turns, mirrored) = GraphPlanner.Orientation(graph.Orient, graphSeed);
+            stamps = stamps.Select(s =>
+            {
+                var at = GraphPlanner.Turn(new Vector2(s.At[0], s.At[1]), turns, mirrored);
+                return new StampDefinition { Type = s.Type, At = new[] { at.X, at.Y }, Radius = s.Radius, Height = s.Height };
+            }).ToList();
+        }
+
         ShapeStage.Run(world, layout.Falloff, Seeds.Derive(level.Seed, "shape"));
-        StampStage.Run(world, layout.Stamps, Seeds.Derive(level.Seed, "stamps"));
+        StampStage.Run(world, stamps, Seeds.Derive(level.Seed, "stamps"));
+        if (graph != null)
+        {
+            world.Plan = GraphPlanner.Plan(world, graph, graphSeed);
+            GraphStage.Shape(world, world.Plan, layout.Falloff.LandHeight, Seeds.Derive(level.Seed, "graph-shape"));
+        }
         DetailStage.Run(world, layout.Detail, Seeds.Derive(level.Seed, "detail"));
         ErosionStage.Run(world, layout.Erosion, Seeds.Derive(level.Seed, "erosion"));
-        ZoneStage.Run(world, level.Zones, Seeds.Derive(level.Seed, "zones"));
+        if (world.Plan != null) GraphStage.Settle(world, world.Plan);
+        var zones = world.Plan == null ? level.Zones : level.Zones.Concat(world.Plan.Zones).ToList();
+        var placements = world.Plan == null ? level.Placements : level.Placements.Concat(world.Plan.Placements).ToList();
+        ZoneStage.Run(world, zones, Seeds.Derive(level.Seed, "zones"));
         BandStage.Run(world, palette);
         ClimateStage.Run(world, level.Climate, Seeds.Derive(level.Seed, "climate"));
         RegionStage.Run(world, level.Regions, Seeds.Derive(level.Seed, "regions"));
         BiomeStage.Run(world, foliageSets ?? Array.Empty<FoliageSetDefinition>(), Seeds.Derive(level.Seed, "biomes"));
-        var issues = ConstraintStage.Run(world, level.Zones, level.Placements);
+        var issues = new List<string>();
+        if (world.Plan != null)
+        {
+            issues.AddRange(world.Plan.Problems);
+            GraphStage.PinBiomes(world, world.Plan, issues);
+        }
+        issues.AddRange(ConstraintStage.Run(world, zones, placements));
+        if (world.Plan != null)
+        {
+            var entrance = world.Plan.Places.Find(p => p.Role == PlaceRole.Entrance);
+            var exit = world.Plan.Places.Find(p => p.Role == PlaceRole.Exit);
+            if (entrance != null && exit != null && !GraphStage.Reachable(world, entrance.Centre, exit.Centre))
+                issues.Add($"graph: can't walk from '{entrance.Id}' to '{exit.Id}' over open ground");
+        }
 
-        return new GenerationResult { World = world, Issues = issues };
+        return new GenerationResult { World = world, Issues = issues, Zones = zones, Placements = placements };
     }
 }

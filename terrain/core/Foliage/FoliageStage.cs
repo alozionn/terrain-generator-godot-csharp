@@ -55,6 +55,9 @@ public static class FoliageStage
                 var cluster = new Noise(Seeds.Mix(s ^ 0x5bd1e995u));
                 var allowed = sp.Bands.Count == 0 ? null : sp.Bands.Where(bandIndex.ContainsKey).Select(b => (byte)bandIndex[b]).ToHashSet();
                 float cosMax = MathF.Cos(sp.MaxSlope * MathF.PI / 180f);
+                bool wallRule = sp.Wall is { Length: > 0 } && (sp.Wall[0] > 0f || sp.Wall[^1] < 1f);
+                // only with a layout graph: without one the wall field is 0 everywhere and means nothing
+                float openDecor = w.Plan != null && sp.AvoidPlayable && !wallRule ? Math.Clamp(w.Plan.Walls.OpenDecor, 0f, 1f) : 1f;
                 float p = Math.Min(1f, sp.Density / 100f * sp.Spacing * sp.Spacing);
                 var variants = sp.Meshes.Count > 0 ? sp.Meshes : new List<string> { sp.Mesh };
                 var lists = variants.Select(m => result.ByMesh.TryGetValue(m, out var l) ? l : result.ByMesh[m] = new List<FoliageInstance>()).ToArray();
@@ -87,6 +90,12 @@ public static class FoliageStage
                         if (NormalY(w, sx, sz) < cosMax) continue;
                         float ridge = w.Ridge[w.Index(sx, sz)];
                         if (ridge < sp.Ridge[0] || ridge > sp.Ridge[^1]) continue;
+                        // layout graph roads and walls; both fields are 0 without a graph, where nothing is dropped here
+                        float road = w.Path[w.Index(sx, sz)];
+                        if (road > 0 && Unit(Seeds.Mix(h + 16)) >= Lerp(sp.PathDensity, 1f, 1f - road)) continue;
+                        if (wallRule && Unit(Seeds.Mix(h + 17)) >= WallKeep(sp.Wall, w.Wall[w.Index(sx, sz)])) continue;
+                        // what keeps off the board mostly keeps off the plan's open ground too
+                        if (openDecor < 1f && Unit(Seeds.Mix(h + 18)) >= Lerp(openDecor, 1f, w.Wall[w.Index(sx, sz)])) continue;
                         // the board's surroundings: distance to the nearest playable cell, and a slow wobble so every
                         // edge rule below follows a wandering line rather than the board's straight one
                         float boardDistance = playable.At(x, z);
@@ -244,6 +253,15 @@ public static class FoliageStage
 
     static float Unit(uint h) => (h >> 8) * (1f / 16777216f);
     static float Lerp(float a, float b, float t) => a + (b - a) * t;
+
+    /// <summary>Share kept at a wall value for a species' [min, max] wall range, its inner edges softened over ±0.1.</summary>
+    static float WallKeep(float[] range, float wall)
+    {
+        float lo = range[0], hi = range[^1], keep = 1f;
+        if (lo > 0f) keep *= Noise.SmoothStep(lo - 0.1f, lo + 0.1f, wall);
+        if (hi < 1f) keep *= 1f - Noise.SmoothStep(hi - 0.1f, hi + 0.1f, wall);
+        return keep;
+    }
 
     /// <summary>Circles claimed by earlier species, bucketed on a coarse grid.</summary>
     sealed class Footprints
