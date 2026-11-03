@@ -6,7 +6,7 @@ Level terrain for Mushrook: JSON level → seeded generator (plain C#) → our o
 
 - `terrain/core/` – no Godot types: level records + JSON, generator stages (climate, regions and erosion included), biome choice, ground maps, foliage placement, the decor shadow bake, review images. Tested by `tests/`.
 - `terrain/Terrain.cs` – the `Terrain` node: `Apply(level)`, `LoadLevel(path)`, `Reroll(seed)`, `SetPalette(id)`, `SetLighting(id)`, `RebakeShadows(area)`, `CellAt`, `CellCentre`, `ShowGrid`. Point its `Sun` and `Environment` at the scene's light and environment and the level's lighting preset drives them.
-- `terrain/surface/` – ground renderer and shader, ground textures, foliage instancer, foliage meshes and shaders (`grass.gdshader` for generated blades, `foliage.gdshader` for pack models, both on `foliage_common.gdshaderinc`; `terrain_shadow.gdshaderinc` is the baked shadow lookup), zone grid decals, placed buildings.
+- `terrain/surface/` – ground renderer and shader, ground textures, foliage instancer, foliage meshes and shaders (`grass.gdshader` for generated blades, `foliage.gdshader` and `foliage_cutout.gdshader` for pack models, all on `foliage_common.gdshaderinc`; `ground.gdshader` and `ground_flat.gdshader`; `terrain_shadow.gdshaderinc` is the baked shadow lookup), zone grid decals, placed buildings.
 - `data/` – levels, layouts, palettes, lighting presets, ground texture set, foliage meshes and sets (biomes). Everything a level is made of.
 - `assets/` – ground textures, Mushrook's shelter, the nature pack, generated trees (`assets/trees/`).
 - `ocean/` – the FFT ocean, a copy of the `ocean/` folder from [Tech_ocean](https://github.com/alozionn/ocean-renderer-godot-csharp) at the commit in `ocean/VENDOR.txt`. Don't edit it here; ocean changes belong in that repo. The demo hands it the terrain heights as its sea floor, so the waves calm, surf runs and the shallows tint around the island.
@@ -35,7 +35,7 @@ Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, 
 godot --path . res://dev/perf_probe.tscn -- --mode ground_foliage --view 94,98,30,38,30 --splits 2 --shadowdist 250
 ```
 
-Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `t3d`, `t3d_lite`, `t3d_foliage`. GPU time only; no SSAO, decals or UI. `ground_foliage` prints instance counts per mesh; `--skip mesh,mesh` leaves meshes out to see what each costs.
+Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `gpu_grass`, `t3d`, `t3d_lite`, `t3d_foliage`. GPU time only; no SSAO, decals or UI. `ground_foliage` prints instance counts per mesh; `--skip mesh,mesh` leaves meshes out to see what each costs; `--textures flat` uses the procedural colour set instead of the photo textures; `--shot path.png` saves the frame.
 
 ## What it does
 
@@ -49,7 +49,7 @@ Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `t3d`, `t3d_lite`, `t3d
 
 ## Tree and bush look
 
-Round-crowned trees and bushes read as soft green blobs; pines were fine. Causes and what was done, all in `terrain/surface/foliage.gdshader`:
+Round-crowned trees and bushes read as soft green blobs; pines were fine. Causes and what was done, all in `terrain/surface/foliage.gdshaderinc`:
 
 - **Black leaf cards (fixed).** Godot flips the normal on the back of double-sided surfaces; with leaf normals bent outward from the canopy, back-facing cards pointed into the tree and went black. The flip is undone for every surface.
 - **Mush up close (fixed).** Bending every leaf normal outward and wrapping the light far evened out the light and dark between cards. Now: half the bend (`leafNormals` 0.35), less wrap (0.4), soft **light bands** (lit, half, shade mixed 60% with the gradient, `bands`), and a **brightness and warmth shift per clump** of leaves (`clump_variation`, clumps of `clump_size` metres), so clusters separate even in flat light.
