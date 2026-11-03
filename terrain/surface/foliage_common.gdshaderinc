@@ -19,8 +19,17 @@ uniform float compensate : hint_range(0.0, 1.0) = 0.0;
 uniform float top_down : hint_range(0.2, 1.0) = 0.6;
 group_uniforms;
 
+// Exact integer hash (PCG) of the coordinates' bits. A sin()-based hash is not: GPUs reduce large sin() arguments with
+// little precision, and at a few hundred metres the cut-offs it gives drift into patterns.
+uint foliage_pcg(uint x) {
+	uint state = x * 747796405u + 2891336453u;
+	uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+	return (word >> 22u) ^ word;
+}
+
 float foliage_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+	uint h = foliage_pcg(floatBitsToUint(p.x) + foliage_pcg(floatBitsToUint(p.y)));
+	return float(h >> 8u) / 16777216.0;
 }
 
 // Distance for thinning, shortened when looking down at the instance.

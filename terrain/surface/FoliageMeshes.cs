@@ -17,7 +17,7 @@ internal static class FoliageMeshes
 {
     static readonly Color Bark = new(0.42f, 0.29f, 0.2f);
     static Shader _grassShader;
-    static Shader _foliageShader;
+    static Shader _foliageShader, _foliageCutoutShader;
 
     /// <summary>Thinning distance scale when looking straight down (the shaders' top_down).</summary>
     public const float TopDown = 0.6f;
@@ -185,13 +185,14 @@ internal static class FoliageMeshes
     }
 
     /// <summary>
-    /// A copy of an imported mesh whose surfaces use foliage.gdshader, carrying over each material's texture, colour,
-    /// alpha cut-out and normal map. Leaf surfaces (cut-out, or named leaf, leaves, grass or flower) also flutter and get
-    /// soft canopy normals; bark only sways.
+    /// A copy of an imported mesh whose surfaces use foliage.gdshader (foliage_cutout.gdshader where the imported material
+    /// cuts out), carrying over each material's texture, colour, alpha cut-out and normal map. Leaf surfaces (cut-out, or
+    /// named leaf, leaves, grass or flower) also flutter and get soft canopy normals; bark only sways.
     /// </summary>
     static Mesh WithWind(FoliageMeshDefinition def, Mesh source)
     {
         _foliageShader ??= GD.Load<Shader>("res://terrain/surface/foliage.gdshader");
+        _foliageCutoutShader ??= GD.Load<Shader>("res://terrain/surface/foliage_cutout.gdshader");
         var mesh = (Mesh)source.Duplicate();
         float height = MathF.Max(0.1f, source.GetAabb().End.Y);
         for (int s = 0; s < mesh.GetSurfaceCount(); s++)
@@ -200,12 +201,13 @@ internal static class FoliageMeshes
             string name = (src?.ResourceName ?? "").ToLowerInvariant();
             bool cutout = src?.Transparency is BaseMaterial3D.TransparencyEnum.AlphaScissor or BaseMaterial3D.TransparencyEnum.Alpha;
             bool leaf = IsLeaf(src);
-            var m = new ShaderMaterial { Shader = _foliageShader };
+            // opaque surfaces (the Kenney models) stay off the alpha-clip path
+            var m = new ShaderMaterial { Shader = cutout ? _foliageCutoutShader : _foliageShader };
             if (src != null)
             {
                 m.SetShaderParameter("albedo_texture", src.AlbedoTexture);
                 m.SetShaderParameter("albedo_color", src.AlbedoColor);
-                m.SetShaderParameter("alpha_cut", cutout ? MathF.Max(0.05f, src.AlphaScissorThreshold) : 0f);
+                if (cutout) m.SetShaderParameter("alpha_cut", MathF.Max(0.05f, src.AlphaScissorThreshold));
                 m.SetShaderParameter("use_normal_map", src.NormalEnabled && src.NormalTexture != null);
                 m.SetShaderParameter("normal_texture", src.NormalTexture);
             }

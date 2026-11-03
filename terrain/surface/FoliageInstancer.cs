@@ -27,6 +27,9 @@ internal sealed class FoliageInstancer
     /// <summary>Chunk side for meshes drawn beyond <see cref="FarRange"/>: they cull rarely, so bigger chunks mean fewer draw calls.</summary>
     public float FarChunkSize { get; set; } = 64f;
     public float FarRange { get; set; } = 200f;
+    /// <summary>A mesh (not a clump) with fewer instances per chunk than this doubles its chunk size, up to <see cref="MaxChunkSize"/>.</summary>
+    public int MinChunkInstances { get; set; } = 16;
+    public float MaxChunkSize { get; set; } = 256f;
 
     public int MultiMeshCount { get; private set; }
 
@@ -64,17 +67,17 @@ internal sealed class FoliageInstancer
 
             // clumps stay on small chunks: their LOD switch distance allows for exactly that chunk reach
             float chunk = mesh.def.Range >= FarRange && !FoliageMeshes.IsClump(mesh.def) ? FarChunkSize : ChunkSize;
-            var chunks = new Dictionary<(int, int), List<FoliageInstance>>();
-            foreach (var f in list)
-            {
-                var key = ((int)MathF.Floor(f.X / chunk), (int)MathF.Floor(f.Z / chunk));
-                if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new List<FoliageInstance>();
-                c.Add(f);
-            }
+            var chunks = Chunks(list, chunk);
+            // a sparse mesh takes bigger chunks until they hold a few instances each: a handful of draws, not one per
+            // chunk it touches (clumps keep theirs, as above)
+            while (!FoliageMeshes.IsClump(mesh.def) && chunk < MaxChunkSize && list.Count < MinChunkInstances * chunks.Count)
+                chunks = Chunks(list, chunk *= 2);
 
             // baked shadows replace realtime ones: steady, soft, and no leaf cards in the shadow pass
             var shadows = mesh.def.CastShadows && !mesh.def.BakedShadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
             foreach (var instances in chunks.Values)
+            {
+                var buffer = InstanceBuffer(instances);
                 for (int lod = 0; lod < mesh.lods.Count; lod++)
                 {
                     var mm = new MultiMesh
@@ -84,13 +87,7 @@ internal sealed class FoliageInstancer
                         Mesh = mesh.lods[lod],
                         InstanceCount = instances.Count,
                     };
-                    for (int i = 0; i < instances.Count; i++)
-                    {
-                        var f = instances[i];
-                        var basis = Basis.FromEuler(new Vector3(f.TiltX, 0, f.TiltZ)) * new Basis(Vector3.Up, f.Yaw);
-                        mm.SetInstanceTransform(i, new Transform3D(basis.Scaled(Vector3.One * f.Scale), new Vector3(f.X, f.Y, f.Z)));
-                        mm.SetInstanceColor(i, new Color(f.Tint, f.Tint, f.Tint));
-                    }
+                    mm.Buffer = buffer;
                     _root.AddChild(new MultiMeshInstance3D
                     {
                         Multimesh = mm,
@@ -103,6 +100,36 @@ internal sealed class FoliageInstancer
                     });
                     MultiMeshCount++;
                 }
+            }
         }
+    }
+
+    static Dictionary<(int, int), List<FoliageInstance>> Chunks(List<FoliageInstance> list, float chunk)
+    {
+        var chunks = new Dictionary<(int, int), List<FoliageInstance>>();
+        foreach (var f in list)
+        {
+            var key = ((int)MathF.Floor(f.X / chunk), (int)MathF.Floor(f.Z / chunk));
+            if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new List<FoliageInstance>();
+            c.Add(f);
+        }
+        return chunks;
+    }
+
+    /// <summary>The instances in MultiMesh.Buffer's layout, set once per chunk for all its LODs: a row-major 3x4 transform, then RGBA.</summary>
+    static float[] InstanceBuffer(List<FoliageInstance> instances)
+    {
+        var b = new float[instances.Count * 16];
+        for (int i = 0; i < instances.Count; i++)
+        {
+            var f = instances[i];
+            var basis = (Basis.FromEuler(new Vector3(f.TiltX, 0, f.TiltZ)) * new Basis(Vector3.Up, f.Yaw)).Scaled(Vector3.One * f.Scale);
+            int o = i * 16;
+            b[o] = basis.X.X; b[o + 1] = basis.Y.X; b[o + 2] = basis.Z.X; b[o + 3] = f.X;
+            b[o + 4] = basis.X.Y; b[o + 5] = basis.Y.Y; b[o + 6] = basis.Z.Y; b[o + 7] = f.Y;
+            b[o + 8] = basis.X.Z; b[o + 9] = basis.Y.Z; b[o + 10] = basis.Z.Z; b[o + 11] = f.Z;
+            b[o + 12] = f.Tint; b[o + 13] = f.Tint; b[o + 14] = f.Tint; b[o + 15] = 1f;
+        }
+        return b;
     }
 }
