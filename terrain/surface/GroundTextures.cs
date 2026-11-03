@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Terrain.Core.Generation;
+using Terrain.Core.Ground;
 using Terrain.Core.Level;
 
 namespace Terrain.Surface;
@@ -43,6 +45,7 @@ internal sealed class GroundTextures
 
     public static GroundTextures Load(TextureSetDefinition set)
     {
+        var started = Time.GetTicksMsec();
         var t = new GroundTextures { MipBias = set.MipBias, NormalStrength = set.NormalStrength, BlendDepth = set.BlendDepth };
         if (set.Textures.Count > MaxTextures) GD.PushWarning($"[Terrain] {set.Textures.Count} ground textures; only the first {MaxTextures} are used");
 
@@ -87,6 +90,7 @@ internal sealed class GroundTextures
             t.NormalArray = new Texture2DArray();
             t.NormalArray.CreateFromImages(new Godot.Collections.Array<Image>(t._entries.Select(e => e.normalRoughness)));
         }
+        GD.Print($"[Terrain] ground textures: {t.Count} at {size}² ({pending.Count(p => p.alb == null || p.nrm == null)} procedural), {Time.GetTicksMsec() - started} ms");
         return t;
     }
 
@@ -97,24 +101,15 @@ internal sealed class GroundTextures
         return img;
     }
 
-    /// <summary>Seamless noise between two colours, its value doubling as height; flat normal, fairly rough.</summary>
+    /// <summary>The noise stand-in (<see cref="ProceduralTexture"/>, built in C# and handed over whole); flat normal, fairly rough.</summary>
     static (Image alb, Image nrm) Procedural(GroundTextureDefinition def, int size)
     {
         var a = LevelJson.ParseColor(def.Procedural.Length > 0 ? def.Procedural[0] : "#808080");
         var b = LevelJson.ParseColor(def.Procedural.Length > 1 ? def.Procedural[1] : def.Procedural.Length > 0 ? def.Procedural[0] : "#606060");
-        var noise = new FastNoiseLite { Seed = def.Id.GetHashCode(), Frequency = 8f / size, FractalOctaves = 5 };
-        var alb = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        // seeded from the id: string.GetHashCode changes every run
+        var alb = Image.CreateFromData(size, size, false, Image.Format.Rgba8, ProceduralTexture.AlbedoHeight(a, b, size, Seeds.Derive(0, def.Id)));
         var nrm = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
         nrm.Fill(new Color(0.5f, 0.5f, 1f, ProceduralRoughness));
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                // seamless: blend four offset copies of the noise
-                float u = (float)x / size, v = (float)y / size;
-                float n = (noise.GetNoise2D(x, y) * (1 - u) * (1 - v) + noise.GetNoise2D(x - size, y) * u * (1 - v)
-                         + noise.GetNoise2D(x, y - size) * (1 - u) * v + noise.GetNoise2D(x - size, y - size) * u * v) * 0.5f + 0.5f;
-                alb.SetPixel(x, y, new Color(a.X + (b.X - a.X) * n, a.Y + (b.Y - a.Y) * n, a.Z + (b.Z - a.Z) * n, n));
-            }
         return (alb, nrm);
     }
 }

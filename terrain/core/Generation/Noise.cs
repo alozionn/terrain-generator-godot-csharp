@@ -13,12 +13,40 @@ public readonly struct Noise
     public float Sample(float x, float y)
     {
         int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(y);
-        float fx = x - ix, fy = y - iy;
-        float a = Dot(ix, iy, fx, fy), b = Dot(ix + 1, iy, fx - 1, fy);
-        float c = Dot(ix, iy + 1, fx, fy - 1), d = Dot(ix + 1, iy + 1, fx - 1, fy - 1);
+        return Cell(ix, ix + 1, iy, iy + 1, x - ix, y - iy);
+    }
+
+    /// <summary><see cref="Sample"/> repeating every <paramref name="period"/> units in x and y.</summary>
+    public float SampleTiled(float x, float y, int period)
+    {
+        int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(y);
+        return Cell(Wrap(ix, period), Wrap(ix + 1, period), Wrap(iy, period), Wrap(iy + 1, period), x - ix, y - iy);
+    }
+
+    /// <summary><see cref="Fbm"/> at lacunarity 2, repeating every <paramref name="period"/> units: each octave tiles at its own scale.</summary>
+    public float FbmTiled(float x, float y, int period, int octaves, float gain = 0.5f)
+    {
+        float sum = 0, amp = 1, norm = 0;
+        for (int i = 0; i < Math.Max(1, octaves); i++)
+        {
+            int f = 1 << i;
+            sum += amp * SampleTiled(x * f + i * 17.31f, y * f - i * 11.73f, period * f);
+            norm += amp;
+            amp *= gain;
+        }
+        return sum / norm;
+    }
+
+    // one lattice cell: the gradients at its corners (x0..x1, y0..y1), blended at the offset (fx, fy) inside it
+    float Cell(int x0, int x1, int y0, int y1, float fx, float fy)
+    {
+        float a = Dot(x0, y0, fx, fy), b = Dot(x1, y0, fx - 1, fy);
+        float c = Dot(x0, y1, fx, fy - 1), d = Dot(x1, y1, fx - 1, fy - 1);
         float ux = Fade(fx), uy = Fade(fy);
         return 1.4142135f * Lerp(Lerp(a, b, ux), Lerp(c, d, ux), uy);
     }
+
+    static int Wrap(int i, int period) => (i % period + period) % period;
 
     /// <summary>Fractal sum normalised to roughly -1..1.</summary>
     public float Fbm(float x, float y, int octaves, float lacunarity = 2f, float gain = 0.5f)

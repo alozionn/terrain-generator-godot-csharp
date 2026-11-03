@@ -46,4 +46,23 @@ public class GroundTests
         await Assert.That((px >> 14) & 0xFF).IsEqualTo(255u);
         await Assert.That(px & 0x3FFF).IsEqualTo(0u); // no hole, nav or autoshader bits
     }
+
+    [Test]
+    public async Task ProceduralTexturesTileAndRepeatEveryRun()
+    {
+        // one period over in x and two back in y lands on the same noise, so the texture's edges meet
+        var noise = new Noise(7);
+        float worst = 0;
+        for (int i = 0; i < 200; i++)
+        {
+            float x = i * 0.37f, y = i * 0.61f;
+            worst = MathF.Max(worst, MathF.Abs(noise.FbmTiled(x, y, 8, 5) - noise.FbmTiled(x + 8, y - 16, 8, 5)));
+        }
+        await Assert.That(worst).IsLessThan(1e-3f);
+        var dark = new System.Numerics.Vector3(0.2f);
+        var light = new System.Numerics.Vector3(0.8f);
+        var a = ProceduralTexture.AlbedoHeight(dark, light, 64, Seeds.Derive(0, "sand"));
+        var b = ProceduralTexture.AlbedoHeight(dark, light, 64, Seeds.Derive(0, "sand"));
+        await Assert.That(a.AsSpan().SequenceEqual(b)).IsTrue();
+    }
 }
