@@ -328,7 +328,7 @@ public sealed class TextureSetDefinition
     public float MipBias { get; set; }
     /// <summary>Normal map strength.</summary>
     public float NormalStrength { get; set; } = 1f;
-    /// <summary>Height-blend softness between textures: smaller gives crisper edges.</summary>
+    /// <summary>Height-blend softness between textures: smaller gives crisper edges. A texture can set its own.</summary>
     public float BlendDepth { get; set; } = 0.2f;
 }
 
@@ -347,4 +347,7 @@ public sealed class GroundTextureDefinition
     public float Strata { get; set; }
     /// <summary>How much each layer lightens or darkens.</summary>
     public float StrataShade { get; set; } = 0.12f;
+    /// <summary>This texture's height-blend softness (unset: the set's): where it meets another, the two blend with the
+    /// average of theirs, weighted by how much each shows, so soft rock fades into crisp grass.</summary>
+    public float? BlendDepth { get; set; }
 }

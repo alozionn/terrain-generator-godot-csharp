@@ -125,8 +125,9 @@ internal sealed class Terrain3DBridge
         var bits = new uint[n * n];
         for (int i = 0; i < bits.Length; i++)
         {
-            int s = Source(w, i, n);
-            bits[i] = GroundMaps.EncodeTerrain3D(g.Base[s], g.Overlay[s], g.Blend[s]);
+            // Terrain3D blends two textures a pixel: the two showing most
+            var (first, second, blend) = g.TopTwo(Source(w, i, n));
+            bits[i] = GroundMaps.EncodeTerrain3D((byte)first, (byte)second, blend);
         }
         return Image.CreateFromData(n, n, false, Image.Format.Rf, MemoryMarshal.AsBytes(bits.AsSpan()).ToArray());
     }

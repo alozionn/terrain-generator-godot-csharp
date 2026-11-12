@@ -43,7 +43,7 @@ The layout editor: the layout graph over the ground the seed makes of it. Drag p
 godot --path . -- --shot C:/temp/shot.png --view 94,98,30,38,30
 ```
 
-Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`.
+Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nofoliage` (to review the ground paint), `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`.
 
 ```bash
 godot --path . res://dev/perf_probe.tscn -- --mode ground_foliage --view 94,98,30,38,30 --splits 2 --shadowdist 250
@@ -81,7 +81,7 @@ The photo-scanned ground textures clash with the stylized foliage up close: twig
 
 - `meadow`: `textures.json`, the ambientCG photo textures.
 - `meadow_soft`: `soft.json`, the same textures sampled 4 mip levels down (`mipBias`) with a weaker normal map: their colour variation stays, the photographic detail goes.
-- `meadow_flat`: `flat.json`, near-solid colours like a low-poly kit, crisp edges between them (`blendDepth`), and stone layers on steep rock (`strata`). The main levels use it, with the Kenney foliage.
+- `meadow_flat`: `flat.json`, near-solid colours like a low-poly kit, crisp edges between them (`blendDepth`) except rock and scree, which fade softly into the ground round them (their own `blendDepth`), and stone layers on steep rock (`strata`). The main levels use it, with the Kenney foliage.
 
 ```bash
 godot --path . -- --palette meadow_soft

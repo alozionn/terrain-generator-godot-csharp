@@ -211,7 +211,7 @@ public class GraphTests
             var result = LevelGenerator.Generate(level, layout, palette, sets);
             var w = result.World;
             var (maps, road) = Paint(result, palette, sets, seed);
-            bool Road(int i) => w.Path[i] > 0.5f && (maps.Blend[i] > 0.5f ? maps.Overlay[i] : maps.Base[i]) == road;
+            bool Road(int i) => w.Path[i] > 0.5f && maps.Shows(i) == road;
             // flood the painted road from the landing's coast point; every road sample must be reached
             int n = w.Samples, total = Enumerable.Range(0, n * n).Count(Road);
             var seen = new bool[n * n];
@@ -245,13 +245,13 @@ public class GraphTests
     }
 
     [Test]
-    public async Task GroundPaintHasNoLoneSamples()
+    public async Task GroundPaintHasNoSpecksOrSmallIslands()
     {
         var (level, layout, palette, sets) = CoastRoad(1);
         var result = LevelGenerator.Generate(level, layout, palette, sets);
         var w = result.World;
         var (maps, _) = Paint(result, palette, sets, 1);
-        int Shows(int x, int z) { int i = w.Index(x, z); return maps.Blend[i] > 0.5f ? maps.Overlay[i] : maps.Base[i]; }
+        int Shows(int x, int z) => maps.Shows(w.Index(x, z));
         int lone = 0;
         for (int z = 1; z < w.Samples - 1; z++)
             for (int x = 1; x < w.Samples - 1; x++)
@@ -264,6 +264,32 @@ public class GraphTests
             }
         // a lone sample shows as a hexagon; there were about 250 on this map
         await Assert.That(lone).IsLessThan(15);
+
+        // nor a few together: areas under 12 samples, 78 of them before the paint was smoothed and mended
+        int n = w.Samples, small = 0;
+        var seen = new bool[n * n];
+        for (int start = 0; start < n * n; start++)
+        {
+            if (seen[start]) continue;
+            int size = 0, tex = maps.Shows(start);
+            var open = new Stack<int>([start]);
+            seen[start] = true;
+            while (open.Count > 0)
+            {
+                int i = open.Pop();
+                size++;
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int x = i % n + dx, z = i / n + dz, j = z * n + x;
+                        if (x < 0 || z < 0 || x >= n || z >= n || seen[j] || maps.Shows(j) != tex) continue;
+                        seen[j] = true;
+                        open.Push(j);
+                    }
+            }
+            if (size < 12) small++;
+        }
+        await Assert.That(small).IsEqualTo(0);
     }
 
     [Test]

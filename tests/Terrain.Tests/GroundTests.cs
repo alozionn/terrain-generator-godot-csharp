@@ -19,22 +19,34 @@ public class GroundTests
     }
 
     [Test]
-    public async Task ATextureNeverBlendsWithItself()
+    public async Task EverySamplesPaintAddsUpToOne()
     {
-        var g = Build(out _);
+        var g = Build(out var w);
+        await Assert.That(g.Weights.Length).IsEqualTo(w.Samples * w.Samples * GroundMaps.Slots);
         int bad = 0;
-        for (int i = 0; i < g.Blend.Length; i++)
-            if (g.Base[i] == g.Overlay[i] && g.Blend[i] > 0) bad++;
+        for (int i = 0; i < g.Tint.Length; i++)
+        {
+            var paint = g.Weights.AsSpan(i * GroundMaps.Slots, GroundMaps.Slots).ToArray();
+            if (MathF.Abs(paint.Sum() - 1f) > 1e-4f || paint.Any(p => p is < 0 or > 1)) bad++;
+        }
         await Assert.That(bad).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task TheTopTwoNeverPairATextureWithItself()
+    {
+        // Terrain3D rendered a texture blended with itself black
+        var g = Build(out _);
+        await Assert.That(Enumerable.Range(0, g.Tint.Length).Select(g.TopTwo).Any(p => p.first == p.second && p.blend > 0)).IsFalse();
+        await Assert.That(Enumerable.Range(0, g.Tint.Length).Select(g.TopTwo).All(p => p.blend <= 0.5f)).IsTrue();
     }
 
     [Test]
     public async Task SteepGroundGetsTheCliffTexture()
     {
         var g = Build(out var w);
-        // the mountain stamps make plenty of steep samples; at least some must show rock as overlay at full blend
-        await Assert.That(Enumerable.Range(0, g.Blend.Length).Any(i => g.Overlay[i] == 1 && g.Blend[i] > 0.99f)).IsTrue();
-        await Assert.That(g.Base.Length).IsEqualTo(w.Samples * w.Samples);
+        // the mountain stamps make plenty of steep samples; at least some must be all rock
+        await Assert.That(Enumerable.Range(0, w.Samples * w.Samples).Any(i => g.Weight(i, 1) > 0.99f)).IsTrue();
     }
 
     [Test]

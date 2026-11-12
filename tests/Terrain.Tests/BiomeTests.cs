@@ -137,9 +137,7 @@ public class BiomeTests
         int changed = Enumerable.Range(0, w.Height.Length).Count(i => plain.Tint[i] != tinted.Tint[i]);
         await Assert.That(changed).IsGreaterThan(w.Height.Length / 10);
         // litter, dirt or dry-grass patches show up somewhere
-        var patches = new[] { "dirt", "litter", "dry" }.Select(t => (byte)ids[t]).ToHashSet();
-        await Assert.That(Enumerable.Range(0, w.Height.Length).Any(i => patches.Contains(tinted.Overlay[i]) && tinted.Blend[i] > 0.3f)).IsTrue();
-        // and a texture still never blends with itself
-        await Assert.That(Enumerable.Range(0, w.Height.Length).Any(i => tinted.Base[i] == tinted.Overlay[i] && tinted.Blend[i] > 0)).IsFalse();
+        var patches = new[] { "dirt", "litter", "dry" }.Select(t => ids[t]).ToArray();
+        await Assert.That(Enumerable.Range(0, w.Height.Length).Any(i => patches.Any(p => tinted.Weight(i, p) > 0.3f))).IsTrue();
     }
 }

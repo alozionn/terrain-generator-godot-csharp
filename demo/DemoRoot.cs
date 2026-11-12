@@ -71,6 +71,8 @@ public partial class DemoRoot : Node3D
             UpdateCamera();
         }
         if (Array.IndexOf(args, "--nogrid") >= 0) _terrain.ShowGrid = false;
+        // --nofoliage hides foliage (render layer 2) from the camera, to review the ground paint
+        if (Array.IndexOf(args, "--nofoliage") >= 0) _camera.CullMask &= ~2u;
         // --lighting id switches the lighting preset
         int li = Array.IndexOf(args, "--lighting");
         if (li >= 0 && li + 1 < args.Length) _terrain.SetLighting(args[li + 1]);

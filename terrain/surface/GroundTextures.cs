@@ -16,7 +16,7 @@ namespace Terrain.Surface;
 internal sealed class GroundTextures
 {
     /// <summary>The ground shader blends up to this many textures.</summary>
-    public const int MaxTextures = 8;
+    public const int MaxTextures = GroundMaps.Slots;
     /// <summary>Roughness of the procedural stand-ins, whose normals are flat.</summary>
     public const float ProceduralRoughness = 0.85f;
 
@@ -39,14 +39,17 @@ internal sealed class GroundTextures
     public float[] StrataShade { get; private set; } = new float[MaxTextures];
     public float MipBias { get; private set; }
     public float NormalStrength { get; private set; } = 1f;
-    public float BlendDepth { get; private set; } = 0.2f;
+    /// <summary>Height-blend softness per texture, padded to <see cref="MaxTextures"/>: the shader blends a pixel with the
+    /// softness of the textures there, weighted by how much each shows.</summary>
+    public float[] BlendDepths { get; private set; } = new float[MaxTextures];
     /// <summary>Every texture is a procedural stand-in: no normal detail anywhere, so the ground can use ground_flat.gdshader.</summary>
     public bool Flat { get; private set; }
 
     public static GroundTextures Load(TextureSetDefinition set)
     {
         var started = Time.GetTicksMsec();
-        var t = new GroundTextures { MipBias = set.MipBias, NormalStrength = set.NormalStrength, BlendDepth = set.BlendDepth };
+        var t = new GroundTextures { MipBias = set.MipBias, NormalStrength = set.NormalStrength };
+        Array.Fill(t.BlendDepths, set.BlendDepth);
         if (set.Textures.Count > MaxTextures) GD.PushWarning($"[Terrain] {set.Textures.Count} ground textures; only the first {MaxTextures} are used");
 
         int size = 0;
@@ -80,6 +83,7 @@ internal sealed class GroundTextures
             t.UvScales[t._entries.Count] = def.UvScale;
             t.Strata[t._entries.Count] = def.Strata;
             t.StrataShade[t._entries.Count] = def.StrataShade;
+            t.BlendDepths[t._entries.Count] = def.BlendDepth ?? set.BlendDepth;
             t._entries.Add((def.Id, alb, nrm, def.UvScale));
         }
 

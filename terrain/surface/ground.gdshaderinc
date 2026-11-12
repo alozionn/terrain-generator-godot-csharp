@@ -1,6 +1,6 @@
 // The ground: up to eight textures splatted by per-vertex weights (CUSTOM0 = textures 0-3, CUSTOM1 = 4-7), blended by
-// their height maps so e.g. sand settles in rock cracks, tinted per vertex (COLOR). Only textures with weight at a
-// pixel are sampled, usually one or two.
+// their height maps so e.g. sand settles in rock cracks, each texture with its own softness (blend_depth), tinted per
+// vertex (COLOR). Only textures with weight at a pixel are sampled, usually one or two.
 // CUSTOM2 is the colour grass and other ground cover paint under themselves (rgb) and how much (a). It fades in with
 // distance, where blades thin out, so a meadow still reads as one from far away.
 // Lit by a custom light() that applies the baked decor shadow (tree canopies) to the sun only.
@@ -20,7 +20,7 @@ uniform float uv_scale[8];
 uniform float strata[8]; // rock layers per metre of height on steep ground (0 = none)
 uniform float strata_shade[8]; // how much each layer lightens or darkens
 uniform int texture_count = 1;
-uniform float blend_depth : hint_range(0.01, 1.0) = 0.2; // smaller = crisper height-blend edges
+uniform float blend_depth[8]; // per texture; smaller = crisper height-blend edges
 uniform float detail_bias : hint_range(0.0, 6.0) = 0.0; // mip bias: keeps a texture's colours, drops its fine detail
 group_uniforms cover;
 uniform vec2 cover_fade = vec2(25.0, 140.0); // metres where cover goes from cover_near to full
@@ -84,6 +84,7 @@ void fragment() {
 	vec4 nrm[8];
 	float score[8];
 	float best = -1.0;
+	float depth = 0.0, present = 0.0;
 	// steep ground is textured from all three axes, so cliffs keep their detail instead of stretching
 	vec3 tri = pow(abs(normalize(local_normal)), vec3(4.0));
 	tri /= tri.x + tri.y + tri.z;
@@ -93,13 +94,17 @@ void fragment() {
 		sample_texture(i, tri, dx, dy, alb[i], nrm[i]);
 		score[i] = alb[i].a + weights[i] * 2.0;
 		best = max(best, score[i]);
+		depth += blend_depth[i] * weights[i];
+		present += weights[i];
 	}
+	// the softness of the textures here, by how much each shows: soft rock fades into crisp grass
+	depth /= max(present, 1e-4);
 	vec3 albedo = vec3(0.0);
 	vec4 normal = vec4(0.0);
 	float total = 0.0;
 	for (int i = 0; i < 8; i++) {
 		if (score[i] < 0.0) continue;
-		float c = max(score[i] - best + blend_depth, 0.0);
+		float c = max(score[i] - best + depth, 0.0);
 		albedo += alb[i].rgb * c;
 		normal += nrm[i] * c;
 		total += c;

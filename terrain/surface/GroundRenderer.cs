@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Terrain.Core;
 using Terrain.Core.Foliage;
 using Terrain.Core.Ground;
 using Terrain.Core.World;
@@ -42,9 +43,9 @@ internal sealed class GroundRenderer
         _material.SetShaderParameter("texture_count", textures.Count);
         _material.SetShaderParameter("detail_bias", textures.MipBias);
         _material.SetShaderParameter("normal_strength", textures.NormalStrength);
-        _material.SetShaderParameter("blend_depth", textures.BlendDepth);
+        _material.SetShaderParameter("blend_depth", textures.BlendDepths);
 
-        var weights = Weights(w, g);
+        var weights = Weights(g);
         for (int z0 = 0; z0 < w.Samples - 1; z0 += ChunkQuads)
             for (int x0 = 0; x0 < w.Samples - 1; x0 += ChunkQuads)
             {
@@ -71,27 +72,13 @@ internal sealed class GroundRenderer
         _parent.AddChild(_body);
     }
 
-    /// <summary>Per-sample weights for the eight texture slots, as bytes (two RGBA8 custom attributes per vertex).</summary>
-    static byte[] Weights(WorldData w, GroundMaps g)
+    /// <summary>The paint's weights as bytes, <see cref="GroundMaps.Slots"/> a sample (two RGBA8 custom attributes per vertex).</summary>
+    static byte[] Weights(GroundMaps g)
     {
-        var weights = new byte[w.Height.Length * GroundTextures.MaxTextures];
-        for (int i = 0; i < w.Height.Length; i++)
-        {
-            float blend = g.Blend[i];
-            Add(weights, i, g.Base[i], 1f - blend);
-            Add(weights, i, g.Overlay[i], blend);
-        }
-        return weights;
-
-        static void Add(byte[] into, int sample, byte texture, float amount)
-        {
-            if (texture >= GroundTextures.MaxTextures || amount <= 0) return;
-            int o = sample * GroundTextures.MaxTextures + texture;
-            into[o] = (byte)Math.Min(255, into[o] + (int)MathF.Round(amount * 255f));
-        }
+        var bytes = new byte[g.Weights.Length];
+        for (int i = 0; i < bytes.Length; i++) bytes[i] = Maths.ToByte(g.Weights[i]);
+        return bytes;
     }
-
-    static byte ToByte(float v) => (byte)Math.Clamp((int)MathF.Round(v * 255f), 0, 255);
 
     static ArrayMesh Chunk(WorldData w, GroundMaps g, byte[] weights, FoliageResult foliage, int x0, int z0, int nx, int nz)
     {
@@ -118,13 +105,13 @@ internal sealed class GroundRenderer
                 tangents[v * 4] = t.X; tangents[v * 4 + 1] = t.Y; tangents[v * 4 + 2] = t.Z; tangents[v * 4 + 3] = -1;
                 var tint = g.Tint[s];
                 colors[v] = new Color(tint.X, tint.Y, tint.Z).SrgbToLinear();
-                Array.Copy(weights, s * 8, custom0, v * 4, 4);
-                Array.Copy(weights, s * 8 + 4, custom1, v * 4, 4);
+                Array.Copy(weights, s * GroundMaps.Slots, custom0, v * 4, 4);
+                Array.Copy(weights, s * GroundMaps.Slots + 4, custom1, v * 4, 4);
                 if (hasCover)
                 {
                     var c = foliage.CoverColor[s];
-                    custom2[v * 4] = ToByte(c.X); custom2[v * 4 + 1] = ToByte(c.Y); custom2[v * 4 + 2] = ToByte(c.Z);
-                    custom2[v * 4 + 3] = ToByte(foliage.CoverAmount[s]);
+                    custom2[v * 4] = Maths.ToByte(c.X); custom2[v * 4 + 1] = Maths.ToByte(c.Y); custom2[v * 4 + 2] = Maths.ToByte(c.Z);
+                    custom2[v * 4 + 3] = Maths.ToByte(foliage.CoverAmount[s]);
                 }
             }
 
