@@ -285,6 +285,9 @@ public sealed class ErosionPaintDefinition
     public string Crease { get; set; } = "";
     /// <summary>Most the crease texture shows, 0..1.</summary>
     public float CreaseAmount { get; set; } = 0.7f;
+    /// <summary>How fully gullies near cliffs fill with the crease texture, 0..1. A gully cut into a cliff has a gentler
+    /// floor than the walls round it, so by slope alone it would show the band under it: grass running down a cliff.</summary>
+    public float Gullies { get; set; } = 1f;
     /// <summary>± brightness from the ridge map, 0..1.</summary>
     public float Shade { get; set; } = 0.18f;
 }

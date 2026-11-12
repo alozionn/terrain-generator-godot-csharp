@@ -29,6 +29,8 @@ public sealed class GroundMaps
     const int Smoothing = 1;
     /// <summary>The fewest samples an area showing one texture may cover; smaller ones take the paint round them.</summary>
     const int MinArea = 12;
+    /// <summary>Metres round a sample that count as its surroundings when asking whether it sits in a cliff.</summary>
+    const float CliffReach = 3f;
 
     /// <summary>How much of each texture shows: <see cref="Slots"/> per sample, by texture id, summing to 1.</summary>
     public required float[] Weights { get; init; }
@@ -85,7 +87,7 @@ public sealed class GroundMaps
         int roadTex = Known(road.Tex);
         var roadTint = LevelJson.ParseColor(road.Tint);
         var roadNoise = new Noise(Seeds.Derive(seed, "road-edge"));
-        var (steep, crest, crease) = Steepness(w, palette.Cliff);
+        var (steep, around, crest, crease) = Steepness(w, palette.Cliff);
 
         Span<float> paint = stackalloc float[Slots];
         for (int z = 0; z < w.Samples; z++)
@@ -141,8 +143,10 @@ public sealed class GroundMaps
                 }
                 if (creaseTex >= 0)
                 {
-                    // scree and soil collect in the creases
-                    float amount = ero.CreaseAmount * Maths.SmoothStep(0.1f, 0.7f, crease[i]);
+                    // scree and soil collect in the creases, and fill the gullies cut into cliffs, whose gentler floors
+                    // would otherwise show the band under them (grass running down the cliff)
+                    float gully = ero.Gullies * Maths.SmoothStep(0.02f, 0.2f, crease[i]) * Maths.SmoothStep(0.25f, 0.6f, around[i]);
+                    float amount = ero.CreaseAmount * MathF.Max(Maths.SmoothStep(0.1f, 0.7f, crease[i]), gully);
                     Lay(paint, creaseTex, amount);
                     tint = Vector3.Lerp(tint, Vector3.One, amount);
                 }
@@ -193,9 +197,10 @@ public sealed class GroundMaps
 
     /// <summary>
     /// How much of the cliff the slope asks for, and the erosion ridge map split into crests and creases, each
-    /// smoothed over <see cref="Smoothing"/> samples.
+    /// smoothed over <see cref="Smoothing"/> samples; and how much of the slope round a sample, over
+    /// <see cref="CliffReach"/>, is cliff.
     /// </summary>
-    static (float[] steep, float[] crest, float[] crease) Steepness(WorldData w, CliffDefinition cliff)
+    static (float[] steep, float[] around, float[] crest, float[] crease) Steepness(WorldData w, CliffDefinition cliff)
     {
         int n = w.Height.Length;
         var steep = new float[n];
@@ -210,8 +215,10 @@ public sealed class GroundMaps
                 crest[i] = MathF.Max(0f, w.Ridge[i]);
                 crease[i] = MathF.Max(0f, -w.Ridge[i]);
             }
+        var around = (float[])steep.Clone();
+        Maths.BoxBlur(w.Samples, Math.Max(1, (int)MathF.Round(CliffReach / w.SampleSpacing)), around);
         foreach (var field in new[] { steep, crest, crease }) Maths.BoxBlur(w.Samples, Smoothing, field);
-        return (steep, crest, crease);
+        return (steep, around, crest, crease);
     }
 
     /// <summary>
