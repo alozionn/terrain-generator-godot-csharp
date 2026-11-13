@@ -29,6 +29,8 @@ public sealed class WorldData
         Ridge = new float[samples * samples];
         Wall = new float[samples * samples];
         Path = new float[samples * samples];
+        RoadEdge = new float[samples * samples];
+        Array.Fill(RoadEdge, float.MaxValue);
     }
 
     /// <summary>Samples per side.</summary>
@@ -57,6 +59,11 @@ public sealed class WorldData
     public float[] Wall { get; }
     /// <summary>Layout graph roads per sample: 1 on a road, fading to 0 a few metres past its edge. 0 without a graph.</summary>
     public float[] Path { get; }
+    /// <summary>
+    /// Layout graph roads per sample: metres past the nearest road's edge, negative on the road, for painting a road
+    /// edge that follows the road and not the sample grid. <see cref="float.MaxValue"/> where no road is near.
+    /// </summary>
+    public float[] RoadEdge { get; }
     /// <summary>The layout graph as laid out for this seed; null for a layout without one.</summary>
     public GraphPlan Plan { get; set; }
     /// <summary>0 cold .. 1 hot, per sample.</summary>

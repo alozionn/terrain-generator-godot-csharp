@@ -31,6 +31,14 @@ public sealed class GroundMaps
     const int MinArea = 12;
     /// <summary>Metres round a sample that count as its surroundings when asking whether it sits in a cliff.</summary>
     const float CliffReach = 3f;
+    /// <summary>
+    /// Samples across a road's edge over which its paint fades. The paint is interpolated across each triangle, so a
+    /// fade narrower than a sample turns every sample into road or not and the crisp height blend draws the edge as a
+    /// zigzag along the triangles; over a few samples each triangle holds the true distance and the edge follows the road.
+    /// </summary>
+    const float RoadRamp = 2.5f;
+    /// <summary>Metres the noise moves a road's edge in or out.</summary>
+    const float RoadWobble = 0.35f;
 
     /// <summary>How much of each texture shows: <see cref="Slots"/> per sample, by texture id, summing to 1.</summary>
     public required float[] Weights { get; init; }
@@ -87,6 +95,7 @@ public sealed class GroundMaps
         int roadTex = Known(road.Tex);
         var roadTint = LevelJson.ParseColor(road.Tint);
         var roadNoise = new Noise(Seeds.Derive(seed, "road-edge"));
+        float roadRamp = RoadRamp * w.SampleSpacing;
         var (steep, around, crest, crease) = Steepness(w, palette.Cliff);
 
         Span<float> paint = stackalloc float[Slots];
@@ -150,15 +159,18 @@ public sealed class GroundMaps
                     Lay(paint, creaseTex, amount);
                     tint = Vector3.Lerp(tint, Vector3.One, amount);
                 }
-                if (roadTex >= 0 && w.Path[i] > 0.5f)
+                if (roadTex >= 0 && w.RoadEdge[i] < roadRamp * 0.5f + RoadWobble)
                 {
-                    // layout graph roads, laid last so nothing breaks them up: the road texture down the middle, its
-                    // edge broken up by noise
-                    float edge = 0.08f * roadNoise.Fbm(x * w.SampleSpacing * 0.2f, z * w.SampleSpacing * 0.2f, 2);
-                    float r = road.Amount * Maths.SmoothStep(0.86f, 0.96f, w.Path[i] + edge);
+                    // layout graph roads, laid last so nothing breaks them up: the road texture down the middle,
+                    // fading straight across its edge (which noise moves a little) so the edge follows the road
+                    float edge = w.RoadEdge[i] + RoadWobble * roadNoise.Fbm(x * w.SampleSpacing * 0.2f, z * w.SampleSpacing * 0.2f, 2);
+                    float across = Math.Clamp(0.5f - edge / roadRamp, 0f, 1f);
+                    float r = road.Amount * across;
                     if (w.IsPlayable(Math.Min(w.Cells - 1, x / w.SamplesPerCell), Math.Min(w.Cells - 1, z / w.SamplesPerCell))) r *= road.Playable;
                     Lay(paint, roadTex, r);
-                    tint = Vector3.Lerp(tint, roadTint, r);
+                    // one tint per sample, so it changes over a narrower band than the paint: a wide one would tint
+                    // the road green and the grass road-coloured for metres either side of the edge
+                    tint = Vector3.Lerp(tint, roadTint, r * Maths.SmoothStep(0.25f, 0.75f, across));
                 }
                 tint *= 1f + ero.Shade * w.Ridge[i];
 

@@ -13,8 +13,8 @@ namespace Terrain.Core.Generation.Stages;
 /// decides where the floor is and where walls rise. The floor is each place's height, carried along its paths and
 /// mixed softly where features meet; walls rise beside it over the wall width to the wall height (varied by noise),
 /// so a corridor that climbs has walls that climb with it. Detail noise and erosion then run as for any layout, and
-/// <see cref="Settle"/> calms the open ground again. Also writes <see cref="WorldData.Wall"/> and
-/// <see cref="WorldData.Path"/> for painting and foliage, and pins places' biomes.
+/// <see cref="Settle"/> calms the open ground again. Also writes <see cref="WorldData.Wall"/>,
+/// <see cref="WorldData.Path"/> and <see cref="WorldData.RoadEdge"/> for painting and foliage, and pins places' biomes.
 /// </summary>
 public static class GraphStage
 {
@@ -22,6 +22,11 @@ public static class GraphStage
     const float FloorBlend = 5f;
     /// <summary>Metres past a road's edge over which the road field fades, so foliage keeps clear of the road.</summary>
     const float RoadClearance = 3f;
+    /// <summary>
+    /// Metres over which roads that meet round into each other (a smooth minimum of their distances): where two
+    /// paths leave a place at an angle, the inside of the corner fills in a curve instead of a sharp notch.
+    /// </summary>
+    const float RoadFillet = 4f;
 
     /// <summary>After the stamps: open floors and walls.</summary>
     /// <param name="landHeight">The falloff's land height: the graph replaces it with its own floors and walls.</param>
@@ -37,13 +42,33 @@ public static class GraphStage
         Array.Fill(dist, reach);
         Array.Fill(road, float.MaxValue);
 
-        // pass 1: signed distance to the open ground (negative inside), and distance past the nearest road's edge
+        // pass 1: signed distance to the open ground (negative inside), and distance past the roads' edge: the nearest
+        // stretch of each path, then the paths rounded into each other
+        var own = new float[n * n];
+        Array.Fill(own, float.MaxValue);
+        var touched = new List<int>();
+        int current = -1;
+        void Merge()
+        {
+            foreach (int i in touched)
+            {
+                road[i] = SmoothMin(road[i], own[i], RoadFillet);
+                own[i] = float.MaxValue;
+            }
+            touched.Clear();
+        }
         foreach (var f in features)
+        {
+            if (f.Path != current) { Merge(); current = f.Path; }
             Visit(w, f, reach, (i, d, _, roadEdge) =>
             {
                 if (d < dist[i]) dist[i] = d;
-                if (roadEdge < road[i]) road[i] = roadEdge;
+                if (roadEdge >= own[i]) return;
+                if (own[i] == float.MaxValue) touched.Add(i);
+                own[i] = roadEdge;
             });
+        }
+        Merge();
 
         // pass 2: floor height, each feature weighted by how much farther it is than the nearest; ground far from
         // every feature takes the mean place height
@@ -76,6 +101,7 @@ public static class GraphStage
                 w.Height[i] += w.LandMask[i] * (ground - landHeight);
                 w.Wall[i] = Maths.SmoothStep(0f, wallWidth * 0.5f, d);
                 w.Path[i] = path;
+                w.RoadEdge[i] = road[i];
                 surface[i] = w.Height[i];
             }
         plan.Surface = surface;
@@ -158,18 +184,35 @@ public static class GraphStage
         return false;
     }
 
-    /// <summary>A disc (a place) or a capsule (a stretch of path): its ends, half-width, floor heights and road half-width (below 0 for none).</summary>
-    readonly record struct Feature(Vector2 A, Vector2 B, float HalfWidth, float HeightA, float HeightB, float RoadHalf);
+    /// <summary>
+    /// A disc (a place) or a capsule (a stretch of path): its ends, half-width, floor heights, road half-width (below 0
+    /// for none) and which path it belongs to (-1 for a place). A path's stretches come one after another.
+    /// </summary>
+    readonly record struct Feature(Vector2 A, Vector2 B, float HalfWidth, float HeightA, float HeightB, float RoadHalf, int Path);
 
     static List<Feature> Features(GraphPlan plan)
     {
         var list = new List<Feature>();
-        foreach (var p in plan.Places) list.Add(new Feature(p.Centre, p.Centre, p.Radius, p.Height, p.Height, -1f));
-        foreach (var path in plan.Paths)
+        foreach (var p in plan.Places) list.Add(new Feature(p.Centre, p.Centre, p.Radius, p.Height, p.Height, -1f, -1));
+        for (int j = 0; j < plan.Paths.Count; j++)
+        {
+            var path = plan.Paths[j];
             for (int k = 1; k < path.Points.Count; k++)
                 list.Add(new Feature(path.Points[k - 1], path.Points[k], path.Width * 0.5f, path.Heights[k - 1], path.Heights[k],
-                    path.Road > 0 ? path.Road * 0.5f : -1f));
+                    path.Road > 0 ? path.Road * 0.5f : -1f, j));
+        }
         return list;
+    }
+
+    /// <summary>
+    /// The smaller of two distances, pulled lower where they are within <paramref name="k"/> of each other (polynomial
+    /// smooth minimum), which rounds the corner where two shapes meet. <see cref="float.MaxValue"/> stands for none.
+    /// </summary>
+    static float SmoothMin(float a, float b, float k)
+    {
+        if (a == float.MaxValue || b == float.MaxValue) return MathF.Min(a, b);
+        float h = MathF.Max(k - MathF.Abs(a - b), 0f) / k;
+        return MathF.Min(a, b) - h * h * k * 0.25f;
     }
 
     /// <summary>Calls <paramref name="visit"/>(sample, signed distance, floor height, distance past the road edge) for every sample within reach of a feature.</summary>

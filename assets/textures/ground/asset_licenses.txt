@@ -19,3 +19,7 @@ https://ambientcg.com/view?id=ScatteredLeaves009
 
 Dry soil (biome patches):
 https://ambientcg.com/view?id=Ground109
+
+Handpainted dirt (flat set: roads and dirt patches), handpainted_dirt01:
+Stylized_HandpaintedDirt_01 from a "Stylized Grass and Dirt" pack, resized to 512 px and packed.
+Source and licence not recorded yet.

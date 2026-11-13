@@ -245,6 +245,35 @@ public class GraphTests
     }
 
     [Test]
+    public async Task RoadPaintFadesAcrossItsEdge()
+    {
+        // the paint is interpolated across each triangle: a road going from full to none between two samples draws its
+        // edge along the triangles (a zigzag); one fading over a few samples draws it along the road
+        for (uint seed = 1; seed <= 3; seed++)
+        {
+            var (level, layout, palette, sets) = CoastRoad(seed);
+            var result = LevelGenerator.Generate(level, layout, palette, sets);
+            var w = result.World;
+            var (maps, road) = Paint(result, palette, sets, seed);
+            int n = w.Samples, pairs = 0, jumps = 0;
+            for (int z = 0; z < n; z++)
+                for (int x = 0; x < n; x++)
+                {
+                    int i = w.Index(x, z);
+                    foreach (int j in new[] { x < n - 1 ? i + 1 : -1, z < n - 1 ? i + n : -1 })
+                    {
+                        if (j < 0 || (MathF.Abs(w.RoadEdge[i]) > 1f && MathF.Abs(w.RoadEdge[j]) > 1f)) continue;
+                        pairs++;
+                        if (MathF.Abs(maps.Weight(i, road) - maps.Weight(j, road)) > 0.5f) jumps++;
+                    }
+                }
+            Console.WriteLine($"seed {seed}: {jumps} jumps in {pairs} pairs across road edges");
+            await Assert.That(pairs).IsGreaterThan(100);
+            await Assert.That(jumps).IsLessThanOrEqualTo(pairs / 100);
+        }
+    }
+
+    [Test]
     public async Task GroundPaintHasNoSpecksOrSmallIslands()
     {
         var (level, layout, palette, sets) = CoastRoad(1);
