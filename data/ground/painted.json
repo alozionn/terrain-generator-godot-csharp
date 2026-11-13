@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  // handpainted ground from a "Stylized Grass and Dirt" pack (packed at 512 px; see assets/textures/ground), the same
+  // ids as textures.json: each texture near its painted scale, the ones that cover wide areas hex-tiled so their
+  // repeat doesn't line up into a grid (sand only turns a little, so its ripples keep one direction); scree is the
+  // rock's slabs smaller, rubble from the same stone; their height maps drive the blend, so grass grows between stones
+  "blendDepth": 0.1,
+  "textures": [
+    { "id": "grass",  "albedoHeight": "res://assets/textures/ground/handpainted_grass02_alb_ht.png",     "normalRoughness": "res://assets/textures/ground/handpainted_grass02_nrm_rgh.png",     "uvScale": 0.5,  "hexTiling": 0.5 },
+    { "id": "rock",   "albedoHeight": "res://assets/textures/ground/handpainted_stones02_alb_ht.png",    "normalRoughness": "res://assets/textures/ground/handpainted_stones02_nrm_rgh.png",    "uvScale": 0.2, "blendDepth": 0.3 },
+    { "id": "sand",   "albedoHeight": "res://assets/textures/ground/handpainted_sand01_alb_ht.png",      "normalRoughness": "res://assets/textures/ground/handpainted_sand01_nrm_rgh.png",      "uvScale": 0.33, "hexTiling": 0.5, "hexTurn": 15 },
+    { "id": "seabed", "albedoHeight": "res://assets/textures/ground/handpainted_sandrocks01_alb_ht.png", "normalRoughness": "res://assets/textures/ground/handpainted_sandrocks01_nrm_rgh.png", "uvScale": 0.33, "hexTiling": 0.5, "hexTurn": 15 },
+    { "id": "dirt",   "albedoHeight": "res://assets/textures/ground/handpainted_dirt01_alb_ht.png",      "normalRoughness": "res://assets/textures/ground/handpainted_dirt01_nrm_rgh.png",      "uvScale": 0.5,  "hexTiling": 0.5 },
+    { "id": "litter", "albedoHeight": "res://assets/textures/ground/handpainted_grassdirt01_alb_ht.png", "normalRoughness": "res://assets/textures/ground/handpainted_grassdirt01_nrm_rgh.png", "uvScale": 0.5,  "hexTiling": 0.5 },
+    { "id": "scree",  "albedoHeight": "res://assets/textures/ground/handpainted_stones02_alb_ht.png",    "normalRoughness": "res://assets/textures/ground/handpainted_stones02_nrm_rgh.png",    "uvScale": 0.6,  "blendDepth": 0.3 },
+    { "id": "dry",    "albedoHeight": "res://assets/textures/ground/handpainted_grass01_alb_ht.png",     "normalRoughness": "res://assets/textures/ground/handpainted_grass01_nrm_rgh.png",     "uvScale": 0.5,  "hexTiling": 0.5 }
+  ]
+}

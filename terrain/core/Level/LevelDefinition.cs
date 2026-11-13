@@ -359,4 +359,6 @@ public sealed class GroundTextureDefinition
     /// of one, so only for textures whose repeat shows (a small-scale texture over a road). 0 = plain tiling.
     /// </summary>
     public float HexTiling { get; set; }
+    /// <summary>Degrees each hex-tiled copy may turn: small for a texture with a direction (ripples), so it keeps it.</summary>
+    public float HexTurn { get; set; } = 180f;
 }

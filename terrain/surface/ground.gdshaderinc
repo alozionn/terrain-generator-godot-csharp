@@ -25,7 +25,7 @@ uniform int texture_count = 1;
 uniform float blend_depth[8]; // per texture; smaller = crisper height-blend edges
 uniform float hex_tiling[8]; // per texture: hex grid cells per repeat when seen from above (0 = plain tiling)
 uniform float hex_contrast : hint_range(1.0, 8.0) = 4.0; // how much of each hex shows one copy only
-uniform float hex_turn : hint_range(0.0, 180.0) = 180.0; // degrees each copy may turn
+uniform float hex_turn[8]; // per texture: degrees each copy may turn (small for textures with a direction, like ripples)
 uniform float detail_bias : hint_range(0.0, 6.0) = 0.0; // mip bias: keeps a texture's colours, drops its fine detail
 group_uniforms cover;
 uniform vec2 cover_fade = vec2(25.0, 140.0); // metres where cover goes from cover_near to full
@@ -70,7 +70,7 @@ void sample_top(int i, vec2 uv, vec2 gx, vec2 gy, out vec4 alb, out vec4 nrm) {
 		if (wk < 0.004) continue;
 		vec2 p;
 		mat2 rot;
-		hex_copy(uv, k == 0 ? v1 : k == 1 ? v2 : v3, hex_tiling[i], radians(hex_turn), p, rot);
+		hex_copy(uv, k == 0 ? v1 : k == 1 ? v2 : v3, hex_tiling[i], radians(hex_turn[i]), p, rot);
 		alb += textureGrad(albedo_height, vec3(p, float(i)), rot * gx, rot * gy) * wk;
 #ifndef GROUND_FLAT
 		vec4 n = textureGrad(normal_rough, vec3(p, float(i)), rot * gx, rot * gy);

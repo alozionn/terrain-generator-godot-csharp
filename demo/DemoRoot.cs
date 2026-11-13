@@ -9,7 +9,7 @@ namespace Terrain.Demo;
 /// </summary>
 public partial class DemoRoot : Node3D
 {
-    static readonly string[] Palettes = { "meadow", "meadow_soft", "meadow_flat", "dusk_bloom" };
+    static readonly string[] Palettes = { "meadow", "meadow_soft", "meadow_flat", "meadow_painted", "dusk_bloom" };
     static readonly string[] Lightings = { "default", "golden", "pastel" };
 
     // starting view: orbit angles in degrees, distance as a fraction of the map size

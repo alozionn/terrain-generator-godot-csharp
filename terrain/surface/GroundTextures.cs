@@ -44,6 +44,8 @@ internal sealed class GroundTextures
     public float[] BlendDepths { get; private set; } = new float[MaxTextures];
     /// <summary>Hex tiling grid cells per repeat per texture (0 = plain), padded to <see cref="MaxTextures"/>.</summary>
     public float[] HexTiling { get; private set; } = new float[MaxTextures];
+    /// <summary>Degrees each hex-tiled copy may turn per texture, padded to <see cref="MaxTextures"/>.</summary>
+    public float[] HexTurn { get; private set; } = new float[MaxTextures];
     /// <summary>Every texture is a procedural stand-in: no normal detail anywhere, so the ground can use ground_flat.gdshader.</summary>
     public bool Flat { get; private set; }
 
@@ -87,6 +89,7 @@ internal sealed class GroundTextures
             t.StrataShade[t._entries.Count] = def.StrataShade;
             t.BlendDepths[t._entries.Count] = def.BlendDepth ?? set.BlendDepth;
             t.HexTiling[t._entries.Count] = def.HexTiling;
+            t.HexTurn[t._entries.Count] = def.HexTurn;
             t._entries.Add((def.Id, alb, nrm, def.UvScale));
         }
 
