@@ -3,11 +3,13 @@
 // vertex (COLOR). Only textures with weight at a pixel are sampled, usually one or two.
 // CUSTOM2 is the colour grass and other ground cover paint under themselves (rgb) and how much (a). It fades in with
 // distance, where blades thin out, so a meadow still reads as one from far away.
+// A texture can be hex-tiled from above (hex_tiling[i], hex_tiling.gdshaderinc) so its repeat doesn't line up into a grid.
 // Lit by a custom light() that applies the baked decor shadow (tree canopies) to the sun only.
 // Included by ground.gdshader and ground_flat.gdshader (GROUND_FLAT: a set of procedural colours, whose normal maps are
 // all flat: no normal taps and no normal mapping, the same image).
 
 #include "res://terrain/surface/terrain_shadow.gdshaderinc"
+#include "res://terrain/surface/hex_tiling.gdshaderinc"
 
 uniform sampler2DArray albedo_height : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 #ifdef GROUND_FLAT
@@ -21,6 +23,9 @@ uniform float strata[8]; // rock layers per metre of height on steep ground (0 =
 uniform float strata_shade[8]; // how much each layer lightens or darkens
 uniform int texture_count = 1;
 uniform float blend_depth[8]; // per texture; smaller = crisper height-blend edges
+uniform float hex_tiling[8]; // per texture: hex grid cells per repeat when seen from above (0 = plain tiling)
+uniform float hex_contrast : hint_range(1.0, 8.0) = 4.0; // how much of each hex shows one copy only
+uniform float hex_turn : hint_range(0.0, 180.0) = 180.0; // degrees each copy may turn
 uniform float detail_bias : hint_range(0.0, 6.0) = 0.0; // mip bias: keeps a texture's colours, drops its fine detail
 group_uniforms cover;
 uniform vec2 cover_fade = vec2(25.0, 140.0); // metres where cover goes from cover_near to full
@@ -45,28 +50,49 @@ void vertex() {
 	local_normal = NORMAL;
 }
 
+// Texture i projected straight down: plain, or hex-tiled where hex_tiling[i] is set, so a texture repeating every
+// metre or two over a road doesn't line up into a lattice.
+void sample_top(int i, vec2 uv, vec2 gx, vec2 gy, out vec4 alb, out vec4 nrm) {
+	nrm = vec4(0.0);
+	if (hex_tiling[i] <= 0.0) {
+		alb = textureGrad(albedo_height, vec3(uv, float(i)), gx, gy);
+#ifndef GROUND_FLAT
+		nrm = textureGrad(normal_rough, vec3(uv, float(i)), gx, gy);
+#endif
+		return;
+	}
+	ivec2 v1, v2, v3;
+	vec3 w;
+	hex_grid(uv, hex_tiling[i], hex_contrast, v1, v2, v3, w);
+	alb = vec4(0.0);
+	for (int k = 0; k < 3; k++) {
+		float wk = k == 0 ? w.x : k == 1 ? w.y : w.z;
+		if (wk < 0.004) continue;
+		vec2 p;
+		mat2 rot;
+		hex_copy(uv, k == 0 ? v1 : k == 1 ? v2 : v3, hex_tiling[i], radians(hex_turn), p, rot);
+		alb += textureGrad(albedo_height, vec3(p, float(i)), rot * gx, rot * gy) * wk;
+#ifndef GROUND_FLAT
+		vec4 n = textureGrad(normal_rough, vec3(p, float(i)), rot * gx, rot * gy);
+		n.xy = transpose(rot) * (n.xy * 2.0 - 1.0) * 0.5 + 0.5;
+		nrm += n * wk;
+#endif
+	}
+}
+
 // One ground texture: projected straight down where the ground is flat, from all three axes where it is steep.
 // It runs in branches and a loop that skip textures, where implicit derivatives are undefined, so it samples with the
 // position's gradients from the top of fragment(); scaling them by 2^detail_bias is the mip bias.
 void sample_texture(int i, vec3 tri, vec3 dx, vec3 dy, out vec4 alb, out vec4 nrm) {
 	float s = uv_scale[i];
 	float g = s * exp2(detail_bias);
-	nrm = vec4(0.0);
-	if (tri.y > 0.96) {
-		vec3 uv = vec3(local_pos.xz * s, float(i));
-		alb = textureGrad(albedo_height, uv, dx.xz * g, dy.xz * g);
-#ifndef GROUND_FLAT
-		nrm = textureGrad(normal_rough, uv, dx.xz * g, dy.xz * g);
-#endif
-		return;
-	}
-	vec3 a = vec3(local_pos.zy * s, float(i)), b = vec3(local_pos.xz * s, float(i)), c = vec3(local_pos.xy * s, float(i));
-	alb = textureGrad(albedo_height, a, dx.zy * g, dy.zy * g) * tri.x + textureGrad(albedo_height, b, dx.xz * g, dy.xz * g) * tri.y
-		+ textureGrad(albedo_height, c, dx.xy * g, dy.xy * g) * tri.z;
+	sample_top(i, local_pos.xz * s, dx.xz * g, dy.xz * g, alb, nrm);
+	if (tri.y > 0.96) return;
+	vec3 a = vec3(local_pos.zy * s, float(i)), c = vec3(local_pos.xy * s, float(i));
+	alb = textureGrad(albedo_height, a, dx.zy * g, dy.zy * g) * tri.x + alb * tri.y + textureGrad(albedo_height, c, dx.xy * g, dy.xy * g) * tri.z;
 #ifndef GROUND_FLAT
 	// side projections reuse the tangent-space normal as is: not exact, but at board distance it reads as rock
-	nrm = textureGrad(normal_rough, a, dx.zy * g, dy.zy * g) * tri.x + textureGrad(normal_rough, b, dx.xz * g, dy.xz * g) * tri.y
-		+ textureGrad(normal_rough, c, dx.xy * g, dy.xy * g) * tri.z;
+	nrm = textureGrad(normal_rough, a, dx.zy * g, dy.zy * g) * tri.x + nrm * tri.y + textureGrad(normal_rough, c, dx.xy * g, dy.xy * g) * tri.z;
 #endif
 	if (strata[i] > 0.0) {
 		// flat-shaded layers, wavy so they follow no grid: cliffs read as stacked stone instead of a stretched texture

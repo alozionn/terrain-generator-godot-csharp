@@ -81,7 +81,7 @@ The photo-scanned ground textures clash with the stylized foliage up close: twig
 
 - `meadow`: `textures.json`, the ambientCG photo textures.
 - `meadow_soft`: `soft.json`, the same textures sampled 4 mip levels down (`mipBias`) with a weaker normal map: their colour variation stays, the photographic detail goes.
-- `meadow_flat`: `flat.json`, near-solid colours like a low-poly kit, crisp edges between them (`blendDepth`) except rock and scree, which fade softly into the ground round them (their own `blendDepth`), and stone layers on steep rock (`strata`). Dirt (roads and dirt patches) is a handpainted texture. The main levels use it, with the Kenney foliage.
+- `meadow_flat`: `flat.json`, near-solid colours like a low-poly kit, crisp edges between them (`blendDepth`) except rock and scree, which fade softly into the ground round them (their own `blendDepth`), and stone layers on steep rock (`strata`). Dirt (roads and dirt patches) is a handpainted texture at its painted scale (a 2 m repeat), hex-tiled (`hexTiling`) so the repeat doesn't show. The main levels use it, with the Kenney foliage.
 
 ```bash
 godot --path . -- --palette meadow_soft

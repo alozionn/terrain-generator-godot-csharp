@@ -42,6 +42,8 @@ internal sealed class GroundTextures
     /// <summary>Height-blend softness per texture, padded to <see cref="MaxTextures"/>: the shader blends a pixel with the
     /// softness of the textures there, weighted by how much each shows.</summary>
     public float[] BlendDepths { get; private set; } = new float[MaxTextures];
+    /// <summary>Hex tiling grid cells per repeat per texture (0 = plain), padded to <see cref="MaxTextures"/>.</summary>
+    public float[] HexTiling { get; private set; } = new float[MaxTextures];
     /// <summary>Every texture is a procedural stand-in: no normal detail anywhere, so the ground can use ground_flat.gdshader.</summary>
     public bool Flat { get; private set; }
 
@@ -84,6 +86,7 @@ internal sealed class GroundTextures
             t.Strata[t._entries.Count] = def.Strata;
             t.StrataShade[t._entries.Count] = def.StrataShade;
             t.BlendDepths[t._entries.Count] = def.BlendDepth ?? set.BlendDepth;
+            t.HexTiling[t._entries.Count] = def.HexTiling;
             t._entries.Add((def.Id, alb, nrm, def.UvScale));
         }
 

@@ -353,4 +353,10 @@ public sealed class GroundTextureDefinition
     /// <summary>This texture's height-blend softness (unset: the set's): where it meets another, the two blend with the
     /// average of theirs, weighted by how much each shows, so soft rock fades into crisp grass.</summary>
     public float? BlendDepth { get; set; }
+    /// <summary>
+    /// Hex tiling, seen from above (Mikkelsen 2022): above 0 the texture is laid as copies on a hex grid this many cells
+    /// per repeat, each turned and shifted at random, so its repeat doesn't line up into a grid. Three samples instead
+    /// of one, so only for textures whose repeat shows (a small-scale texture over a road). 0 = plain tiling.
+    /// </summary>
+    public float HexTiling { get; set; }
 }

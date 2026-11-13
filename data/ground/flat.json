@@ -11,10 +11,10 @@
     { "id": "rock",   "procedural": ["#8f8a80", "#7f7a71"], "uvScale": 0.05, "strata": 0.8, "strataShade": 0.2, "blendDepth": 0.5 },
     { "id": "sand",   "procedural": ["#ecdba6", "#e2d098"], "uvScale": 0.05 },
     { "id": "seabed", "procedural": ["#8a7d63", "#7d7058"], "uvScale": 0.05 },
-    // roads and dirt patches: a handpainted texture (its height map breaks up the road edge) with the flat colours
-    // as its stand-in
+    // roads and dirt patches: a handpainted texture at its painted scale, hex-tiled so its 2 m repeat doesn't line up
+    // down a road (its height map breaks up the road edge), with the flat colours as its stand-in
     { "id": "dirt",   "albedoHeight": "res://assets/textures/ground/handpainted_dirt01_alb_ht.png", "normalRoughness": "res://assets/textures/ground/handpainted_dirt01_nrm_rgh.png",
-      "procedural": ["#b08a5a", "#a68052"], "uvScale": 0.15 },
+      "procedural": ["#b08a5a", "#a68052"], "uvScale": 0.5, "hexTiling": 0.5 },
     { "id": "litter", "procedural": ["#93783f", "#8a6f3a"], "uvScale": 0.05 },
     { "id": "scree",  "procedural": ["#857c6e", "#766e62"], "uvScale": 0.08, "strata": 0.8, "strataShade": 0.12, "blendDepth": 0.5 },
     { "id": "dry",    "procedural": ["#d4b672", "#caac68"], "uvScale": 0.05 }

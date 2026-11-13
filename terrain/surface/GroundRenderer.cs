@@ -44,6 +44,7 @@ internal sealed class GroundRenderer
         _material.SetShaderParameter("detail_bias", textures.MipBias);
         _material.SetShaderParameter("normal_strength", textures.NormalStrength);
         _material.SetShaderParameter("blend_depth", textures.BlendDepths);
+        _material.SetShaderParameter("hex_tiling", textures.HexTiling);
 
         var weights = Weights(g);
         for (int z0 = 0; z0 < w.Samples - 1; z0 += ChunkQuads)
