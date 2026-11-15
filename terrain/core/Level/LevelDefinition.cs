@@ -297,6 +297,11 @@ public sealed class PathPaintDefinition
     public float VergeAmount { get; set; } = 0.8f;
     /// <summary>The verge's tint, as for bands; empty keeps the tint of the ground it lies on.</summary>
     public string VergeTint { get; set; } = "";
+    /// <summary>
+    /// Band names where the border and verge are laid, fading across band edges as the bands do; empty for all.
+    /// Elsewhere the road meets the ground directly: worn grass and stones down on a beach look out of place.
+    /// </summary>
+    public List<string> EdgeBands { get; set; } = new();
 }
 
 /// <summary>

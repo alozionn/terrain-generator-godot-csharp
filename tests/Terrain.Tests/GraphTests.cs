@@ -295,6 +295,20 @@ public class GraphTests
         await Assert.That(beside.Count).IsGreaterThan(100);
         await Assert.That(gained).IsGreaterThan(0.3f);
         await Assert.That(farChanged).IsEqualTo(0);
+
+        // and only on its edge bands: none where the road runs down onto the beach (clear of the band edges, which blend)
+        var bands = palette.Bands.OrderBy(b => b.From).ToArray();
+        bool OffEdgeBands(int i)
+        {
+            int b = w.Band[i];
+            float h = w.Height[i];
+            return !palette.Path.EdgeBands.Contains(bands[b].Name) && h > bands[b].From + palette.Blend
+                && (b + 1 >= bands.Length || h < bands[b + 1].From - palette.Blend);
+        }
+        var beach = Enumerable.Range(0, w.Height.Length).Where(i => w.RoadEdge[i] < 3f && OffEdgeBands(i)).ToList();
+        Console.WriteLine($"{beach.Count} samples by the road off its edge bands");
+        await Assert.That(beach.Count).IsGreaterThan(10);
+        await Assert.That(beach.Count(i => with.Weight(i, verge) > 0.02f)).IsEqualTo(0);
     }
 
     [Test]

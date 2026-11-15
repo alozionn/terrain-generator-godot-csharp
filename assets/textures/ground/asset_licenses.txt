@@ -21,6 +21,6 @@ Dry soil (biome patches):
 https://ambientcg.com/view?id=Ground109
 
 Handpainted textures (handpainted_*: the flat set's dirt, and the painted set): Dirt_01, Grass_01,
-Grass_02, GrassAndDirt_01, Sand_01, SandAndRocks_01 and Stones_02 from a "Stylized Grass and Dirt" pack,
+Grass_02, GrassAndDirt_01, SandAndRocks_01 and Stones_02 from a "Stylized Grass and Dirt" pack,
 resized to 512 px and packed.
 Source and licence not recorded yet.
