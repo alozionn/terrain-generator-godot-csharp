@@ -272,6 +272,13 @@ public sealed class PathPaintDefinition
     /// <summary>Metres noise moves the road's edge in and out, so it doesn't run beside the road like a ruler.</summary>
     public float Ragged { get; set; } = 0.35f;
     /// <summary>
+    /// Ground texture id for a band along each side of the road, inside its edge (stones lining a dirt road), with
+    /// <see cref="Tex"/> down the middle; empty for none.
+    /// </summary>
+    public string Border { get; set; } = "";
+    /// <summary>Metres the border reaches in from the road's edge on average; noise varies it by about a third either way.</summary>
+    public float BorderWidth { get; set; } = 0.9f;
+    /// <summary>
     /// Ground texture id along the road's sides, between the road and the ground beside it (worn grass and dirt), so
     /// the road fades into the ground instead of ending on a line; empty for none.
     /// </summary>

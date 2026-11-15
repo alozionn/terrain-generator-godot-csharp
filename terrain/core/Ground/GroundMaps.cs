@@ -96,6 +96,8 @@ public sealed class GroundMaps
         int vergeTex = Known(road.Verge);
         var vergeNoise = new Noise(Seeds.Derive(seed, "road-verge"));
         Vector3? vergeTint = string.IsNullOrEmpty(road.VergeTint) ? null : LevelJson.ParseColor(road.VergeTint);
+        int borderTex = Known(road.Border);
+        var borderNoise = new Noise(Seeds.Derive(seed, "road-border"));
         float roadRamp = RoadRamp * w.SampleSpacing;
         // farthest past a road's edge any of its paint reaches
         float roadReach = roadRamp * 0.5f + MathF.Abs(road.Ragged) + (vergeTex >= 0 ? 2f * MathF.Max(0f, road.VergeWidth) : 0f);
@@ -180,8 +182,16 @@ public sealed class GroundMaps
                         if (vergeTint is { } vt) tint = Vector3.Lerp(tint, vt, v * Maths.SmoothStep(0.25f, 0.75f, vAcross));
                     }
                     float across = Math.Clamp(0.5f - edge / roadRamp, 0f, 1f);
-                    float r = road.Amount * across * onBoard;
-                    Lay(paint, roadTex, r);
+                    float r = road.Amount * across * onBoard, inner = across;
+                    if (borderTex >= 0)
+                    {
+                        // a band along each side, inside the edge, narrower in some places than others; the road
+                        // texture keeps to the middle, fading the same way across the border's inner edge
+                        float bw = road.BorderWidth * (1f + 0.35f * Math.Clamp(2f * borderNoise.Fbm(px * 0.15f, pz * 0.15f, 2), -1f, 1f));
+                        Lay(paint, borderTex, r);
+                        inner = Math.Clamp(0.5f - (edge + bw) / roadRamp, 0f, 1f);
+                    }
+                    Lay(paint, roadTex, road.Amount * inner * onBoard);
                     // one tint per sample, so it changes over a narrower band than the paint: a wide one would tint
                     // the road green and the grass road-coloured for metres either side of the edge. With a verge it
                     // keeps to where the road shows fully, so the verge between the edge stones isn't tinted like the

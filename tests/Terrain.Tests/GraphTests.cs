@@ -298,6 +298,27 @@ public class GraphTests
     }
 
     [Test]
+    public async Task BorderLinesTheRoadAndLeavesItsMiddleToTheRoadTexture()
+    {
+        var (level, layout, _, sets) = CoastRoad(1);
+        var palette = Load<PaletteDefinition>("palettes/meadow_painted.json");
+        var result = LevelGenerator.Generate(level, layout, palette, sets);
+        var w = result.World;
+        var (maps, middle) = Paint(result, palette, sets, 1);
+        int border = Load<TextureSetDefinition>($"ground/{palette.Textures}.json").Textures.FindIndex(t => t.Id == palette.Path.Border);
+        // the band just inside the edge shows the border most; past the border's width the road texture takes over
+        var band = Enumerable.Range(0, w.Height.Length).Where(i => w.RoadEdge[i] is > -1.2f and < -0.2f).ToList();
+        var centre = Enumerable.Range(0, w.Height.Length).Where(i => w.RoadEdge[i] < -2.2f).ToList();
+        float bandBorder = band.Average(i => maps.Weight(i, border)), bandMiddle = band.Average(i => maps.Weight(i, middle));
+        float centreBorder = centre.Average(i => maps.Weight(i, border)), centreMiddle = centre.Average(i => maps.Weight(i, middle));
+        Console.WriteLine($"band: border {bandBorder:F2}, road {bandMiddle:F2} ({band.Count}); centre: border {centreBorder:F2}, road {centreMiddle:F2} ({centre.Count})");
+        await Assert.That(band.Count).IsGreaterThan(100);
+        await Assert.That(centre.Count).IsGreaterThan(100);
+        await Assert.That(bandBorder).IsGreaterThan(bandMiddle);
+        await Assert.That(centreMiddle).IsGreaterThan(centreBorder * 2f);
+    }
+
+    [Test]
     public async Task RoadsideClutterKeepsToTheRoadEdges()
     {
         var result = Generate(1);

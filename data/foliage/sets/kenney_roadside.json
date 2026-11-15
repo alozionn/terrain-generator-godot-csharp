@@ -10,7 +10,7 @@
       "tilt": 15, "alignToSlope": 0.5, "sink": [0.05, 0.15], "tintJitter": 0.06,
       "clusters": { "frequency": 0.06, "threshold": 0.0, "softness": 0.3 } },
     { "id": "rubble", "meshes": ["k_pebble_a", "k_pebble_b", "k_pebble_c"], "density": 60, "spacing": 0.6,
-      "roadEdge": [-0.8, 1.0], "pathDensity": 1, "height": [0.2, 20], "maxSlope": 35, "scale": [0.8, 1.6], "tilt": 30,
+      "roadEdge": [-0.3, 1.2], "pathDensity": 1, "height": [0.2, 20], "maxSlope": 35, "scale": [0.8, 1.6], "tilt": 30,
       "alignToSlope": 0.5, "sink": [0.02, 0.06], "tintJitter": 0.08,
       "clusters": { "frequency": 0.12, "threshold": 0.05, "softness": 0.25 } },
     { "id": "edge_tufts", "meshes": ["k_grass", "k_grass_large"], "density": 70, "spacing": 0.5,
