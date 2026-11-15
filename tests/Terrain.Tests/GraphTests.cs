@@ -306,16 +306,34 @@ public class GraphTests
         var w = result.World;
         var (maps, middle) = Paint(result, palette, sets, 1);
         int border = Load<TextureSetDefinition>($"ground/{palette.Textures}.json").Textures.FindIndex(t => t.Id == palette.Path.Border);
-        // the band just inside the edge shows the border most; past the border's width the road texture takes over
-        var band = Enumerable.Range(0, w.Height.Length).Where(i => w.RoadEdge[i] is > -1.2f and < -0.2f).ToList();
-        var centre = Enumerable.Range(0, w.Height.Length).Where(i => w.RoadEdge[i] < -2.2f).ToList();
+        // the border shows along the sides, just inside the edge, and stays out of the middle, which is the road texture
+        var band = Enumerable.Range(0, w.Height.Length).Where(i => w.RoadEdge[i] is > -1f and < 0f).ToList();
+        // the middle: the samples under each road's route, every half metre along it, within half a metre of its centre
+        // (a sample can be off the route by 0.7 m)
+        var centre = new HashSet<int>();
+        foreach (var path in w.Plan.Paths.Where(p => p.Road > 0))
+            for (int k = 1; k < path.Points.Count; k++)
+            {
+                var (a, b) = (path.Points[k - 1], path.Points[k]);
+                for (float s = 0; s <= 1f; s += 0.5f / MathF.Max(0.5f, Vector2.Distance(a, b)))
+                {
+                    var p = Vector2.Lerp(a, b, s) / w.SampleSpacing;
+                    int i = w.Index((int)MathF.Round(p.X), (int)MathF.Round(p.Y));
+                    if (w.RoadEdge[i] <= 0.5f - path.Road * 0.5f) centre.Add(i);
+                }
+            }
         float bandBorder = band.Average(i => maps.Weight(i, border)), bandMiddle = band.Average(i => maps.Weight(i, middle));
         float centreBorder = centre.Average(i => maps.Weight(i, border)), centreMiddle = centre.Average(i => maps.Weight(i, middle));
         Console.WriteLine($"band: border {bandBorder:F2}, road {bandMiddle:F2} ({band.Count}); centre: border {centreBorder:F2}, road {centreMiddle:F2} ({centre.Count})");
         await Assert.That(band.Count).IsGreaterThan(100);
         await Assert.That(centre.Count).IsGreaterThan(100);
-        await Assert.That(bandBorder).IsGreaterThan(bandMiddle);
-        await Assert.That(centreMiddle).IsGreaterThan(centreBorder * 2f);
+        await Assert.That(bandBorder).IsGreaterThan(0.3f);
+        await Assert.That(centreMiddle).IsGreaterThan(0.8f);
+        // the shader's height blend scores each texture by its height (0..1) plus twice its weight, so a texture more
+        // than 0.5 behind another never shows: no stones may come within that of the road texture in the middle
+        int stonesInMiddle = centre.Count(i => maps.Weight(i, middle) - maps.Weight(i, border) < 0.5f);
+        Console.WriteLine($"stones could show at {stonesInMiddle} of {centre.Count} samples in the middle");
+        await Assert.That(stonesInMiddle).IsLessThanOrEqualTo(centre.Count / 20);
     }
 
     [Test]

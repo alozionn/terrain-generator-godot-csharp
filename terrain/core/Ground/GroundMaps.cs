@@ -98,7 +98,8 @@ public sealed class GroundMaps
         Vector3? vergeTint = string.IsNullOrEmpty(road.VergeTint) ? null : LevelJson.ParseColor(road.VergeTint);
         int borderTex = Known(road.Border);
         var borderNoise = new Noise(Seeds.Derive(seed, "road-border"));
-        float roadRamp = RoadRamp * w.SampleSpacing;
+        // the border keeps the narrowest fade, so its stones still show where the road fades out wider
+        float borderRamp = RoadRamp * w.SampleSpacing, roadRamp = MathF.Max(borderRamp, road.Fade);
         // farthest past a road's edge any of its paint reaches
         float roadReach = roadRamp * 0.5f + MathF.Abs(road.Ragged) + (vergeTex >= 0 ? 2f * MathF.Max(0f, road.VergeWidth) : 0f);
         var (steep, around, crest, crease) = Steepness(w, palette.Cliff);
@@ -185,11 +186,12 @@ public sealed class GroundMaps
                     float r = road.Amount * across * onBoard, inner = across;
                     if (borderTex >= 0)
                     {
-                        // a band along each side, inside the edge, narrower in some places than others; the road
-                        // texture keeps to the middle, fading the same way across the border's inner edge
-                        float bw = road.BorderWidth * (1f + 0.35f * Math.Clamp(2f * borderNoise.Fbm(px * 0.15f, pz * 0.15f, 2), -1f, 1f));
-                        Lay(paint, borderTex, r);
-                        inner = Math.Clamp(0.5f - (edge + bw) / roadRamp, 0f, 1f);
+                        // a band along each side, inside the edge. Its outer side is the road's edge, which wanders,
+                        // so the band is wide in some places and nearly gone in others; its inner side keeps to the
+                        // road's true distance, so the road texture down the middle doesn't narrow with the edge
+                        float bw = road.BorderWidth * (1f + 0.2f * Math.Clamp(2f * borderNoise.Fbm(px * 0.15f, pz * 0.15f, 2), -1f, 1f));
+                        Lay(paint, borderTex, road.Amount * Math.Clamp(0.5f - edge / borderRamp, 0f, 1f) * onBoard);
+                        inner = Math.Clamp(0.5f - (w.RoadEdge[i] + bw) / borderRamp, 0f, 1f);
                     }
                     Lay(paint, roadTex, road.Amount * inner * onBoard);
                     // one tint per sample, so it changes over a narrower band than the paint: a wide one would tint

@@ -18,7 +18,7 @@
   "cliff": { "tex": "rock", "slopeStart": 32, "slopeFull": 48 },
   "macro": { "amount": 0.18, "frequency": 0.015 },
   "erosion": { "crestRock": 1.2, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.75, "shade": 0.18 },
-  // a dirt road lined with stones (the rock texture), worn into grass and dirt beyond them
-  "path": { "tex": "dirt", "border": "rock", "borderWidth": 1.3, "amount": 0.95, "playable": 1, "ragged": 0.6,
-            "verge": "litter", "vergeWidth": 1.0, "vergeAmount": 0.85, "vergeTint": "#8ca48c" }
+  // a dirt road with stones (the rock texture) showing here and there along its sides, fading into grass and dirt
+  "path": { "tex": "dirt", "border": "rock", "borderWidth": 0.9, "amount": 0.95, "playable": 1, "ragged": 0.6, "fade": 4,
+            "verge": "litter", "vergeWidth": 1.2, "vergeAmount": 0.85, "vergeTint": "#8ca48c" }
 }

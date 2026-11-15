@@ -61,9 +61,9 @@
         ] }
     ],
     "paths": [
-      { "from": "landing", "to": "camp", "width": 11, "road": 5.5, "wander": 0.18 },
-      { "from": "camp", "to": "pass", "note": "The loop: two roads to the pass, one either side of a wooded hill.", "width": 9, "road": 5, "wander": 0.12, "loop": 0.28 },
-      { "from": "camp", "to": "stones", "width": 8, "road": 4.5, "wander": 0.22 },
+      { "from": "landing", "to": "camp", "width": 11, "road": 4.5, "wander": 0.18 },
+      { "from": "camp", "to": "pass", "note": "The loop: two roads to the pass, one either side of a wooded hill.", "width": 9, "road": 4.5, "wander": 0.12, "loop": 0.28 },
+      { "from": "camp", "to": "stones", "width": 8, "road": 4, "wander": 0.22 },
       { "from": "camp", "to": "grove", "note": "No road: an animal track into the woods.", "width": 7, "road": 0, "wander": 0.3 }
     ],
     "pockets": {
