@@ -98,6 +98,13 @@ public sealed class SpeciesDefinition
     /// </summary>
     public float PathDensity { get; set; }
     /// <summary>
+    /// [min, max] metres past the nearest layout graph road's edge an instance may stand (negative: on the road), e.g.
+    /// [-0.6, 1] for rubble and tufts along the edges. Instances thin out over the outer quarter at each end, so they
+    /// don't stop on a line. Empty allows anywhere; with a range, levels without roads get none. Usually wants
+    /// <see cref="PathDensity"/> 1, so the road rule doesn't take them off again.
+    /// </summary>
+    public float[] RoadEdge { get; set; } = System.Array.Empty<float>();
+    /// <summary>
     /// Allowed range of the layout graph's wall field, 0 (open ground) .. 1 (half a wall width into a wall), its inner
     /// edges softened. E.g. [0.45, 1] grows thick wood only on the walls. Levels without a graph are all 0.
     /// </summary>

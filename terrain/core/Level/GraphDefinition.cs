@@ -163,7 +163,8 @@ public sealed class WallsDefinition
     public float FloorDetail { get; set; } = 0.35f;
     /// <summary>
     /// 0..1: share of the species that keep off the board (trees, bushes, rocks) that still grow on open ground,
-    /// easing back to all of them half a wall width into a wall, so the way through stays open.
+    /// easing back to all of them half a wall width into a wall, so the way through stays open. Species with a wall
+    /// or road edge rule are left alone: they say where they go themselves.
     /// </summary>
     public float OpenDecor { get; set; } = 0.25f;
 }

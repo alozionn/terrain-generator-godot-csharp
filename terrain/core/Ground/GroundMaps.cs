@@ -37,8 +37,6 @@ public sealed class GroundMaps
     /// zigzag along the triangles; over a few samples each triangle holds the true distance and the edge follows the road.
     /// </summary>
     const float RoadRamp = 2.5f;
-    /// <summary>Metres the noise moves a road's edge in or out.</summary>
-    const float RoadWobble = 0.35f;
 
     /// <summary>How much of each texture shows: <see cref="Slots"/> per sample, by texture id, summing to 1.</summary>
     public required float[] Weights { get; init; }
@@ -95,7 +93,12 @@ public sealed class GroundMaps
         int roadTex = Known(road.Tex);
         var roadTint = LevelJson.ParseColor(road.Tint);
         var roadNoise = new Noise(Seeds.Derive(seed, "road-edge"));
+        int vergeTex = Known(road.Verge);
+        var vergeNoise = new Noise(Seeds.Derive(seed, "road-verge"));
+        Vector3? vergeTint = string.IsNullOrEmpty(road.VergeTint) ? null : LevelJson.ParseColor(road.VergeTint);
         float roadRamp = RoadRamp * w.SampleSpacing;
+        // farthest past a road's edge any of its paint reaches
+        float roadReach = roadRamp * 0.5f + MathF.Abs(road.Ragged) + (vergeTex >= 0 ? 2f * MathF.Max(0f, road.VergeWidth) : 0f);
         var (steep, around, crest, crease) = Steepness(w, palette.Cliff);
 
         Span<float> paint = stackalloc float[Slots];
@@ -159,18 +162,32 @@ public sealed class GroundMaps
                     Lay(paint, creaseTex, amount);
                     tint = Vector3.Lerp(tint, Vector3.One, amount);
                 }
-                if (roadTex >= 0 && w.RoadEdge[i] < roadRamp * 0.5f + RoadWobble)
+                if (roadTex >= 0 && w.RoadEdge[i] < roadReach)
                 {
                     // layout graph roads, laid last so nothing breaks them up: the road texture down the middle,
-                    // fading straight across its edge (which noise moves a little) so the edge follows the road
-                    float edge = w.RoadEdge[i] + RoadWobble * roadNoise.Fbm(x * w.SampleSpacing * 0.2f, z * w.SampleSpacing * 0.2f, 2);
+                    // fading straight across its edge (which noise moves in and out) so the edge follows the road
+                    float px = x * w.SampleSpacing, pz = z * w.SampleSpacing;
+                    float edge = w.RoadEdge[i] + road.Ragged * roadNoise.Fbm(px * 0.2f, pz * 0.2f, 2);
+                    float onBoard = w.IsPlayable(Math.Min(w.Cells - 1, x / w.SamplesPerCell), Math.Min(w.Cells - 1, z / w.SamplesPerCell)) ? road.Playable : 1f;
+                    if (vergeTex >= 0)
+                    {
+                        // worn ground along its sides, under the road's edge and out past it, wider in some places
+                        // than others, so the road wears into the ground beside it
+                        float width = road.VergeWidth * Math.Clamp(1f + 1.5f * vergeNoise.Fbm(px * 0.08f, pz * 0.08f, 2), 0f, 2f);
+                        float vAcross = Math.Clamp(0.5f - (edge - width) / roadRamp, 0f, 1f);
+                        float v = road.VergeAmount * onBoard * vAcross;
+                        Lay(paint, vergeTex, v);
+                        if (vergeTint is { } vt) tint = Vector3.Lerp(tint, vt, v * Maths.SmoothStep(0.25f, 0.75f, vAcross));
+                    }
                     float across = Math.Clamp(0.5f - edge / roadRamp, 0f, 1f);
-                    float r = road.Amount * across;
-                    if (w.IsPlayable(Math.Min(w.Cells - 1, x / w.SamplesPerCell), Math.Min(w.Cells - 1, z / w.SamplesPerCell))) r *= road.Playable;
+                    float r = road.Amount * across * onBoard;
                     Lay(paint, roadTex, r);
                     // one tint per sample, so it changes over a narrower band than the paint: a wide one would tint
-                    // the road green and the grass road-coloured for metres either side of the edge
-                    tint = Vector3.Lerp(tint, roadTint, r * Maths.SmoothStep(0.25f, 0.75f, across));
+                    // the road green and the grass road-coloured for metres either side of the edge. With a verge it
+                    // keeps to where the road shows fully, so the verge between the edge stones isn't tinted like the
+                    // road (a glow along the edge); the edge stones take the verge's tint instead, like moss
+                    var (from, to) = vergeTex >= 0 ? (0.6f, 0.95f) : (0.25f, 0.75f);
+                    tint = Vector3.Lerp(tint, roadTint, r * Maths.SmoothStep(from, to, across));
                 }
                 tint *= 1f + ero.Shade * w.Ridge[i];
 

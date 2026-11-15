@@ -56,8 +56,10 @@ public static class FoliageStage
                 var allowed = sp.Bands.Count == 0 ? null : sp.Bands.Where(bandIndex.ContainsKey).Select(b => (byte)bandIndex[b]).ToHashSet();
                 float cosMax = MathF.Cos(sp.MaxSlope * MathF.PI / 180f);
                 bool wallRule = sp.Wall is { Length: > 0 } && (sp.Wall[0] > 0f || sp.Wall[^1] < 1f);
-                // only with a layout graph: without one the wall field is 0 everywhere and means nothing
-                float openDecor = w.Plan != null && sp.AvoidPlayable && !wallRule ? Math.Clamp(w.Plan.Walls.OpenDecor, 0f, 1f) : 1f;
+                bool roadside = sp.RoadEdge is { Length: 2 };
+                // only with a layout graph: without one the wall field is 0 everywhere and means nothing. Species placed
+                // by a wall or road rule already say where on it they go (roadside rocks belong on the open ground)
+                float openDecor = w.Plan != null && sp.AvoidPlayable && !wallRule && !roadside ? Math.Clamp(w.Plan.Walls.OpenDecor, 0f, 1f) : 1f;
                 float p = Math.Min(1f, sp.Density / 100f * sp.Spacing * sp.Spacing);
                 var variants = sp.Meshes.Count > 0 ? sp.Meshes : new List<string> { sp.Mesh };
                 var lists = variants.Select(m => result.ByMesh.TryGetValue(m, out var l) ? l : result.ByMesh[m] = new List<FoliageInstance>()).ToArray();
@@ -93,6 +95,7 @@ public static class FoliageStage
                         // layout graph roads and walls; both fields are 0 without a graph, where nothing is dropped here
                         float road = w.Path[w.Index(sx, sz)];
                         if (road > 0 && Seeds.Unit(Seeds.Mix(h + 16)) >= Maths.Lerp(sp.PathDensity, 1f, 1f - road)) continue;
+                        if (roadside && Seeds.Unit(Seeds.Mix(h + 19)) >= RoadsideKeep(sp.RoadEdge, RoadEdgeAt(w, x, z))) continue;
                         if (wallRule && Seeds.Unit(Seeds.Mix(h + 17)) >= WallKeep(sp.Wall, w.Wall[w.Index(sx, sz)])) continue;
                         // what keeps off the board mostly keeps off the plan's open ground too
                         if (openDecor < 1f && Seeds.Unit(Seeds.Mix(h + 18)) >= Maths.Lerp(openDecor, 1f, w.Wall[w.Index(sx, sz)])) continue;
@@ -259,6 +262,29 @@ public static class FoliageStage
         if (lo > 0f) keep *= Maths.SmoothStep(lo - 0.1f, lo + 0.1f, wall);
         if (hi < 1f) keep *= 1f - Maths.SmoothStep(hi - 0.1f, hi + 0.1f, wall);
         return keep;
+    }
+
+    /// <summary>
+    /// Share kept at a distance past the road's edge for a species' [min, max] road edge range: all of them in the
+    /// middle half, thinning to none over the outer quarter at each end.
+    /// </summary>
+    static float RoadsideKeep(float[] range, float edge)
+    {
+        float lo = range[0], hi = range[1], soft = MathF.Max(1e-3f, (hi - lo) * 0.25f);
+        return Maths.SmoothStep(lo, lo + soft, edge) * (1f - Maths.SmoothStep(hi - soft, hi, edge));
+    }
+
+    /// <summary>Metres past the nearest road's edge at a position, bilinear; float.MaxValue with no road near.</summary>
+    static float RoadEdgeAt(WorldData w, float xm, float zm)
+    {
+        float fx = Math.Clamp(xm / w.SampleSpacing, 0, w.Samples - 1.001f);
+        float fz = Math.Clamp(zm / w.SampleSpacing, 0, w.Samples - 1.001f);
+        int x = (int)fx, z = (int)fz;
+        float tx = fx - x, tz = fz - z;
+        float a = w.RoadEdge[w.Index(x, z)], b = w.RoadEdge[w.Index(x + 1, z)];
+        float c = w.RoadEdge[w.Index(x, z + 1)], d = w.RoadEdge[w.Index(x + 1, z + 1)];
+        if (MathF.Max(MathF.Max(a, b), MathF.Max(c, d)) == float.MaxValue) return float.MaxValue;
+        return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
     }
 
     /// <summary>Circles claimed by earlier species, bucketed on a coarse grid.</summary>

@@ -274,6 +274,60 @@ public class GraphTests
     }
 
     [Test]
+    public async Task VergeLiesAlongTheRoadSides()
+    {
+        var (level, layout, _, sets) = CoastRoad(1);
+        var palette = Load<PaletteDefinition>("palettes/meadow_painted.json");
+        var result = LevelGenerator.Generate(level, layout, palette, sets);
+        var w = result.World;
+        var (with, _) = Paint(result, palette, sets, 1);
+        string vergeTex = palette.Path.Verge;
+        palette.Path.Verge = "";
+        var (without, _) = Paint(result, palette, sets, 1);
+        int verge = Load<TextureSetDefinition>($"ground/{palette.Textures}.json").Textures.FindIndex(t => t.Id == vergeTex);
+
+        // just past the edge the verge shows; far from every road nothing changes
+        var beside = Enumerable.Range(0, w.Height.Length).Where(i => w.RoadEdge[i] is > 0f and < 1f).ToList();
+        float gained = beside.Average(i => with.Weight(i, verge) - without.Weight(i, verge));
+        int farChanged = Enumerable.Range(0, w.Height.Length).Count(i => w.RoadEdge[i] > 6f
+            && !with.Weights.AsSpan(i * GroundMaps.Slots, GroundMaps.Slots).SequenceEqual(without.Weights.AsSpan(i * GroundMaps.Slots, GroundMaps.Slots)));
+        Console.WriteLine($"verge gained {gained:F2} over {beside.Count} samples beside the road; {farChanged} changed far off");
+        await Assert.That(beside.Count).IsGreaterThan(100);
+        await Assert.That(gained).IsGreaterThan(0.3f);
+        await Assert.That(farChanged).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task RoadsideClutterKeepsToTheRoadEdges()
+    {
+        var result = Generate(1);
+        var w = result.World;
+        var set = Load<FoliageSetDefinition>("foliage/sets/kenney_roadside.json");
+        // the set alone, so the meshes it shares with other sets hold only its instances
+        var foliage = FoliageStage.Run(w, [set], 1);
+        foreach (var sp in set.Species)
+        {
+            var placed = sp.Meshes.Distinct().SelectMany(m => foliage.ByMesh.TryGetValue(m, out var l) ? l : []).ToList();
+            // the rule reads the field bilinearly; the nearest sample is within 0.71 m, and a distance changes by no
+            // more than that over it
+            int outside = placed.Count(p =>
+            {
+                float edge = w.RoadEdge[w.Index((int)MathF.Round(p.X / w.SampleSpacing), (int)MathF.Round(p.Z / w.SampleSpacing))];
+                return edge < sp.RoadEdge[0] - 0.75f || edge > sp.RoadEdge[1] + 0.75f;
+            });
+            Console.WriteLine($"{sp.Id}: {placed.Count} placed, {outside} outside [{sp.RoadEdge[0]}, {sp.RoadEdge[1]}]");
+            await Assert.That(placed.Count).IsGreaterThan(10);
+            await Assert.That(outside).IsEqualTo(0);
+        }
+
+        // a level without a graph has no roads, so nothing grows by them
+        var harbour = Load<LevelDefinition>("levels/harbour_village.json");
+        var plain = LevelGenerator.Generate(harbour, Load<LayoutDefinition>($"layouts/{harbour.Layout}.json"),
+            Load<PaletteDefinition>($"palettes/{harbour.Palette}.json")).World;
+        await Assert.That(FoliageStage.Run(plain, [set], harbour.Seed).Count).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task GroundPaintHasNoSpecksOrSmallIslands()
     {
         var (level, layout, palette, sets) = CoastRoad(1);

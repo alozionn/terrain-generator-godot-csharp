@@ -18,5 +18,7 @@
   "cliff": { "tex": "rock", "slopeStart": 32, "slopeFull": 48 },
   "macro": { "amount": 0.18, "frequency": 0.015 },
   "erosion": { "crestRock": 1.2, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.75, "shade": 0.18 },
-  "path": { "tex": "dirt", "amount": 0.9, "playable": 1 }
+  // flagstones (the rock texture) worn into grass and dirt along their sides
+  "path": { "tex": "rock", "tint": "#ece2d4", "amount": 0.95, "playable": 1, "ragged": 0.6,
+            "verge": "litter", "vergeWidth": 1.0, "vergeAmount": 0.85, "vergeTint": "#8ca48c" }
 }

@@ -269,6 +269,19 @@ public sealed class PathPaintDefinition
     public float Amount { get; set; } = 0.9f;
     /// <summary>Roads over playable cells are scaled by this, so the board's grid stays readable.</summary>
     public float Playable { get; set; } = 0.5f;
+    /// <summary>Metres noise moves the road's edge in and out, so it doesn't run beside the road like a ruler.</summary>
+    public float Ragged { get; set; } = 0.35f;
+    /// <summary>
+    /// Ground texture id along the road's sides, between the road and the ground beside it (worn grass and dirt), so
+    /// the road fades into the ground instead of ending on a line; empty for none.
+    /// </summary>
+    public string Verge { get; set; } = "";
+    /// <summary>Metres the verge reaches past the road's edge on average; noise varies it from none to twice this.</summary>
+    public float VergeWidth { get; set; } = 1.2f;
+    /// <summary>Most the verge texture shows, 0..1.</summary>
+    public float VergeAmount { get; set; } = 0.8f;
+    /// <summary>The verge's tint, as for bands; empty keeps the tint of the ground it lies on.</summary>
+    public string VergeTint { get; set; } = "";
 }
 
 /// <summary>
