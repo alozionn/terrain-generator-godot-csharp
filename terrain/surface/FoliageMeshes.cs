@@ -527,7 +527,12 @@ internal static class FoliageMeshes
         // blades thin later looking down (seen from above, the camera looks between them); a model plant does not: its
         // grow-in band would follow the camera's tilt, and plants would grow and shrink as it orbits
         m.SetShaderParameter("top_down", IsClump(def) ? TopDown : 1f);
+        // grass grows in; anything else (ferns, flowers, mushrooms, pebbles) appears whole
+        m.SetShaderParameter("pop_in", !IsGrass(def));
     }
+
+    /// <summary>Generated clumps and the packs' grass models: what grows in with distance rather than appearing.</summary>
+    static bool IsGrass(FoliageMeshDefinition def) => IsClump(def) || def.Id.Contains("grass", StringComparison.OrdinalIgnoreCase);
 
     static ArrayMesh Parts(params (PrimitiveMesh shape, Color color, Vector3 position)[] parts)
     {

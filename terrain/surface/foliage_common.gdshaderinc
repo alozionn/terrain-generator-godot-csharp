@@ -15,6 +15,9 @@ uniform float compensate : hint_range(0.0, 1.0) = 0.0;
 // Looking straight down, thinning starts later: the camera sees between instances there, while at a grazing angle
 // they overlap and fewer are needed. Distance is scaled by this when looking down, by 1 at the horizon.
 uniform float top_down : hint_range(0.2, 1.0) = 0.6;
+// Anything that is not grass appears at full size at its own cut-off, and survivors keep their size: a fern or a
+// mushroom scaling up out of the ground read as inflating. Grass grows in (and spreads) as before.
+uniform bool pop_in = false;
 group_uniforms;
 
 
@@ -41,15 +44,16 @@ float foliage_keep(float effective, float true_distance) {
 	return mix(1.0, thin_min, smoothstep(thin.x, thin.y, effective)) * (1.0 - smoothstep(fade.x, fade.y, true_distance));
 }
 
-// 0..1 size of one instance given the kept fraction: grows in over a short band as the camera comes closer.
-// Cut-offs stop at 0.9 so that with nothing thinned every instance is full size.
+// 0..1 size of one instance given the kept fraction: grows in over a short band as the camera comes closer (or, with
+// pop_in, appears whole). Cut-offs stop at 0.9 so that with nothing thinned every instance is full size.
 float foliage_grow(float keep, vec3 origin) {
-	return clamp((keep - 0.9 * foliage_hash(origin.xz)) * 10.0, 0.0, 1.0);
+	float cut = 0.9 * foliage_hash(origin.xz);
+	return pop_in ? step(cut, keep) * step(1e-4, keep) : clamp((keep - cut) * 10.0, 0.0, 1.0);
 }
 
-// How much a survivor spreads out so the kept ones cover what the dropped ones did.
+// How much a survivor spreads out so the kept ones cover what the dropped ones did (not with pop_in: sizes hold).
 float foliage_spread(float keep) {
-	return pow(max(keep, 0.05), -0.5 * compensate);
+	return pop_in ? 1.0 : pow(max(keep, 0.05), -0.5 * compensate);
 }
 
 
