@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "ember_crescent",
+  // Ember Crescent: a crescent island round a lagoon, in autumn, at sunset. The layout
+  // (data/layouts/ember_crescent.json) is authored as drawn; hero pieces are placed by hand below.
+  "seed": 5,
+  "layout": "ember_crescent",
+  "palette": "ember",
+  "size": 220,
+  "sampleSpacing": 0.5,
+  "cellSize": 2.0,
+  "zones": [],
+  "placements": [
+    // the jetty runs out into the lagoon from the landing beach; the boat lies alongside
+    { "id": "pontoon", "scene": "res://assets/props/pontoon.glb", "cell": [56, 59], "cells": [6, 2], "fit": false, "elevation": 0,
+      "water": [
+        { "at": [0.2, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [0.2, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+        { "at": [2.6, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [2.6, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+        { "at": [5.0, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [5.0, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+        { "at": [7.4, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [7.4, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+        { "at": [9.8, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [9.8, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 },
+        { "at": [11.8, 1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }, { "at": [11.8, -1.03], "radius": 0.13, "top": 0.55, "reach": 0.5 }
+      ] },
+    { "id": "boat", "scene": "res://assets/boats/ship-pirate-large.glb", "cell": [61, 62], "cells": [4, 2], "elevation": -0.55, "rotation": 90,
+      "water": [ { "shape": "hull", "length": 11, "beam": 4.2, "heading": 90, "draft": 0.8, "top": 1.2, "reach": 1.2 } ] },
+    // two sea stacks stand in the lagoon's mouth
+    { "id": "stack_a", "scene": "res://assets/props/sea_stack.glb", "cell": [92, 56], "cells": [4, 4], "fit": false, "elevation": 0,
+      "water": [ { "shape": "circle", "radius": 3.8, "top": 14, "skirt": 3, "reach": 4 } ] },
+    { "id": "stack_b", "scene": "res://assets/props/sea_stack.glb", "cell": [89, 67], "cells": [2, 2], "elevation": -1, "rotation": 140,
+      "water": [ { "shape": "circle", "radius": 3.8, "top": 6, "skirt": 2, "reach": 3 } ] }
+  ],
+  // woods_ember and trail_dressing follow the graph; hollow_meadow grows on the open ground, the autumn set on the horns
+  "foliage": ["woods_ember", "trail_dressing", "hollow_meadow", "hollow_pines", "hollow_autumn"],
+  "climate": { "temperature": 0.55, "gradient": [0, 0], "lapse": 0.0, "moisture": 0.5, "coast": 0, "coastReach": 10,
+               "noise": 0.05, "moistureNoise": 0.05, "frequency": 0.02 },
+  "regions": { "size": 26, "warp": 12, "blend": 7 },
+  "lighting": "ember_dusk",
+  "instances": [
+    // north horn: a ring of boulders in the autumn grove, and the flame tree out on the point
+    { "mesh": "rock_2", "at": [158.5, 45.0], "scale": 1.5, "yaw": 20, "sink": 0.5, "tilt": [4, -5], "footprint": 2.4 },
+    { "mesh": "rock_1", "at": [151.0, 43.5], "scale": 1.2, "yaw": 110, "sink": 0.4, "tilt": [-5, 3], "footprint": 1.9 },
+    { "mesh": "rock_3", "at": [149.5, 51.0], "scale": 1.35, "yaw": 200, "sink": 0.45, "tilt": [3, 6], "footprint": 2.1 },
+    { "mesh": "rock_1", "at": [157.0, 53.0], "scale": 1.0, "yaw": 290, "sink": 0.3, "tilt": [-4, -4], "footprint": 1.6 },
+    { "mesh": "hero_flame_4", "at": [176.0, 72.0], "scale": 1.8, "yaw": 30, "footprint": 3 },
+    { "mesh": "rock_2", "at": [178.4, 73.6], "scale": 1.1, "yaw": 80, "sink": 0.4, "footprint": 1.8 },
+    { "mesh": "rock_3", "at": [174.2, 74.4], "scale": 0.6, "yaw": 170, "sink": 0.2, "footprint": 1.0 },
+    { "mesh": "bush_ember", "at": [173.6, 70.2], "scale": 1.0, "yaw": 0, "footprint": 0.8 },
+
+    // south horn: a gold tree and a flame tree over rocks at the point
+    { "mesh": "gold_3", "at": [169.0, 167.0], "scale": 1.5, "yaw": 100, "footprint": 2.6 },
+    { "mesh": "hero_flame_2", "at": [162.5, 171.0], "scale": 1.2, "yaw": 240, "footprint": 2.2 },
+    { "mesh": "rock_1", "at": [171.6, 165.2], "scale": 1.2, "yaw": 50, "sink": 0.4, "footprint": 1.9 },
+    { "mesh": "rock_3", "at": [166.8, 169.8], "scale": 0.7, "yaw": 300, "sink": 0.25, "footprint": 1.1 },
+
+    // the landing beach: rocks by the jetty, a bleached snag
+    { "mesh": "rock_2", "at": [103.5, 126.5], "scale": 0.8, "yaw": 60, "sink": 0.3, "footprint": 1.3 },
+    { "mesh": "rock_3", "at": [105.2, 128.0], "scale": 0.4, "yaw": 190, "sink": 0.12, "footprint": 0.7 },
+    { "mesh": "dead_4", "at": [100.5, 111.5], "scale": 0.7, "yaw": 140, "tilt": [8, 5], "footprint": 1.2 },
+    { "mesh": "hero_flame_1", "at": [95.5, 110.0], "scale": 1.3, "yaw": 10, "footprint": 2.4 }
+  ],
+  // demo cameras (keys 1-9): x, z, yaw, pitch, distance, lift. "board" is the game camera: the one the frame budget is for
+  "views": [
+    { "id": "board", "view": [112, 116, 300, 40, 150] },
+    { "id": "sunward", "view": [120, 118, 105, 22, 150] },
+    { "id": "landing", "view": [108, 120, 262, 5, 18, 1.8] },
+    { "id": "camp", "view": [58, 114, 300, 10, 26, 1.5] },
+    { "id": "north_horn", "view": [176, 72, 300, 7, 22, 2.5] },
+    { "id": "south_horn", "view": [165, 167, 100, 8, 24, 2.0] }
+  ],
+  "ocean": ""
+}

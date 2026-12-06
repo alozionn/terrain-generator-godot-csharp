@@ -60,3 +60,35 @@ terrain_shadow_strength={
 "type": "float",
 "value": 0.0
 }
+field_map={
+"type": "sampler2D",
+"value": ""
+}
+field_map_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+field_gust_map={
+"type": "sampler2D",
+"value": ""
+}
+wind_direction={
+"type": "vec2",
+"value": Vector2(1, 0.35)
+}
+wind_speed={
+"type": "float",
+"value": 1.0
+}
+gust_scale={
+"type": "float",
+"value": 0.06
+}
+field_dry={
+"type": "float",
+"value": 0.75
+}
+field_tall={
+"type": "float",
+"value": 0.3
+}

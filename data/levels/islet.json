@@ -37,5 +37,9 @@
     { "id": "boat", "scene": "res://assets/boats/ship-pirate-large.glb", "cell": [52, 43], "cells": [4, 2], "elevation": -0.55, "rotation": 90,
       "water": [ { "shape": "hull", "length": 11, "beam": 4.2, "heading": 90, "draft": 0.8, "top": 1.2, "reach": 1.2 } ] }
   ],
+  // demo cameras (keys 1-9): x, z, yaw, pitch, distance, lift. "board" is the game camera: the one the frame budget is for
+  "views": [
+    { "id": "board", "view": [80, 80, 35, 48, 120] }
+  ],
   "ocean": ""
 }

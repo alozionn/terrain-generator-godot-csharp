@@ -35,6 +35,13 @@ public partial class Terrain : Node3D
     ImageTexture _shadowTexture;
     GroundRenderer _ground;
     FoliageInstancer _foliage;
+    bool? _sceneSsao; // the environment's own SSAO setting, for presets that leave it alone
+    /// <summary>Profiling: foliage meshes whose id starts with one of these are generated but not drawn (the demo's --skip).</summary>
+    public string[] HiddenFoliage { get; set; } = System.Array.Empty<string>();
+
+    bool _reloadMeshes;
+    /// <summary>Rebuilds the foliage meshes on the next level load (after a change to how they are built).</summary>
+    public void ReloadFoliageMeshes() => _reloadMeshes = true;
     ZoneGrid _grid;
     Placements _placements;
     bool _showGrid = true;
@@ -93,6 +100,9 @@ public partial class Terrain : Node3D
             _foliage = new FoliageInstancer(this);
             _foliage.LoadMeshes(Read<FoliageMeshSetDefinition>($"{DataRoot}/foliage/meshes.json") ?? new FoliageMeshSetDefinition());
         }
+        else if (_reloadMeshes)
+            _foliage.LoadMeshes(Read<FoliageMeshSetDefinition>($"{DataRoot}/foliage/meshes.json") ?? new FoliageMeshSetDefinition());
+        _reloadMeshes = false;
         var sets = new List<FoliageSetDefinition>();
         foreach (var id in level.Foliage)
             if (Read<FoliageSetDefinition>($"{DataRoot}/foliage/sets/{id}.json") is { } set) sets.Add(set);
@@ -110,13 +120,14 @@ public partial class Terrain : Node3D
         Placements = result.Placements;
         Ground = GroundMaps.Build(World, palette, _textures.Ids, level.Seed, sets);
         var occupied = World.CellMask(Placements.Select(p => (p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1])));
-        Foliage = FoliageStage.Run(World, sets, level.Seed, occupied);
+        Foliage = FoliageStage.Run(World, sets, level.Seed, occupied, level.Instances);
         var generated = Time.GetTicksMsec();
         BakeShadows();
         var baked = Time.GetTicksMsec();
 
         _ground.Build(World, Ground, _textures, Foliage);
-        _foliage.Build(Foliage);
+        _foliage.Build(Foliage, HiddenFoliage);
+        Surface.FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
         _grid ??= new ZoneGrid(this);
         _grid.Build(World, Zones);
         _grid.SetVisible(_showGrid);
@@ -192,15 +203,26 @@ public partial class Terrain : Node3D
         {
             var to = l.Sun.ToSun();
             Sun.Basis = Basis.LookingAt(-new Vector3(to.X, to.Y, to.Z), MathF.Abs(to.Y) > 0.99f ? Vector3.Forward : Vector3.Up);
-            Sun.LightColor = ToColor(l.Sun.Color);
+            Sun.LightColor = Hex.ToColor(l.Sun.Color);
             Sun.LightEnergy = l.Sun.Energy;
             Sun.LightAngularDistance = l.Sun.AngularSize;
         }
         if (Environment?.Environment is { } env)
         {
             env.AmbientLightEnergy = l.Sky.AmbientEnergy;
-            env.FogLightColor = ToColor(l.Fog.Color);
+            env.FogLightColor = Hex.ToColor(l.Fog.Color);
             env.FogDensity = l.Fog.Density;
+            var g = l.Grade;
+            env.GlowEnabled = g.Glow > 0;
+            env.GlowIntensity = g.Glow;
+            env.GlowHdrThreshold = g.GlowThreshold;
+            env.TonemapExposure = g.Exposure;
+            _sceneSsao ??= env.SsaoEnabled;
+            env.SsaoEnabled = g.Ssao ?? _sceneSsao.Value;
+            env.AdjustmentEnabled = g.Saturation != 1f || g.Contrast != 1f || g.Brightness != 1f;
+            env.AdjustmentSaturation = g.Saturation;
+            env.AdjustmentContrast = g.Contrast;
+            env.AdjustmentBrightness = g.Brightness;
             env.Sky ??= new Sky { RadianceSize = Sky.RadianceSizeEnum.Size256 };
             if (!string.IsNullOrEmpty(l.Sky.Panorama) && ResourceLoader.Exists(l.Sky.Panorama))
             {
@@ -209,23 +231,40 @@ public partial class Terrain : Node3D
                 // and our sun yaw y points along (sin y, cos y), which is azimuth 180 - y
                 env.SkyRotation = new Vector3(0, Mathf.DegToRad(l.Sky.SunAzimuth + l.Sun.Yaw - 360f), 0);
             }
+            else if (l.Sky.Clouds is { } clouds)
+            {
+                // made here and now (a NoiseTexture2D fills in on a thread, after the sky's light was already rendered)
+                var image = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.Perlin, Frequency = 0.012f, FractalOctaves = 3, Seed = clouds.Seed }
+                    .GetSeamlessImage(512, 512);
+                image.GenerateMipmaps();
+                var noise = ImageTexture.CreateFromImage(image);
+                var sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://terrain/surface/sky_painted.gdshader") };
+                sky.SetShaderParameter("noise_tex", noise);
+                sky.SetShaderParameter("top_color", Hex.ToColor(l.Sky.Top));
+                sky.SetShaderParameter("horizon_color", Hex.ToColor(l.Sky.Horizon));
+                sky.SetShaderParameter("ground_color", Hex.ToColor(string.IsNullOrEmpty(l.Sky.Ground) ? l.Sky.Horizon : l.Sky.Ground));
+                sky.SetShaderParameter("cover", clouds.Cover);
+                sky.SetShaderParameter("cloud_scale", clouds.Scale);
+                sky.SetShaderParameter("wisps", clouds.Wisps);
+                sky.SetShaderParameter("cloud_color", Hex.ToColor(clouds.Color));
+                sky.SetShaderParameter("cloud_shade", Hex.ToColor(clouds.Shade));
+                sky.SetShaderParameter("sun_glow", clouds.SunGlow);
+                sky.SetShaderParameter("energy", l.Sky.Energy);
+                env.Sky.SkyMaterial = sky;
+                env.SkyRotation = Vector3.Zero;
+            }
             else
             {
                 if (env.Sky.SkyMaterial is not ProceduralSkyMaterial) env.Sky.SkyMaterial = new ProceduralSkyMaterial();
                 var sky = (ProceduralSkyMaterial)env.Sky.SkyMaterial;
-                sky.SkyTopColor = ToColor(l.Sky.Top);
-                sky.SkyHorizonColor = ToColor(l.Sky.Horizon);
-                sky.GroundHorizonColor = ToColor(l.Sky.Horizon);
+                sky.SkyTopColor = Hex.ToColor(l.Sky.Top);
+                sky.SkyHorizonColor = Hex.ToColor(l.Sky.Horizon);
+                sky.GroundHorizonColor = Hex.ToColor(l.Sky.Horizon);
+                if (!string.IsNullOrEmpty(l.Sky.Ground)) sky.GroundBottomColor = Hex.ToColor(l.Sky.Ground);
                 sky.EnergyMultiplier = l.Sky.Energy;
                 env.SkyRotation = Vector3.Zero;
             }
         }
-    }
-
-    static Color ToColor(string hex)
-    {
-        var c = LevelJson.ParseColor(hex);
-        return new Color(c.X, c.Y, c.Z);
     }
 
     /// <summary>Same level, new seed.</summary>

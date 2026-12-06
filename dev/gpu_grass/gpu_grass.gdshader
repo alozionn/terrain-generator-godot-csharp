@@ -12,7 +12,8 @@ uniform float root_ao : hint_range(0.0, 1.0) = 0.35;
 uniform float backlight : hint_range(0.0, 1.0) = 0.35;
 uniform float wind_strength = 0.18; // metres of tip sway for a 1 m blade
 uniform float lean = 0.35;          // resting forward lean of a tip, x height
-uniform float up_normal : hint_range(0.0, 1.0) = 0.85;
+uniform float up_normal : hint_range(0.0, 1.0) = 0.6;
+uniform float gust_sheen : hint_range(0.0, 0.5) = 0.18;
 uniform float head_size = 4.0;      // how much a flower blade widens just below its tip
 
 varying float v_height;
@@ -21,6 +22,8 @@ varying vec3 v_head;
 varying float v_is_head;
 varying float l_bake;
 varying float v_bake;
+varying float v_gust;
+varying float v_dry;
 
 vec3 unpack_rgb(float p) {
 	float r = floor(p / 65536.0);
@@ -39,25 +42,33 @@ void vertex() {
 	v_is_head = flower ? smoothstep(0.78, 0.86, UV.y) : 0.0;
 	if (flower && UV.y > 0.8 && UV.y < 0.95) VERTEX.x *= head_size;
 
-	float y = UV.y;
-	VERTEX.x *= w;
-	VERTEX.y = y * h;
-	VERTEX.z = lean * (0.5 + INSTANCE_CUSTOM.z) * y * y * h;
-
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	vec2 dir = normalize(wind_direction);
-	float gust = sin(TIME * wind_speed + dot(origin.xz, dir) * gust_scale * 6.2832) * 0.5 + 0.5;
-	float flutter = sin(TIME * wind_speed * 2.2 + origin.x * 1.7 + origin.z * 1.1 + INSTANCE_CUSTOM.w * 6.2832);
-	float bend = wind_strength * h * (0.25 + gust * 0.75 + flutter * 0.15) * y * y;
-	VERTEX += foliage_to_local(vec3(dir.x * bend, -0.35 * bend * bend, dir.y * bend), MODEL_MATRIX);
+	float y = UV.y;
+	h *= 1.0 + field_height(origin.xz); // the field's tall and short patches (field.gdshaderinc)
+	// blades curl: the lean grows toward the tip, and the blade twists a little about its own axis on the way up
+	float twist = (INSTANCE_CUSTOM.w - 0.5) * 1.2 * y;
+	float x = VERTEX.x * w;
+	VERTEX.x = x * cos(twist);
+	VERTEX.z = x * sin(twist) + lean * (0.5 + INSTANCE_CUSTOM.z) * y * y * h;
+	VERTEX.y = y * h;
 
+	float gust;
+	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX += foliage_to_local(grass_bend(world, y, wind_strength * h, INSTANCE_CUSTOM.w, TIME, gust), MODEL_MATRIX);
+	v_gust = gust;
+	v_dry = clamp(field_dryness(origin.xz) + (INSTANCE_CUSTOM.w - 0.5) * 0.3 * field_dry, 0.0, 1.0);
+
+	// rounded across: the normal turns toward each edge, so a blade shades like a gutter, not a flat strip
+	vec3 across = vec3(cos(twist), 0.0, sin(twist));
+	NORMAL = normalize(NORMAL + across * (UV.x - 0.5) * 1.6);
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), up_normal));
 	v_bake = terrain_shadow_at(origin.xz);
 }
 
 void fragment() {
-	vec3 tip = v_tip * v_tip; // sRGB -> roughly linear
+	vec3 tip = field_dried(v_tip * v_tip, v_dry); // sRGB -> roughly linear, then toward straw in the dry patches
 	vec3 blade = mix(tip * root_dark, tip, smoothstep(0.0, 1.0, v_height));
+	blade *= 1.0 + v_gust * gust_sheen * v_height; // a passing gust shows the blades' paler backs
 	ALBEDO = mix(blade, v_head * v_head, v_is_head);
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	AO = mix(1.0 - root_ao, 1.0, smoothstep(0.0, 0.7, v_height));

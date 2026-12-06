@@ -111,7 +111,7 @@ public class BiomeTests
     }
 
     [Test]
-    public async Task GrassThinsTowardTheBoardInsteadOfStoppingOnALine()
+    public async Task GrassKeepsItsSizeUpToTheBoard()
     {
         var (w, level, sets, _) = Generate();
         var tall = FoliageStage.Run(w, sets, level.Seed).ByMesh["grass_tall"];
@@ -119,11 +119,12 @@ public class BiomeTests
         float x0 = village.Origin[0] * w.CellSize, x1 = (village.Origin[0] + village.Cells[0]) * w.CellSize;
         float z0 = village.Origin[1] * w.CellSize, z1 = (village.Origin[1] + village.Cells[1]) * w.CellSize;
         float Outside(FoliageInstance f) => MathF.Max(MathF.Max(x0 - f.X, f.X - x1), MathF.Max(z0 - f.Z, f.Z - z1));
-        // clumps just outside the board are fewer and smaller than those well away from it
+        // the board thins grass (playableDensity) but does not shrink it: clumps at its edge are as tall as those away from
+        // it, so the board and its surroundings read as one field
         var edge = tall.Where(f => Outside(f) is > 0 and < 3).ToList();
         var away = tall.Where(f => Outside(f) is > 12 and < 30).ToList();
         await Assert.That(edge.Count).IsGreaterThan(0);
-        await Assert.That(edge.Average(f => f.Scale)).IsLessThan(away.Average(f => f.Scale) * 0.9f);
+        await Assert.That(edge.Average(f => f.Scale)).IsGreaterThan(away.Average(f => f.Scale) * 0.9f);
     }
 
     [Test]

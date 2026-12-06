@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "ember",
+  // the glade palette for a sunset level: paler sand and trail, so the low orange sun does not turn them rust;
+  // rock only where the ground is steep, a warm dirt trail
+  "textures": "painted",
+  "blend": 0.3,
+  "bands": [
+    { "name": "seabed", "from": -100, "color": "#3d5a73", "tex": "seabed" },
+    { "name": "shore",  "from": -1.0, "color": "#b9a47a", "tex": "sand", "tint": "#f0ece4" },
+    { "name": "sand",   "from": 0.3,  "color": "#e2d39f", "tex": "sand", "tint": "#ffffff" },
+    { "name": "grass",  "from": 1.0,  "color": "#86c255", "tex": "grass", "tint": "#c6f29a" },
+    { "name": "meadow", "from": 3.4,  "color": "#5f9f3d", "tex": "grass", "tint": "#bce890" },
+    { "name": "hill",   "from": 7.0,  "color": "#8b9a58", "tex": "grass", "tint": "#b4de8c" },
+    { "name": "rock",   "from": 15.0, "color": "#8d8a84", "tex": "rock" }
+  ],
+  "cliff": { "tex": "rock", "tint": "#b0b89a", "slopeStart": 40, "slopeFull": 54 },
+  "macro": { "amount": 0.14, "frequency": 0.02 },
+  "erosion": { "crestRock": 1.0, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.6, "shade": 0.14 },
+  "path": { "tex": "dirt", "tint": "#f4f0e4", "border": "rock", "borderWidth": 0.6, "amount": 0.95, "playable": 1, "ragged": 0.7, "fade": 3.2,
+            "verge": "litter", "vergeWidth": 1.4, "vergeAmount": 0.8, "vergeTint": "#b8d490",
+            "edgeBands": ["grass", "meadow", "hill"] }
+}

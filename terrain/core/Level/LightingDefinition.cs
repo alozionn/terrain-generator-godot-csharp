@@ -16,6 +16,26 @@ public sealed class LightingDefinition
     public SkyDefinition Sky { get; set; } = new();
     public FogDefinition Fog { get; set; } = new();
     public ShadowBakeDefinition Bake { get; set; } = new();
+    public GradeDefinition Grade { get; set; } = new();
+}
+
+/// <summary>The picture's grade: glow off bright things and colour adjustments. The defaults change nothing.</summary>
+public sealed class GradeDefinition
+{
+    /// <summary>Glow strength; 0 switches it off.</summary>
+    public float Glow { get; set; }
+    /// <summary>How bright a pixel must be (after exposure) to glow.</summary>
+    public float GlowThreshold { get; set; } = 1f;
+    public float Saturation { get; set; } = 1f;
+    public float Contrast { get; set; } = 1f;
+    public float Brightness { get; set; } = 1f;
+    /// <summary>
+    /// Screen-space ambient occlusion on or off; unset leaves the scene's setting. It needs normals from the depth
+    /// prepass, which makes every layer of cut-out leaves cost more there: off for levels that are mostly woods.
+    /// </summary>
+    public bool? Ssao { get; set; }
+    /// <summary>Tonemap exposure.</summary>
+    public float Exposure { get; set; } = 1f;
 }
 
 public sealed class SunDefinition
@@ -26,8 +46,12 @@ public sealed class SunDefinition
     public float Elevation { get; set; } = 45f;
     public string Color { get; set; } = "#fff4e0";
     public float Energy { get; set; } = 1.2f;
-    /// <summary>Apparent size in degrees: larger gives softer realtime shadows that harden near the caster.</summary>
-    public float AngularSize { get; set; } = 1f;
+    /// <summary>
+    /// Apparent size in degrees: larger gives softer realtime shadows that harden near the caster. Keep it 0 for a low
+    /// sun: Godot's soft shadows blur by the distance to the caster, per cascade, so a long shadow (a house's at 12°
+    /// is 20 m) was dithered out in one cascade and not the other, a line that followed the camera.
+    /// </summary>
+    public float AngularSize { get; set; } = 0f;
 
     /// <summary>Unit vector from the ground toward the sun.</summary>
     public Vector3 ToSun()
@@ -50,8 +74,32 @@ public sealed class SkyDefinition
     public float Energy { get; set; } = 1f;
     public string Top { get; set; } = "#528ad9";
     public string Horizon { get; set; } = "#b8d1eb";
+    /// <summary>
+    /// Procedural sky only: colour of the sky's lower half, which lights everything from below (the light the ground
+    /// bounces back). Empty keeps the scene's own.
+    /// </summary>
+    public string Ground { get; set; } = "";
     /// <summary>Sky light on everything in shade.</summary>
     public float AmbientEnergy { get; set; } = 1f;
+    /// <summary>Painted clouds over the <see cref="Top"/> to <see cref="Horizon"/> gradient (no panorama); null for a clear procedural sky.</summary>
+    public CloudsDefinition Clouds { get; set; }
+}
+
+/// <summary>Painted clouds (sky_painted.gdshader): flat-shaded cumulus and high wisps. They don't move.</summary>
+public sealed class CloudsDefinition
+{
+    /// <summary>0..1: share of the sky the cumulus fills.</summary>
+    public float Cover { get; set; } = 0.42f;
+    /// <summary>Larger makes smaller, more numerous clouds.</summary>
+    public float Scale { get; set; } = 1f;
+    /// <summary>0..1: strength of the high streaks.</summary>
+    public float Wisps { get; set; } = 0.5f;
+    public string Color { get; set; } = "#ffffff";
+    /// <summary>The clouds' shaded side and underside.</summary>
+    public string Shade { get; set; } = "#b9cbe8";
+    /// <summary>Glow in the sky round the sun.</summary>
+    public float SunGlow { get; set; } = 0.35f;
+    public int Seed { get; set; } = 1;
 }
 
 public sealed class FogDefinition

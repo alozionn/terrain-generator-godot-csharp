@@ -24,6 +24,14 @@ uniform bool recolor = false;
 uniform vec3 root_color : source_color = vec3(0.3, 0.45, 0.15);
 uniform vec3 tip_color : source_color = vec3(0.7, 0.85, 0.4);
 
+uniform vec2 draw_window = vec2(0.0, 1e9); // camera distance band in which instances draw, metres (see version_top_down)
+// Distance versions are picked by a distance shortened when looking down (foliage_view_distance), so tilting an orbit
+// camera up over the trees in front keeps them detailed. FoliageMeshes.VersionTopDown sets it; the instancer's chunk
+// ranges allow for it.
+uniform float version_top_down = 1.0;
+// Full version of a mesh with a light one (lightBeyond): between x and y metres its leaf cards morph into the light
+// version's (CUSTOM0: card centre, kept), the dropped ones shrinking away, the kept growing by z. 0: no morph.
+uniform vec3 card_morph = vec3(0.0);
 group_uniforms model_wind;
 uniform float sway = 0.2; // metres at model_height
 uniform float model_height = 5.0;
@@ -61,7 +69,14 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float d = distance(origin, CAMERA_POSITION_WORLD);
 	float keep = foliage_keep(foliage_distance(origin, CAMERA_POSITION_WORLD), d);
-	VERTEX *= foliage_grow(keep, origin) * foliage_spread(keep);
+	float dv = foliage_view_distance(origin, CAMERA_POSITION_WORLD, version_top_down);
+	if (card_morph.y > 0.0) {
+		float t = smoothstep(card_morph.x, card_morph.y, dv);
+		VERTEX = CUSTOM0.xyz + (VERTEX - CUSTOM0.xyz) * (CUSTOM0.w > 0.5 ? mix(1.0, card_morph.z, t) : 1.0 - t);
+	}
+	// draw_window: the instance collapses to a point outside its distance band (the cut-out and solid versions of a
+	// mesh with lightBeyond share one instance list and each draw their own band)
+	VERTEX *= foliage_grow(keep, origin) * foliage_spread(keep) * step(draw_window.x, dv) * step(dv, draw_window.y);
 
 	// clump id from the rest position, before wind, so it never flickers
 	v_clump = fract(sin(dot(floor(VERTEX / clump_size), vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 2.0 - 1.0;

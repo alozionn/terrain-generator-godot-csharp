@@ -32,10 +32,23 @@ public sealed class FoliageResult
 public static class FoliageStage
 {
     /// <param name="occupied">Cells nothing may grow on (building footprints), indexed cz * Cells + cx; null for none.</param>
-    public static FoliageResult Run(WorldData w, IReadOnlyList<FoliageSetDefinition> sets, uint seed, bool[] occupied = null)
+    /// <param name="instances">Hand-placed instances (the level's), added first so the species grow around them; null for none.</param>
+    public static FoliageResult Run(WorldData w, IReadOnlyList<FoliageSetDefinition> sets, uint seed, bool[] occupied = null,
+        IReadOnlyList<InstanceDefinition> instances = null)
     {
         var result = new FoliageResult { CoverColor = new Vector3[w.Height.Length], CoverAmount = new float[w.Height.Length] };
         var claimed = new Footprints();
+        var canopies = new Footprints();
+        foreach (var a in instances ?? Array.Empty<InstanceDefinition>())
+        {
+            if (string.IsNullOrEmpty(a.Mesh) || a.At is not { Length: 2 }) continue;
+            float ax = Math.Clamp(a.At[0], 0f, w.Size - 0.01f), az = Math.Clamp(a.At[1], 0f, w.Size - 0.01f);
+            if (!result.ByMesh.TryGetValue(a.Mesh, out var placed)) result.ByMesh[a.Mesh] = placed = new List<FoliageInstance>();
+            float rad = MathF.PI / 180f;
+            placed.Add(new FoliageInstance(ax, w.HeightAt(ax, az) - a.Sink, az, a.Yaw * rad,
+                a.Tilt is { Length: 2 } ? a.Tilt[0] * rad : 0f, a.Tilt is { Length: 2 } ? a.Tilt[1] * rad : 0f, a.Scale, a.Tint));
+            if (a.Footprint > 0) claimed.Add(ax, az, a.Footprint);
+        }
         var playable = new PlayableField(w);
         var edgeNoise = new Noise(Seeds.Derive(seed, "playable-edge"));
         var bandIndex = w.BandNames.Select((n, i) => (n, i)).ToDictionary(p => p.n, p => p.i);
@@ -50,7 +63,7 @@ public static class FoliageStage
                 bool hasCover = !string.IsNullOrEmpty(sp.Cover);
                 var cover = hasCover ? Vector3.Clamp(LevelJson.ParseColor(sp.Cover), Vector3.Zero, Vector3.One) : Vector3.Zero;
                 // cover colours are written in sRGB; the ground mixes them in linear
-                cover = new Vector3(MathF.Pow(cover.X, 2.2f), MathF.Pow(cover.Y, 2.2f), MathF.Pow(cover.Z, 2.2f));
+                cover = Maths.ToLinear(cover);
                 uint s = Seeds.Derive(seed, $"foliage:{set.Id}:{sp.Id}");
                 var cluster = new Noise(Seeds.Mix(s ^ 0x5bd1e995u));
                 var allowed = sp.Bands.Count == 0 ? null : sp.Bands.Where(bandIndex.ContainsKey).Select(b => (byte)bandIndex[b]).ToHashSet();
@@ -89,7 +102,7 @@ public static class FoliageStage
                         if (allowed != null && !allowed.Contains(w.Band[w.Index(sx, sz)])) continue;
                         float y = w.HeightAt(x, z);
                         if (y < sp.Height[0] || y > sp.Height[1]) continue;
-                        if (NormalY(w, sx, sz) < cosMax) continue;
+                        if (w.NormalY(sx, sz) < cosMax) continue;
                         float ridge = w.Ridge[w.Index(sx, sz)];
                         if (ridge < sp.Ridge[0] || ridge > sp.Ridge[^1]) continue;
                         // layout graph roads and walls; both fields are 0 without a graph, where nothing is dropped here
@@ -112,6 +125,7 @@ public static class FoliageStage
                             if (Seeds.Unit(Seeds.Mix(h + 14)) >= keep) continue;
                         }
                         if (claimed.Blocked(x, z)) continue;
+                        if (sp.UnderCanopy < 1f && Seeds.Unit(Seeds.Mix(h + 20)) >= sp.UnderCanopy && canopies.Blocked(x, z)) continue;
                         if (occupied != null && occupied[Math.Min(w.Cells - 1, (int)(z / w.CellSize)) * w.Cells + Math.Min(w.Cells - 1, (int)(x / w.CellSize))]) continue;
 
                         float scale = Maths.Lerp(sp.Scale, Seeds.Unit(Seeds.Mix(h + 4)));
@@ -134,7 +148,7 @@ public static class FoliageStage
                         if (sp.AlignToSlope > 0)
                         {
                             // lean with the ground: rotate up toward the surface normal (world frame, see FoliageInstance)
-                            var (slopeX, slopeZ) = Gradient(w, sx, sz);
+                            var (slopeX, slopeZ) = w.Slope(sx, sz);
                             tiltX = Maths.Lerp(tiltX, MathF.Atan(-slopeZ), sp.AlignToSlope);
                             tiltZ = Maths.Lerp(tiltZ, MathF.Atan(slopeX), sp.AlignToSlope);
                         }
@@ -146,6 +160,7 @@ public static class FoliageStage
                             scale,
                             1f + (Seeds.Unit(Seeds.Mix(h + 8)) * 2 - 1) * sp.TintJitter));
                         if (sp.Footprint > 0) claimed.Add(x, z, sp.Footprint * scale);
+                        if (sp.Canopy > 0) canopies.Add(x, z, sp.Canopy * scale);
                         if (hasCover)
                         {
                             int ci = w.Index(sx, sz);
@@ -226,34 +241,12 @@ public static class FoliageStage
 
         public float At(float xm, float zm)
         {
-            int n = _w.Samples;
-            float fx = Math.Clamp(xm / _w.SampleSpacing, 0, n - 1.001f), fz = Math.Clamp(zm / _w.SampleSpacing, 0, n - 1.001f);
-            int x = (int)fx, z = (int)fz;
-            float tx = fx - x, tz = fz - z;
-            float a = _d[z * n + x], b = _d[z * n + x + 1], c = _d[(z + 1) * n + x], d = _d[(z + 1) * n + x + 1];
             // a point on a playable cell is on the board even next to a non-playable sample
             int cx = Math.Min(_w.Cells - 1, (int)(xm / _w.CellSize)), cz = Math.Min(_w.Cells - 1, (int)(zm / _w.CellSize));
             if (cx >= 0 && cz >= 0 && _w.IsPlayable(cx, cz)) return 0f;
-            return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+            return _w.Sample(_d, xm, zm);
         }
     }
-
-    static (float gx, float gz) Gradient(WorldData w, int x, int z)
-    {
-        int xl = Math.Max(0, x - 1), xr = Math.Min(w.Samples - 1, x + 1);
-        int zu = Math.Max(0, z - 1), zd = Math.Min(w.Samples - 1, z + 1);
-        return ((w.H(xr, z) - w.H(xl, z)) / ((xr - xl) * w.SampleSpacing), (w.H(x, zd) - w.H(x, zu)) / ((zd - zu) * w.SampleSpacing));
-    }
-
-    static float NormalY(WorldData w, int x, int z)
-    {
-        int xl = Math.Max(0, x - 1), xr = Math.Min(w.Samples - 1, x + 1);
-        int zu = Math.Max(0, z - 1), zd = Math.Min(w.Samples - 1, z + 1);
-        float dx = (w.H(xr, z) - w.H(xl, z)) / ((xr - xl) * w.SampleSpacing);
-        float dz = (w.H(x, zd) - w.H(x, zu)) / ((zd - zu) * w.SampleSpacing);
-        return 1f / MathF.Sqrt(dx * dx + dz * dz + 1f);
-    }
-
 
     /// <summary>Share kept at a wall value for a species' [min, max] wall range, its inner edges softened over ±0.1.</summary>
     static float WallKeep(float[] range, float wall)
@@ -284,7 +277,7 @@ public static class FoliageStage
         float a = w.RoadEdge[w.Index(x, z)], b = w.RoadEdge[w.Index(x + 1, z)];
         float c = w.RoadEdge[w.Index(x, z + 1)], d = w.RoadEdge[w.Index(x + 1, z + 1)];
         if (MathF.Max(MathF.Max(a, b), MathF.Max(c, d)) == float.MaxValue) return float.MaxValue;
-        return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+        return Maths.Bilinear(a, b, c, d, tx, tz);
     }
 
     /// <summary>Circles claimed by earlier species, bucketed on a coarse grid.</summary>

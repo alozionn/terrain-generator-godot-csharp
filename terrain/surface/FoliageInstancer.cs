@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Godot;
 using Terrain.Core.Foliage;
@@ -49,7 +49,7 @@ internal sealed class FoliageInstancer
         }
     }
 
-    public void Build(FoliageResult foliage)
+    public void Build(FoliageResult foliage, string[] hidden = null)
     {
         _root?.QueueFree();
         _root = new Node3D { Name = "Foliage" };
@@ -58,7 +58,7 @@ internal sealed class FoliageInstancer
 
         foreach (var (meshId, list) in foliage.ByMesh)
         {
-            if (list.Count == 0) continue;
+            if (list.Count == 0 || (hidden != null && Array.Exists(hidden, meshId.StartsWith))) continue;
             if (!_meshes.TryGetValue(meshId, out var mesh))
             {
                 GD.PushError($"[Terrain] foliage mesh '{meshId}' is not in meshes.json");
@@ -66,20 +66,29 @@ internal sealed class FoliageInstancer
             }
 
             // clumps stay on small chunks: their LOD switch distance allows for exactly that chunk reach
-            float chunk = mesh.def.Range >= FarRange && !FoliageMeshes.IsClump(mesh.def) ? FarChunkSize : ChunkSize;
+            // meshes with a far version stay on small chunks too: a chunk can only skip its cut-out or its far version
+            // when all of it is on one side of the switch distance
+            var windows = FoliageMeshes.Windows(mesh.def);
+            bool split = windows != null;
+            float chunk = mesh.def.Range >= FarRange && !FoliageMeshes.IsClump(mesh.def) && !split ? FarChunkSize : ChunkSize;
             var chunks = Chunks(list, chunk);
             // a sparse mesh takes bigger chunks until they hold a few instances each: a handful of draws, not one per
             // chunk it touches (clumps keep theirs, as above)
-            while (!FoliageMeshes.IsClump(mesh.def) && chunk < MaxChunkSize && list.Count < MinChunkInstances * chunks.Count)
+            while (!FoliageMeshes.IsClump(mesh.def) && !split && chunk < MaxChunkSize && list.Count < MinChunkInstances * chunks.Count)
                 chunks = Chunks(list, chunk *= 2);
 
             // baked shadows replace realtime ones: steady, soft, and no leaf cards in the shadow pass
             var shadows = mesh.def.CastShadows && !mesh.def.BakedShadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
-            foreach (var instances in chunks.Values)
+            // the last distance version (the lightest mesh, drawn from far off) goes on the biggest chunks: from a board
+            // camera it is the only one drawn, and there every chunk is a draw call that culls nothing
+            var passes = split ? new[] { (set: chunks, last: false), (set: Chunks(list, MaxChunkSize), last: true) } : new[] { (set: chunks, last: false) };
+            foreach (var (set, last) in passes)
+            foreach (var instances in set.Values)
             {
                 var buffer = InstanceBuffer(instances);
                 for (int lod = 0; lod < mesh.lods.Count; lod++)
                 {
+                    if (split && (lod % windows.Length == windows.Length - 1) != last) continue;
                     var mm = new MultiMesh
                     {
                         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -88,20 +97,49 @@ internal sealed class FoliageInstancer
                         InstanceCount = instances.Count,
                     };
                     mm.Buffer = buffer;
+                    float begin = lod == 0 ? 0 : mesh.ends[lod - 1];
+                    // the last LOD is padded by half a chunk diagonal: the range is measured to the chunk's centre,
+                    // and must not cut instances that are still within reach of the camera
+                    float end = mesh.ends[lod] + (lod == mesh.lods.Count - 1 ? chunk * 0.71f : 0f);
+                    if (split)
+                    {
+                        // distance versions of one mesh: the shader picks per instance, so a chunk only skips a version
+                        // when none of its instances can be inside that version's band. A version that draws still
+                        // runs its vertices for the instances it collapses, so the reach is this chunk's own.
+                        var window = windows[lod % windows.Length];
+                        float reach = Reach(instances);
+                        // the band is in the shader's shortened distance (VersionTopDown): looking down, an instance
+                        // in it can be up to 1/VersionTopDown times as far in true distance, which is what ranges use
+                        begin = MathF.Max(0, window.X - reach);
+                        end = window.Y > 1e8f ? mesh.def.Range + MaxChunkSize * 0.71f : window.Y / FoliageMeshes.VersionTopDown + reach;
+                    }
                     _root.AddChild(new MultiMeshInstance3D
                     {
                         Multimesh = mm,
                         Layers = FoliageLayer,
                         CastShadow = shadows,
-                        VisibilityRangeBegin = lod == 0 ? 0 : mesh.ends[lod - 1],
-                        // the last LOD is padded by half a chunk diagonal: the range is measured to the chunk's centre,
-                        // and must not cut instances that are still within reach of the camera
-                        VisibilityRangeEnd = mesh.ends[lod] + (lod == mesh.lods.Count - 1 ? chunk * 0.71f : 0f),
+                        VisibilityRangeBegin = begin,
+                        VisibilityRangeEnd = end,
                     });
                     MultiMeshCount++;
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// How far a chunk's instances can be from the point Godot measures its visibility range to (the centre of its
+    /// bounds): the farthest instance from the middle of their footprint, plus a margin for the models' own height.
+    /// </summary>
+    static float Reach(List<FoliageInstance> instances)
+    {
+        float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+        foreach (var f in instances)
+        {
+            minX = MathF.Min(minX, f.X); maxX = MathF.Max(maxX, f.X);
+            minZ = MathF.Min(minZ, f.Z); maxZ = MathF.Max(maxZ, f.Z);
+        }
+        return 0.5f * MathF.Sqrt((maxX - minX) * (maxX - minX) + (maxZ - minZ) * (maxZ - minZ)) + 8f;
     }
 
     static Dictionary<(int, int), List<FoliageInstance>> Chunks(List<FoliageInstance> list, float chunk)

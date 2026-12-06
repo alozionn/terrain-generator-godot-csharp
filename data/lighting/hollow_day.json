@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "hollow_day",
+  // a bright afternoon in the woods: warm sun from the south-west at a slant, so trunks and canopies throw long
+  // dappled shadows across the trail, under a painted sky; a little glow and extra saturation for the painted look.
+  // "ground" is the light bounced back up from the grass: without it everything in shade goes blue.
+  "sun": { "yaw": 300, "elevation": 34, "color": "#fff0d0", "energy": 1.9, "angularSize": 0 },
+  "sky": { "top": "#2f86e8", "horizon": "#bfe6f8", "ground": "#5a7040", "ambientEnergy": 0.7,
+           "clouds": { "cover": 0.44, "scale": 1.0, "wisps": 0.4, "color": "#ffffff", "shade": "#bcd0ee", "sunGlow": 0.3, "seed": 4 } },
+  "fog": { "color": "#cfe8e4", "density": 0.0014 },
+  "bake": { "texel": 0.25, "blur": 1, "strength": 0.9 },
+  "grade": { "ssao": false, "glow": 0.3, "glowThreshold": 1.1, "saturation": 1.12, "contrast": 1.03 }
+}

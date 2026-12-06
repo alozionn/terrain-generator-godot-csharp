@@ -274,7 +274,22 @@ public partial class GpuGrass : Node3D
         _live = true;
     }
 
-    public override void _Ready() => ProcessPriority = 1000; // after whatever moves the camera
+    public override void _Ready()
+    {
+        ProcessPriority = 1000; // after whatever moves the camera
+        // --grassset Name=value,... overrides float settings, to compare looks from the command line
+        var args = OS.GetCmdlineUserArgs();
+        int i = Array.IndexOf(args, "--grassset");
+        if (i < 0 || i + 1 >= args.Length) return;
+        foreach (var pair in args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = pair.Split('=');
+            var prop = GetType().GetProperty(kv[0]);
+            if (kv.Length == 2 && prop?.PropertyType == typeof(float))
+                prop.SetValue(this, float.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture));
+            else GD.PushError($"[GpuGrass] --grassset: no float setting '{kv[0]}'");
+        }
+    }
 
     public override void _Process(double delta)
     {

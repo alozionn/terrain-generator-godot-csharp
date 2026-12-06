@@ -256,7 +256,7 @@ public sealed class GroundMaps
             for (int x = 0; x < w.Samples; x++)
             {
                 int i = w.Index(x, z);
-                steep[i] = Maths.SmoothStep(cosStart, cosFull, NormalY(w, x, z));
+                steep[i] = Maths.SmoothStep(cosStart, cosFull, w.NormalY(x, z));
                 crest[i] = MathF.Max(0f, w.Ridge[i]);
                 crease[i] = MathF.Max(0f, -w.Ridge[i]);
             }
@@ -433,15 +433,6 @@ public sealed class GroundMaps
         Maths.BoxBlur(w.Samples, radius, f.Tint);
         foreach (var field in new[] { f.Amount, f.Frequency, f.Threshold, f.Playable }) Maths.BoxBlur(w.Samples, radius, field);
         return f;
-    }
-
-    static float NormalY(WorldData w, int x, int z)
-    {
-        int xl = Math.Max(0, x - 1), xr = Math.Min(w.Samples - 1, x + 1);
-        int zu = Math.Max(0, z - 1), zd = Math.Min(w.Samples - 1, z + 1);
-        float dx = (w.H(xr, z) - w.H(xl, z)) / ((xr - xl) * w.SampleSpacing);
-        float dz = (w.H(x, zd) - w.H(x, zu)) / ((zd - zu) * w.SampleSpacing);
-        return 1f / MathF.Sqrt(dx * dx + dz * dz + 1f);
     }
 
     /// <summary>

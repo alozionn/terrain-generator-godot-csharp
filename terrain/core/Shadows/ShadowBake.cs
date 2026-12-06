@@ -86,6 +86,7 @@ public static class ShadowBake
             Array.Clear(map.Reach, z * n + dx0, dx1 - dx0);
         }
 
+        if (map.ToSun.Y > 0.02f) Terrain(map, w, dx0, dz0, dx1, dz1);
         if (map.ToSun.Y > 0.02f)
             foreach (var (mesh, list) in foliage.ByMesh)
             {
@@ -138,6 +139,54 @@ public static class ShadowBake
                 weight += map.Depth[j];
             }
         return weight > 1e-4f ? reach / weight : 0f;
+    }
+
+    /// <summary>Optical depth of ground that is wholly in a hill's shadow: as dark as a dense canopy.</summary>
+    const float HillDepth = 4f;
+    /// <summary>Metres of terrain above the sun ray over which a hill's shadow goes from none to full (a soft rim).</summary>
+    const float HillSoft = 0.6f;
+
+    /// <summary>
+    /// Hills shadowing the ground behind them: from each texel the sun ray is followed over the heightfield, in steps
+    /// that lengthen with distance, until it clears the highest ground. Baked rather than left to the realtime sun,
+    /// whose far cascade made the ground shadow itself in a band that followed the camera; the ground casts no
+    /// realtime shadow (GroundRenderer).
+    /// </summary>
+    static void Terrain(ShadowMap map, WorldData w, int x0, int z0, int x1, int z1)
+    {
+        var l = map.ToSun;
+        float top = float.MinValue;
+        foreach (float h in w.Height) top = MathF.Max(top, h);
+        var flat = Vector2.Normalize(new Vector2(l.X, l.Z));
+        float rise = l.Y / MathF.Sqrt(l.X * l.X + l.Z * l.Z); // metres up per metre along the ground
+        if (float.IsNaN(flat.X)) return; // sun straight up: no hill shadows
+        int n = map.Size;
+        System.Threading.Tasks.Parallel.For(z0, z1, tz =>
+        {
+            for (int tx = x0; tx < x1; tx++)
+            {
+                float px = (tx + 0.5f) * map.Texel, pz = (tz + 0.5f) * map.Texel;
+                float start = w.HeightAt(px, pz) + 0.05f;
+                float t = map.Texel, step = map.Texel, block = 0f, at = 0f;
+                while (true)
+                {
+                    float x = px + flat.X * t, z = pz + flat.Y * t;
+                    if (x < 0 || z < 0 || x >= w.Size || z >= w.Size) break;
+                    float ray = start + rise * t;
+                    if (ray > top) break;
+                    float o = Math.Clamp((w.HeightAt(x, z) - ray) / HillSoft, 0f, 1f);
+                    if (o > block) { block = o; at = t; if (o >= 1f) break; }
+                    t += step;
+                    step = MathF.Min(step * 1.06f, 3f);
+                }
+                if (block <= 0f) continue;
+                float depth = block * HillDepth;
+                int i = tz * n + tx;
+                map.Depth[i] += depth;
+                // reach is along the sun ray, as the decor casts measure it: a long shadow gets a wide penumbra
+                map.Reach[i] += depth * at / MathF.Sqrt(1f - l.Y * l.Y);
+            }
+        });
     }
 
     static void Cast(ShadowMap map, WorldData w, FoliageInstance f, ShadowProxy p, int x0, int z0, int x1, int z1)

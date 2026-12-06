@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "hollow_pines",
+  // A dark pine stand over ferns and mushrooms. Its climate window fits nowhere: it only grows where a place pins it.
+  "climate": { "temperature": [5, 6], "moisture": [5, 6] },
+  "ground": { "bands": ["grass", "meadow", "hill"], "tint": "#cfe0b0", "patches": "litter",
+              "patchAmount": 0.85, "patchFrequency": 0.07, "patchThreshold": -0.15 },
+  "species": [
+    { "id": "pines", "canopy": 1.6, "meshes": ["wood_pine_1", "wood_pine_2", "wood_pine_5"], "density": 7, "spacing": 4, "footprint": 1.6,
+      "bands": ["grass", "meadow", "hill"], "height": [1.2, 40], "maxSlope": 38, "playableMargin": 3,
+      "scale": [0.9, 1.4], "tilt": 2, "tintJitter": 0.06 },
+    { "id": "ferns", "underCanopy": 0, "meshes": ["fern_big", "fern_big", "plant_1_big"], "density": 14, "spacing": 1.5,
+      "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 35, "playableMargin": 1,
+      "scale": [0.4, 0.8], "tintJitter": 0.08, "clusters": { "frequency": 0.07, "threshold": -0.2, "softness": 0.3 } },
+    { "id": "mushrooms", "underCanopy": 0, "meshes": ["mushroom_far_1", "mushroom_far_2"], "density": 8, "spacing": 1.4,
+      "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 30, "playableMargin": 1,
+      "scale": [0.8, 1.5], "tintJitter": 0.1, "clusters": { "frequency": 0.1, "threshold": 0.0, "softness": 0.25 } },
+    { "id": "violets", "underCanopy": 0, "mesh": "flowers_violet", "density": 90, "spacing": 0.75,
+      "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 28, "playableMargin": 1,
+      "scale": [0.8, 1.1], "tilt": 6, "clusters": { "frequency": 0.07, "threshold": 0.25, "softness": 0.15 } },
+    { "id": "forest_grass", "underCanopy": 0.3, "mesh": "grass_forest", "density": 160, "spacing": 0.55,
+      "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 38, "avoidPlayable": false,
+      "playableDensity": 0.5, "scale": [0.8, 1.2], "tilt": 8, "tintJitter": 0.1,
+      "clusters": { "frequency": 0.05, "threshold": -0.35, "softness": 0.4 }, "cover": "#5f8a32", "coverArea": 0.3 }
+  ]
+}

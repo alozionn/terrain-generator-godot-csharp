@@ -40,6 +40,7 @@ light_energy = 1.2
 shadow_enabled = true
 directional_shadow_mode = 1
 directional_shadow_max_distance = 250.0
+directional_shadow_blend_splits = true
 
 [node name="Terrain" type="Node3D" parent="." unique_id=217480071 node_paths=PackedStringArray("Sun", "Environment")]
 script = ExtResource("2")

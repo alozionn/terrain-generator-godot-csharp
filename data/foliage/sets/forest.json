@@ -24,7 +24,7 @@
       "scale": [0.8, 1.1], "tilt": 6, "clusters": { "frequency": 0.07, "threshold": 0.4, "softness": 0.15 } },
     { "id": "forest_grass", "mesh": "grass_forest", "density": 120, "spacing": 0.6,
       "bands": ["grass", "meadow", "hill"], "height": [1.0, 9], "maxSlope": 35, "avoidPlayable": false,
-      "playableDensity": 0.5, "playableScale": 0.8, "scale": [0.8, 1.2], "tilt": 8, "tintJitter": 0.1,
+      "playableDensity": 0.5, "scale": [0.8, 1.2], "tilt": 8, "tintJitter": 0.1,
       "clusters": { "frequency": 0.05, "threshold": -0.3, "softness": 0.4 }, "cover": "#5f7f32", "coverArea": 0.3 }
   ]
 }

@@ -1,6 +1,7 @@
-// Stylised grass and flower clumps. Blades carry their height (0 root .. 1 tip) in UV.y; UV.x > 1.5 marks a
-// flower head. UV2 is each vertex's offset from its blade's centre line (xz), so blades can widen. Vertex colour
-// (times the instance tint) varies brightness per blade; vertex alpha is the blade's own distance cut-off.
+// Stylised grass and flower clumps. Blades carry their height (0 root .. 1 tip) in UV.y; UV.x > 1.5 marks a flower
+// head. UV2 is each vertex's offset from its blade's centre line (xz), so blades can widen. Vertex colour (times the
+// instance tint) varies brightness per blade; vertex alpha is the blade's own distance cut-off. Wind, and the dry and
+// tall patches that vary a field, come from field.gdshaderinc.
 // Lit by a custom light(): soft wrap diffuse, light through the blades from behind, and the baked decor shadow, so
 // grass under a tree sits in its shade without any realtime leaf shadows.
 shader_type spatial;
@@ -16,6 +17,7 @@ uniform float root_ao : hint_range(0.0, 1.0) = 0.35;
 uniform float backlight : hint_range(0.0, 1.0) = 0.35;
 group_uniforms blade_wind;
 uniform float wind_strength = 0.18; // metres of tip sway
+uniform float gust_sheen : hint_range(0.0, 0.5) = 0.18; // how much paler tips turn while a gust bends them
 group_uniforms shading;
 uniform float up_normal : hint_range(0.0, 1.0) = 0.85; // bend normals toward the sky so clumps read as soft masses
 group_uniforms blades;
@@ -31,6 +33,8 @@ varying float v_head;
 varying vec3 v_tint;
 varying float v_bake;
 varying float l_bake;
+varying float v_gust;
+varying float v_dry;
 
 void vertex() {
 	v_height = UV.y;
@@ -48,20 +52,26 @@ void vertex() {
 	VERTEX.xz *= foliage_spread(keep);
 	VERTEX *= size;
 
+	// the field's tall and short patches (field.gdshaderinc), the same ones the ground's far carpet follows
+	VERTEX.y *= 1.0 + field_height(origin.xz);
+
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec2 dir = normalize(wind_direction);
-	float gust = sin(TIME * wind_speed + dot(world.xz, dir) * gust_scale * 6.2832) * 0.5 + 0.5;
-	float flutter = sin(TIME * wind_speed * 2.2 + world.x * 1.7 + world.z * 1.1);
-	float bend = wind_strength * (0.25 + gust * 0.75 + flutter * 0.15) * v_height * v_height * size;
-	VERTEX += foliage_to_local(vec3(dir.x * bend, -0.35 * bend * bend, dir.y * bend), MODEL_MATRIX);
+	float gust;
+	vec3 push = grass_bend(world, v_height, wind_strength, foliage_hash(origin.xz), TIME, gust);
+	VERTEX += foliage_to_local(push * size, MODEL_MATRIX);
+	v_gust = gust;
 
 	vec3 local_up = normalize((vec4(0.0, 1.0, 0.0, 0.0) * MODEL_MATRIX).xyz);
 	NORMAL = normalize(mix(NORMAL, local_up, up_normal));
 	v_bake = terrain_shadow_at(origin.xz);
+	// dry patches, and each clump a little drier or greener than its neighbours
+	v_dry = clamp(field_dryness(origin.xz) + (foliage_hash(origin.xz + 7.31) - 0.5) * 0.25 * field_dry, 0.0, 1.0);
 }
 
 void fragment() {
-	vec3 blade = mix(root_color, tip_color, smoothstep(0.0, 1.0, v_height));
+	vec3 blade = mix(root_color, field_dried(tip_color, v_dry), smoothstep(0.0, 1.0, v_height));
+	// a passing gust bends blades over and shows their paler backs toward the tips
+	blade *= 1.0 + v_gust * gust_sheen * v_height;
 	vec3 albedo = mix(blade, head_color, v_head) * v_tint;
 	if (!FRONT_FACING) NORMAL = -NORMAL; // light both sides of a blade the same, no dark backs
 	ALBEDO = albedo;

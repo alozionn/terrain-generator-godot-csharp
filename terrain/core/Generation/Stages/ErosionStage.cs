@@ -171,11 +171,7 @@ public static class ErosionStage
         int n = w.Samples;
         for (int z = 0; z < n; z++)
             for (int x = 0; x < n; x++)
-            {
-                int xl = Math.Max(0, x - 1), xr = Math.Min(n - 1, x + 1), zu = Math.Max(0, z - 1), zd = Math.Min(n - 1, z + 1);
-                gx[z * n + x] = (w.H(xr, z) - w.H(xl, z)) / ((xr - xl) * w.SampleSpacing);
-                gz[z * n + x] = (w.H(x, zd) - w.H(x, zu)) / ((zd - zu) * w.SampleSpacing);
-            }
+                (gx[z * n + x], gz[z * n + x]) = w.Slope(x, z);
     }
 
 }

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "trail_dressing",
+  // What lies along a layout graph's trails in the composed levels: flat stones trodden in down the middle, pebbles
+  // drifting off the sides, small rocks, flowers, mushrooms and ferns beside them; a few bedded rocks on the open
+  // ground; stones and bleached snags on the beaches. roadEdge is metres past the road's edge (negative: on the road).
+  "species": [
+    { "id": "floor_rocks", "meshes": ["rock_1", "rock_2", "rock_3"], "density": 1.6, "spacing": 5, "footprint": 1.5,
+      "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 35, "playableMargin": 2, "wall": [0, 0.4], "scale": [0.25, 0.6], "tilt": 12, "tintJitter": 0.08,
+      "alignToSlope": 0.4, "sink": [0.15, 0.35], "clusters": { "frequency": 0.06, "threshold": 0.0, "softness": 0.3 } },
+    { "id": "stepping_stones", "meshes": ["step_round_1", "step_round_2", "step_round_3", "step_round_wide", "step_square_1", "step_square_2", "step_square_wide"],
+      "density": 16, "spacing": 1.25, "roadEdge": [-1.5, -0.25], "pathDensity": 1, "bands": ["grass", "meadow", "hill"], "height": [0.5, 40], "maxSlope": 30,
+      "avoidPlayable": false, "playableDensity": 0.5, "scale": [0.7, 1.25], "tilt": 3, "alignToSlope": 1, "sink": [0.0, 0.02], "tintJitter": 0.06,
+      "clusters": { "frequency": 0.09, "threshold": -0.15, "softness": 0.3 } },
+    { "id": "trail_pebbles", "meshes": ["pebble_far_1", "pebble_far_2", "pebble_far_3", "pebble_far_4"], "density": 40, "spacing": 0.7,
+      "roadEdge": [-0.7, 1.1], "pathDensity": 1, "height": [0.5, 40], "maxSlope": 35, "avoidPlayable": false, "playableDensity": 0.4,
+      "scale": [0.7, 1.7], "tilt": 25, "alignToSlope": 0.5, "sink": [0.01, 0.04], "tintJitter": 0.08,
+      "clusters": { "frequency": 0.12, "threshold": 0.0, "softness": 0.25 } },
+    { "id": "trail_rocks", "meshes": ["rock_1", "rock_2", "rock_3"], "density": 3, "spacing": 4, "footprint": 1.5,
+      "roadEdge": [0.5, 3.0], "pathDensity": 1, "height": [0.5, 40], "maxSlope": 35, "playableMargin": 2, "scale": [0.18, 0.42],
+      "tilt": 15, "alignToSlope": 0.4, "sink": [0.1, 0.25], "tintJitter": 0.07,
+      "clusters": { "frequency": 0.06, "threshold": 0.05, "softness": 0.3 } },
+    { "id": "trail_flowers", "meshes": ["flowers_3_far", "flowers_4_far", "flower_3_single", "flower_4_single"], "density": 22, "spacing": 1.0,
+      "roadEdge": [0.5, 3.4], "pathDensity": 1, "bands": ["grass", "meadow", "hill"], "height": [0.5, 40], "maxSlope": 30, "playableMargin": 1,
+      "scale": [0.32, 0.55], "tilt": 5, "tintJitter": 0.06, "clusters": { "frequency": 0.08, "threshold": 0.0, "softness": 0.3 } },
+    { "id": "trail_mushrooms", "meshes": ["mushroom_far_1", "mushroom_far_2"], "density": 5, "spacing": 1.6,
+      "roadEdge": [0.6, 2.6], "pathDensity": 1, "bands": ["grass", "meadow", "hill"], "height": [0.5, 40], "maxSlope": 30, "playableMargin": 1,
+      "scale": [0.7, 1.3], "tintJitter": 0.08, "clusters": { "frequency": 0.1, "threshold": 0.1, "softness": 0.2 } },
+    { "id": "trail_ferns", "meshes": ["fern_big", "plant_1_big", "plant_7_big"], "density": 5, "spacing": 2.0,
+      "roadEdge": [0.9, 3.6], "pathDensity": 1, "bands": ["grass", "meadow", "hill"], "height": [0.5, 40], "maxSlope": 30, "playableMargin": 1,
+      "scale": [0.35, 0.7], "tintJitter": 0.08, "clusters": { "frequency": 0.07, "threshold": 0.1, "softness": 0.3 } },
+
+    // beaches: pebbles at the waterline, a few rocks, bleached snags
+    { "id": "beach_rocks", "meshes": ["rock_1", "rock_2", "rock_3"], "density": 0.8, "spacing": 6, "footprint": 1.5,
+      "bands": ["shore", "sand"], "height": [-0.6, 1.1], "maxSlope": 30, "playableMargin": 2, "scale": [0.2, 0.7], "tilt": 12,
+      "sink": [0.15, 0.4], "tintJitter": 0.08, "clusters": { "frequency": 0.05, "threshold": 0.1, "softness": 0.3 } },
+    { "id": "beach_pebbles", "meshes": ["pebble_far_1", "pebble_far_2", "pebble_far_3", "pebble_far_4"], "density": 14, "spacing": 1.0,
+      "bands": ["shore", "sand"], "height": [-0.3, 1.0], "maxSlope": 30, "avoidPlayable": false, "pathDensity": 0.6,
+      "scale": [0.8, 2.2], "tilt": 25, "sink": [0.01, 0.05], "tintJitter": 0.1, "clusters": { "frequency": 0.08, "threshold": 0.0, "softness": 0.3 } },
+    { "id": "beach_snags", "meshes": ["dead_4", "dead_5", "dead_1"], "density": 0.12, "spacing": 12, "footprint": 1.5,
+      "bands": ["sand"], "height": [0.3, 1.1], "maxSlope": 20, "playableMargin": 3, "scale": [0.45, 0.7], "tilt": 14, "tintJitter": 0.06 }
+  ]
+}

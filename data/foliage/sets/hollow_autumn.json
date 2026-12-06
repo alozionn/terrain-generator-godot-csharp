@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "hollow_autumn",
+  // Autumn: red and gold trees over ember-coloured grass. Its climate window fits nowhere: it only grows where a place
+  // pins it (a knoll, a headland).
+  "climate": { "temperature": [5, 6], "moisture": [5, 6] },
+  "ground": { "bands": ["grass", "meadow", "hill"], "tint": "#fff0b8", "patches": "dry",
+              "patchAmount": 0.7, "patchFrequency": 0.06, "patchThreshold": -0.05 },
+  "species": [
+    { "id": "ember_trees", "canopy": 2.4, "meshes": ["ember_1", "ember_3", "ember_4", "gold_3", "flame_1"],
+      "density": 3.2, "spacing": 5.5, "footprint": 1.8, "bands": ["grass", "meadow", "hill"], "height": [1.2, 40], "maxSlope": 30,
+      "playableMargin": 3, "scale": [0.75, 1.2], "tilt": 3, "tintJitter": 0.1 },
+    { "id": "ember_bushes", "underCanopy": 0, "meshes": ["bush_ember", "bush_dry"], "density": 3, "spacing": 3, "footprint": 1,
+      "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 30, "playableMargin": 1,
+      "scale": [0.6, 1.1], "tintJitter": 0.1, "clusters": { "frequency": 0.05, "threshold": 0.0, "softness": 0.3 } },
+    { "id": "ember_grass", "underCanopy": 0.3, "mesh": "grass_ember", "density": 240, "spacing": 0.55,
+      "bands": ["grass", "meadow", "hill", "sand"], "height": [0.8, 40], "maxSlope": 38, "avoidPlayable": false,
+      "playableDensity": 0.08, "scale": [0.8, 1.25], "tilt": 8, "tintJitter": 0.12,
+      "clusters": { "frequency": 0.05, "threshold": 0.0, "softness": 0.3 }, "cover": "#d0702a", "coverArea": 0.35 },
+    { "id": "gold_grass", "underCanopy": 0.3, "mesh": "grass_gold", "density": 240, "spacing": 0.55,
+      "bands": ["grass", "meadow", "hill", "sand"], "height": [0.8, 40], "maxSlope": 38, "avoidPlayable": false,
+      "playableDensity": 0.08, "scale": [0.8, 1.25], "tilt": 8, "tintJitter": 0.12,
+      "clusters": { "frequency": 0.04, "threshold": -0.25, "softness": 0.4 }, "cover": "#d9a83a", "coverArea": 0.35 },
+    { "id": "gold_beds", "underCanopy": 0.3, "mesh": "flowers_gold", "density": 160, "spacing": 0.7,
+      "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 28, "playableMargin": 1,
+      "scale": [0.8, 1.1], "tilt": 6, "clusters": { "frequency": 0.06, "threshold": 0.3, "softness": 0.15 } },
+    { "id": "short_grass", "underCanopy": 0.3, "mesh": "grass_lime_short", "density": 160, "spacing": 0.5,
+      "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 38, "avoidPlayable": false,
+      "playableDensity": 0.6, "scale": [0.8, 1.2], "tilt": 8, "tintJitter": 0.12 }
+  ]
+}

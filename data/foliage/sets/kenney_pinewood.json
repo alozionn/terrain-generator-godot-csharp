@@ -15,10 +15,10 @@
       "ridge": [-1, 0.1], "alignToSlope": 0.6, "sink": [0.1, 0.3] },
     { "id": "wisps", "meshes": ["k_grass_large", "k_grass"], "density": 20, "spacing": 1.2,
       "bands": ["grass", "meadow", "hill", "rock"], "height": [1.0, 14], "maxSlope": 40, "avoidPlayable": false,
-      "playableDensity": 0.7, "playableScale": 0.7, "scale": [1.8, 2.6], "tilt": 8, "tintJitter": 0.06,
+      "playableDensity": 0.7, "scale": [1.8, 2.6], "tilt": 8, "tintJitter": 0.06,
       "clusters": { "frequency": 0.05, "threshold": -0.2, "softness": 0.4 }, "cover": "#8d9a58", "coverArea": 0.6 },
     { "id": "short_grass", "mesh": "grass_short", "density": 90, "spacing": 0.55,
       "bands": ["grass", "meadow", "hill"], "height": [1.0, 12], "maxSlope": 35, "avoidPlayable": false,
-      "playableDensity": 1.0, "playableScale": 0.8, "scale": [0.8, 1.2], "tilt": 8, "tintJitter": 0.1 }
+      "playableDensity": 1.0, "scale": [0.8, 1.2], "tilt": 8, "tintJitter": 0.1 }
   ]
 }

@@ -28,5 +28,9 @@
     { "id": "shelter_b", "scene": "res://assets/buildings/shelter.glb", "cell": [58, 47], "cells": [2, 2], "rotation": 90 },
     { "id": "shelter_c", "scene": "res://assets/buildings/shelter.glb", "cell": [54, 51], "cells": [2, 2], "rotation": 180 }
   ],
+  // demo cameras (keys 1-9): x, z, yaw, pitch, distance, lift. "board" is the game camera: the one the frame budget is for
+  "views": [
+    { "id": "board", "view": [100, 100, 35, 48, 150] }
+  ],
   "ocean": ""
 }

@@ -2,7 +2,8 @@
 // their height maps so e.g. sand settles in rock cracks, each texture with its own softness (blend_depth), tinted per
 // vertex (COLOR). Only textures with weight at a pixel are sampled, usually one or two.
 // CUSTOM2 is the colour grass and other ground cover paint under themselves (rgb) and how much (a). It fades in with
-// distance, where blades thin out, so a meadow still reads as one from far away.
+// distance, where blades thin out, so a meadow still reads as one from far away, with the same dry patches and gusts as
+// its blades (field.gdshaderinc).
 // A texture can be hex-tiled from above (hex_tiling[i], hex_tiling.gdshaderinc) so its repeat doesn't line up into a grid.
 // Lit by a custom light() that applies the baked decor shadow (tree canopies) to the sun only.
 // Included by ground.gdshader and ground_flat.gdshader (GROUND_FLAT: a set of procedural colours, whose normal maps are
@@ -10,6 +11,7 @@
 
 #include "res://terrain/surface/terrain_shadow.gdshaderinc"
 #include "res://terrain/surface/hex_tiling.gdshaderinc"
+#include "res://terrain/surface/field.gdshaderinc"
 
 uniform sampler2DArray albedo_height : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 #ifdef GROUND_FLAT
@@ -31,6 +33,8 @@ group_uniforms cover;
 uniform vec2 cover_fade = vec2(25.0, 140.0); // metres where cover goes from cover_near to full
 uniform float cover_near : hint_range(0.0, 1.0) = 0.3;
 uniform float cover_far : hint_range(0.0, 1.0) = 0.85;
+uniform float carpet_sheen : hint_range(0.0, 0.5) = 0.12; // how much a gust brightens the far carpet
+uniform float carpet_grain : hint_range(0.0, 0.3) = 0.08; // ± brightness of its fine streaks
 group_uniforms;
 
 varying vec4 w0;
@@ -40,6 +44,7 @@ varying vec2 world_xz;
 varying vec3 local_pos;
 varying vec3 local_normal;
 varying float l_bake;
+varying vec3 v_field; // dryness, tall patch, gust: per vertex (0.5 m apart), far finer than the patches themselves
 
 void vertex() {
 	w0 = CUSTOM0;
@@ -48,6 +53,7 @@ void vertex() {
 	world_xz = VERTEX.xz;
 	local_pos = VERTEX;
 	local_normal = NORMAL;
+	v_field = CUSTOM2.a > 0.004 ? vec3(field_dryness(VERTEX.xz), field_height(VERTEX.xz), field_gust(VERTEX.xz, TIME)) : vec3(0.0);
 }
 
 // Texture i projected straight down: plain, or hex-tiled where hex_tiling[i] is set, so a texture repeating every
@@ -143,7 +149,19 @@ void fragment() {
 	float c = cover.a * mix(cover_near, cover_far, smoothstep(cover_fade.x, cover_fade.y, dist));
 	// keep the texture's light and dark under the cover colour, so it never turns into a flat sheet
 	float luma = dot(albedo, vec3(0.299, 0.587, 0.114)) / max(dot(COLOR.rgb, vec3(0.299, 0.587, 0.114)), 0.05);
-	albedo = mix(albedo, cover.rgb * mix(0.75, 1.25, clamp(luma * 2.0, 0.0, 1.0)), c);
+	// the grassy ground under the blades dries in the same patches, so a thin board and a dense meadow agree
+	albedo = field_dried(albedo, v_field.x * cover.a);
+	if (c > 0.004) {
+		// the far carpet: the field the blades would make, carried on past where they stop. Its dry and tall patches and
+		// its gusts are the blades' own (field.gdshaderinc), and a fine streaky breakup keeps it from reading as paint
+		vec3 field = field_dried(cover.rgb, v_field.x);
+		field *= 1.0 + v_field.y * 0.35;
+		field *= 1.0 + v_field.z * carpet_sheen;
+		vec2 dir = normalize(wind_direction);
+		vec2 streak = vec2(dot(world_xz, dir) * 0.9, dot(world_xz, vec2(-dir.y, dir.x)) * 3.5);
+		field *= mix(1.0 - carpet_grain, 1.0 + carpet_grain, field_noise(streak, 41u));
+		albedo = mix(albedo, field * mix(0.75, 1.25, clamp(luma * 2.0, 0.0, 1.0)), c);
+	}
 
 	ALBEDO = albedo;
 #ifdef GROUND_FLAT

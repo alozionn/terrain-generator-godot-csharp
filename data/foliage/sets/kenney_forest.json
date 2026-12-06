@@ -24,11 +24,11 @@
       "scale": [2.0, 2.6], "tilt": 6, "clusters": { "frequency": 0.07, "threshold": 0.4, "softness": 0.15 } },
     { "id": "forest_grass", "meshes": ["k_grass", "k_grass_leafs_large"], "density": 25, "spacing": 0.9,
       "bands": ["grass", "meadow", "hill"], "height": [1.0, 9], "maxSlope": 35, "avoidPlayable": false,
-      "playableDensity": 0.6, "playableScale": 0.8, "scale": [1.8, 2.6], "tilt": 8, "tintJitter": 0.08,
+      "playableDensity": 0.6, "scale": [1.8, 2.6], "tilt": 8, "tintJitter": 0.08,
       "clusters": { "frequency": 0.05, "threshold": -0.3, "softness": 0.4 }, "cover": "#5f7f32", "coverArea": 0.3 },
     { "id": "forest_blades", "mesh": "grass_forest", "density": 120, "spacing": 0.6,
       "bands": ["grass", "meadow", "hill"], "height": [1.0, 9], "maxSlope": 35, "avoidPlayable": false,
-      "playableDensity": 1.0, "playableScale": 0.8, "scale": [0.8, 1.2], "tilt": 8, "tintJitter": 0.1,
+      "playableDensity": 1.0, "scale": [0.8, 1.2], "tilt": 8, "tintJitter": 0.1,
       "clusters": { "frequency": 0.05, "threshold": -0.3, "softness": 0.4 } }
   ]
 }

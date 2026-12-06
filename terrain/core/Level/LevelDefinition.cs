@@ -27,6 +27,30 @@ public sealed class LevelDefinition
     /// <summary>Temperature and moisture over the map; regional foliage sets pick their regions by them.</summary>
     public ClimateDefinition Climate { get; set; } = new();
     public RegionsDefinition Regions { get; set; } = new();
+    /// <summary>
+    /// Foliage placed by hand, before any species: a level's hero trees, rock groups and flower drifts. They draw,
+    /// sway and cast baked shadows like scattered foliage, and the species grow around them.
+    /// </summary>
+    public List<InstanceDefinition> Instances { get; set; } = new();
+}
+
+/// <summary>One hand-placed foliage instance (a mesh from data/foliage/meshes.json) standing on the ground.</summary>
+public sealed class InstanceDefinition
+{
+    public string Mesh { get; set; } = "";
+    /// <summary>Position in metres (x, z).</summary>
+    public float[] At { get; set; } = { 0f, 0f };
+    public float Scale { get; set; } = 1f;
+    /// <summary>Degrees around Y.</summary>
+    public float Yaw { get; set; }
+    /// <summary>Lean in degrees (about x, about z), applied after the yaw.</summary>
+    public float[] Tilt { get; set; } = { 0f, 0f };
+    /// <summary>Metres sunk into the ground (rocks bedded in); negative lifts.</summary>
+    public float Sink { get; set; }
+    /// <summary>Radius in metres kept clear of scattered species that claim or respect footprints; 0 claims nothing.</summary>
+    public float Footprint { get; set; }
+    /// <summary>Brightness multiplier.</summary>
+    public float Tint { get; set; } = 1f;
 }
 
 /// <summary>

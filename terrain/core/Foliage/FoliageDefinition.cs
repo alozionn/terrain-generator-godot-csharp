@@ -109,6 +109,16 @@ public sealed class SpeciesDefinition
     /// edges softened. E.g. [0.45, 1] grows thick wood only on the walls. Levels without a graph are all 0.
     /// </summary>
     public float[] Wall { get; set; } = { 0f, 1f };
+    /// <summary>
+    /// Trees: radius in metres (at scale 1) of ground this species' canopy hides from above. Species placed after it
+    /// with <see cref="UnderCanopy"/> below 1 thin out inside it. 0 hides nothing.
+    /// </summary>
+    public float Canopy { get; set; }
+    /// <summary>
+    /// Share kept under the canopies of species placed before this one (<see cref="Canopy"/>). Undergrowth in a wood
+    /// cannot be seen from a board camera and still costs its draw; 0 drops it there, 1 keeps it all.
+    /// </summary>
+    public float UnderCanopy { get; set; } = 1f;
     /// <summary>± brightness variation per instance, 0..1.</summary>
     public float TintJitter { get; set; } = 0.1f;
     /// <summary>
@@ -208,6 +218,21 @@ public sealed class FoliageMeshDefinition
     public bool ReceiveBake { get; set; } = true;
     /// <summary>Authored scenes: ["#root", "#tip"] recolours leaf and grass surfaces by height, keeping only the texture's light and dark.</summary>
     public string[] Recolor { get; set; } = System.Array.Empty<string>();
+    /// <summary>
+    /// Authored cut-out scenes (leaf cards): metres from the camera past which an instance draws a light version, with
+    /// <see cref="FarCards"/> of its leaf cards (still cut out) and simplified wood. Alpha-tested cards run their
+    /// cut-out for every overlapping layer in the depth prepass, which is most of what a wood of card trees costs;
+    /// a third of the cards, each bigger, closes the canopy as well from a little way off. 0 draws the full model at
+    /// every distance.
+    /// </summary>
+    public float LightBeyond { get; set; }
+    /// <summary>
+    /// With <see cref="LightBeyond"/>: metres past which the light version draws its cards solid, with no alpha test at
+    /// all. Blocky close up, the same canopy from far off (a board camera). 0 keeps the cut-out.
+    /// </summary>
+    public float SolidBeyond { get; set; }
+    /// <summary>With <see cref="LightBeyond"/>: share of the leaf cards the light version keeps, each grown to cover for the dropped ones.</summary>
+    public float FarCards { get; set; } = 0.35f;
     /// <summary>Authored scenes: a colour scheme from the mesh set; surfaces whose material it names get that flat colour.</summary>
     public string Colors { get; set; } = "";
 }

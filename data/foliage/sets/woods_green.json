@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "woods_green",
+  // The wood on a layout graph's walls for the composed levels, in summer green: rock outcrops shouldering out of the
+  // banks, tall broadleaves with pines higher up, leaning trees at the wood's edge, undergrowth along its foot.
+  // Quaternius Stylized Nature MegaKit models (trees about 7 m, rocks about 3 m at scale 1). Nothing without a graph.
+  "species": [
+    { "id": "outcrops", "meshes": ["rock_1", "rock_2", "rock_3"], "density": 0.9, "spacing": 7, "footprint": 1.5,
+      "height": [1.0, 40], "maxSlope": 50, "playableMargin": 3, "wall": [0.25, 1], "scale": [0.9, 2.1], "tilt": 10, "tintJitter": 0.06,
+      "alignToSlope": 0.3, "sink": [0.25, 0.5], "clusters": { "frequency": 0.05, "threshold": -0.1, "softness": 0.3 } },
+    { "id": "wall_trees", "canopy": 2.4, "meshes": ["lush_1", "lush_2", "lush_3", "lush_1", "lush_3", "wood_pine_2"],
+      "density": 4, "spacing": 5.5, "footprint": 1.5, "height": [1.2, 9.5], "maxSlope": 36, "playableMargin": 4,
+      "wall": [0.5, 1], "scale": [1.0, 1.55], "tilt": 3, "tintJitter": 0.08,
+      "clusters": { "frequency": 0.04, "threshold": -0.7, "softness": 0.3 } },
+    { "id": "wall_pines", "canopy": 1.6, "meshes": ["wood_pine_1", "wood_pine_2", "wood_pine_5"],
+      "density": 4, "spacing": 5.2, "footprint": 1.4, "height": [8.5, 40], "maxSlope": 40, "playableMargin": 4,
+      "wall": [0.5, 1], "scale": [0.9, 1.5], "tilt": 2, "tintJitter": 0.07,
+      "clusters": { "frequency": 0.04, "threshold": -0.6, "softness": 0.3 } },
+    { "id": "edge_trees", "canopy": 2.4, "meshes": ["twisted_green_4", "lush_2", "lush_3"],
+      "density": 2.2, "spacing": 6, "footprint": 1.6, "height": [1.2, 12], "maxSlope": 30, "playableMargin": 4,
+      "wall": [0.22, 0.55], "scale": [0.8, 1.15], "tilt": 5, "tintJitter": 0.08 },
+    { "id": "wall_bushes", "underCanopy": 0, "meshes": ["bush_lush", "bush_lush", "bush_lush_flowers"], "density": 6, "spacing": 2.6, "footprint": 0.9,
+      "height": [1.0, 40], "maxSlope": 38, "playableMargin": 2, "wall": [0.18, 0.85], "scale": [0.8, 1.5], "tintJitter": 0.07 },
+    { "id": "wall_ferns", "underCanopy": 0, "meshes": ["fern_big", "fern_big", "plant_1_big", "plant_7_big"], "density": 9, "spacing": 1.9,
+      "height": [1.0, 40], "maxSlope": 40, "playableMargin": 1, "wall": [0.1, 0.8], "scale": [0.45, 0.95], "tintJitter": 0.08,
+      "clusters": { "frequency": 0.07, "threshold": -0.25, "softness": 0.3 } }
+  ]
+}

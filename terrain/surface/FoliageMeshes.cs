@@ -22,6 +22,12 @@ internal static class FoliageMeshes
     /// <summary>Thinning distance scale when looking straight down (the shaders' top_down).</summary>
     public const float TopDown = 0.6f;
 
+    /// <summary>
+    /// The same for picking a mesh's distance versions (the shader's version_top_down): an orbit camera tilted up over
+    /// the trees in front of it moves away from them, and this keeps them as detailed as they were.
+    /// </summary>
+    public const float VersionTopDown = 0.7f;
+
     public static bool IsClump(FoliageMeshDefinition def) => def.Scene is "procedural:grass" or "procedural:flowers";
 
     /// <summary>Where instances thin out, and where the last ones fade (true distance).</summary>
@@ -46,6 +52,8 @@ internal static class FoliageMeshes
         for (int i = 0; i < count; i++)
             ends[i] = i == count - 1 ? def.Range : MathF.Min(def.Range, def.LodDistance * MathF.Pow(3, i));
         if (IsClump(def) && count == 2) ends[0] = MathF.Min(def.Range, BladeThinning(def).Y / TopDown + chunkReach);
+        // distance versions repeat per mesh of the scene; the instancer sets their overlapping ranges
+        if (Windows(def) != null) Array.Fill(ends, def.Range);
         return ends;
     }
 
@@ -53,7 +61,7 @@ internal static class FoliageMeshes
     {
         if (!def.Scene.StartsWith("procedural:")) return SceneMeshes(def, colors);
 
-        var color = ToColor(def.Color);
+        var color = Hex.ToColor(def.Color);
         var lods = new List<Mesh>();
         switch (def.Scene["procedural:".Length..])
         {
@@ -107,13 +115,170 @@ internal static class FoliageMeshes
             if (n is MeshInstance3D { Mesh: { } m })
             {
                 if (colors is { Count: > 0 }) m = Recoloured(m, colors);
-                lods.Add(def.Wind > 0 || def.Fade ? WithWind(def, m) : m);
+                if (Windows(def) is { } windows)
+                {
+                    // versions of the same mesh by camera distance: the full model, a light one (fewer, bigger cards),
+                    // and the light one with its cards solid. Each draws only the instances inside its band (the
+                    // shader collapses the others), so the switch is per instance, not per chunk.
+                    // the light version keeps a third of the wood; the solid one, only ever seen from far off, the coarsest
+                    var light = FarVersion(def, m, woodShare: 0.3f);
+                    var far = windows.Length > 2 ? FarVersion(def, m, woodShare: 0f) : light;
+                    for (int i = 0; i < windows.Length; i++)
+                        lods.Add(i == 0 ? WithWind(def, WithCards(def, m), windows[i], solid: false, morphTo: windows[0].Y)
+                                        : WithWind(def, i == 2 ? far : light, windows[i], solid: i == 2));
+                }
+                else lods.Add(def.Wind > 0 || def.Fade ? WithWind(def, m) : m);
             }
             foreach (var c in n.GetChildren()) Collect(c);
         }
         Collect(root);
         root.Free();
         return lods;
+    }
+
+    /// <summary>
+    /// The camera distance bands [from, to) of a mesh's versions (<see cref="FoliageMeshDefinition.LightBeyond"/>,
+    /// <see cref="FoliageMeshDefinition.SolidBeyond"/>): full, light, and light with solid cards. Null for a mesh
+    /// that draws one version at every distance.
+    /// </summary>
+    public static Vector2[] Windows(FoliageMeshDefinition def)
+    {
+        if (def.LightBeyond <= 0 || IsClump(def) || def.Scene.StartsWith("procedural:") || !(def.Wind > 0 || def.Fade)) return null;
+        float light = def.LightBeyond * VersionScale, solid = def.SolidBeyond * VersionScale;
+        return def.SolidBeyond > def.LightBeyond
+            ? new[] { new Vector2(0, light), new Vector2(light, solid), new Vector2(solid, 1e9f) }
+            : new[] { new Vector2(0, light), new Vector2(light, 1e9f) };
+    }
+
+    /// <summary>
+    /// Scales every mesh's version distances (lightBeyond, solidBeyond); read when meshes load, so a change takes a
+    /// level reload. The demo panel sets it, to compare switch distances in motion; large values keep full detail.
+    /// </summary>
+    public static float VersionScale { get; set; } = 1f;
+
+    /// <summary>
+    /// The light mesh drawn past <see cref="FoliageMeshDefinition.LightBeyond"/>. Leaf surfaces keep a share of their
+    /// cards (<see cref="FoliageMeshDefinition.FarCards"/>), each grown about its own centre so the canopy stays as
+    /// full. Wood takes the coarsest of the LODs Godot made on import.
+    /// Materials carry over, so <see cref="WithWind(FoliageMeshDefinition, Mesh, Vector2, bool)"/> treats it like the source.
+    /// </summary>
+    static Mesh FarVersion(FoliageMeshDefinition def, Mesh source, float woodShare)
+    {
+        var far = new ArrayMesh();
+        for (int s = 0; s < source.GetSurfaceCount(); s++)
+        {
+            var arrays = source.SurfaceGetArrays(s);
+            var material = source.SurfaceGetMaterial(s);
+            var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var indices = arrays[(int)Mesh.ArrayType.Index].VariantType == Variant.Type.Nil
+                ? Enumerable.Range(0, verts.Length).ToArray() : arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+            float grow = 1f;
+            if (IsLeaf(material as BaseMaterial3D) && def.FarCards < 1f)
+            {
+                var (centres, keptCard, cardGrow) = Cards(def, verts, indices, s);
+                grow = cardGrow;
+                for (int v = 0; v < verts.Length; v++) verts[v] = centres[v] + (verts[v] - centres[v]) * grow;
+                var kept = new List<int>(indices.Length);
+                for (int i = 0; i + 2 < indices.Length; i += 3)
+                    if (keptCard[indices[i]]) { kept.Add(indices[i]); kept.Add(indices[i + 1]); kept.Add(indices[i + 2]); }
+                indices = kept.ToArray();
+                arrays[(int)Mesh.ArrayType.Vertex] = verts;
+            }
+            else
+            {
+                // the coarsest import LOD that keeps woodShare of the wood: close up, coarser ones turn a trunk into a cone (the server
+                // keeps each LOD's index bytes)
+                int full = indices.Length;
+                var surface = RenderingServer.MeshGetSurface(source.GetRid(), s);
+                if (surface.TryGetValue("lods", out var lods))
+                    foreach (var entry in lods.AsGodotArray())
+                    {
+                        var bytes = entry.AsGodotDictionary()["index_data"].AsByteArray();
+                        int width = verts.Length <= 65535 ? 2 : 4;
+                        var lod = new int[bytes.Length / width];
+                        for (int i = 0; i < lod.Length; i++)
+                            lod[i] = width == 2 ? BitConverter.ToUInt16(bytes, i * 2) : (int)BitConverter.ToUInt32(bytes, i * 4);
+                        if (lod.Length >= Math.Max(90, full * woodShare) && lod.Length < indices.Length) indices = lod;
+                    }
+            }
+            if (indices.Length == 0) continue;
+            arrays[(int)Mesh.ArrayType.Index] = indices;
+            far.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            far.SurfaceSetMaterial(far.GetSurfaceCount() - 1, material);
+        }
+        return far;
+    }
+
+    /// <summary>
+    /// A leaf surface's cards (its connected pieces): each vertex's card centre, whether the light version keeps that
+    /// card, and how much the kept cards grow there to cover for the dropped ones. The light version and the full one's
+    /// morph toward it (<see cref="WithCards"/>) both use this, so they meet exactly.
+    /// </summary>
+    static (Vector3[] centre, bool[] kept, float grow) Cards(FoliageMeshDefinition def, Vector3[] verts, int[] indices, int surface)
+    {
+        var parent = Enumerable.Range(0, verts.Length).ToArray();
+        int Find(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
+        for (int i = 0; i + 2 < indices.Length; i += 3)
+        {
+            int a = Find(indices[i]);
+            parent[Find(indices[i + 1])] = a;
+            parent[Find(indices[i + 2])] = a;
+        }
+        var sum = new Dictionary<int, (Vector3 total, int n)>();
+        for (int v = 0; v < verts.Length; v++)
+        {
+            int r = Find(v);
+            var (total, n) = sum.GetValueOrDefault(r);
+            sum[r] = (total + verts[v], n + 1);
+        }
+        uint seed = Seeds.Derive(7, def.Scene);
+        var centre = new Vector3[verts.Length];
+        var kept = new bool[verts.Length];
+        for (int v = 0; v < verts.Length; v++)
+        {
+            int r = Find(v);
+            var (total, n) = sum[r];
+            centre[v] = total / n;
+            kept[v] = (Seeds.Hash(r, surface, seed) >> 8) / 16777216f < def.FarCards;
+        }
+        return (centre, kept, CardGrow(def));
+    }
+
+    /// <summary>How much the light version's kept cards grow, so a share of the cards covers as much.</summary>
+    static float CardGrow(FoliageMeshDefinition def) => 0.9f / MathF.Sqrt(MathF.Max(def.FarCards, 0.05f));
+
+    /// <summary>
+    /// The full version of a mesh with light distance versions: its leaf surfaces carry each card's centre and whether
+    /// the light version keeps it (CUSTOM0), so over the last metres before the switch the shader shrinks the dropped
+    /// cards away and grows the kept ones to the light version's size, and the switch itself shows nothing.
+    /// </summary>
+    static Mesh WithCards(FoliageMeshDefinition def, Mesh source)
+    {
+        var mesh = new ArrayMesh();
+        for (int s = 0; s < source.GetSurfaceCount(); s++)
+        {
+            var arrays = source.SurfaceGetArrays(s);
+            var material = source.SurfaceGetMaterial(s);
+            ulong format = (ulong)(Mesh.ArrayFormat)0;
+            if (IsLeaf(material as BaseMaterial3D) && def.FarCards < 1f)
+            {
+                var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                var indices = arrays[(int)Mesh.ArrayType.Index].VariantType == Variant.Type.Nil
+                    ? Enumerable.Range(0, verts.Length).ToArray() : arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+                var (centre, kept, _) = Cards(def, verts, indices, s);
+                var custom = new float[verts.Length * 4];
+                for (int v = 0; v < verts.Length; v++)
+                {
+                    custom[v * 4] = centre[v].X; custom[v * 4 + 1] = centre[v].Y; custom[v * 4 + 2] = centre[v].Z;
+                    custom[v * 4 + 3] = kept[v] ? 1f : 0f;
+                }
+                arrays[(int)Mesh.ArrayType.Custom0] = custom;
+                format = (ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift;
+            }
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, (Mesh.ArrayFormat)format);
+            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, material);
+        }
+        return mesh;
     }
 
     /// <summary>A copy of the mesh whose surfaces take the scheme's colour for their material's name.</summary>
@@ -124,7 +289,7 @@ internal static class FoliageMeshes
             if (source.SurfaceGetMaterial(s) is BaseMaterial3D src && colors.TryGetValue(src.ResourceName ?? "", out var hex))
             {
                 var m = (BaseMaterial3D)src.Duplicate();
-                m.AlbedoColor = ToColor(hex);
+                m.AlbedoColor = Hex.ToColor(hex);
                 mesh.SurfaceSetMaterial(s, m);
             }
         return mesh;
@@ -161,7 +326,7 @@ internal static class FoliageMeshes
 
         float density = def.ShadowDensity;
         if (def.Canopy.Length >= 3)
-            proxies.Add(new ShadowProxy(new System.Numerics.Vector3(0, def.Canopy[2], 0), new System.Numerics.Vector3(def.Canopy[0], def.Canopy[1], def.Canopy[0]), density));
+            proxies.Add(new ShadowProxy(new System.Numerics.Vector3(0, def.Canopy[2], 0), new System.Numerics.Vector3(def.Canopy[0], def.Canopy[1], def.Canopy[0]), density, def.Dapple));
         else if (leaves.Count > 0)
             // fitted to where the leaves are, not their bounds: a few lobes give the shadow the canopy's outline
             proxies.AddRange(CanopyFit.Lobes(leaves.ConvertAll(v => new System.Numerics.Vector3(v.X, v.Y, v.Z)), def.Lobes, density, def.Dapple));
@@ -189,7 +354,13 @@ internal static class FoliageMeshes
     /// cuts out), carrying over each material's texture, colour, alpha cut-out and normal map. Leaf surfaces (cut-out, or
     /// named leaf, leaves, grass or flower) also flutter and get soft canopy normals; bark only sways.
     /// </summary>
-    static Mesh WithWind(FoliageMeshDefinition def, Mesh source)
+    static Mesh WithWind(FoliageMeshDefinition def, Mesh source) => WithWind(def, source, new Vector2(0, 1e9f), solid: false);
+
+    /// <summary>
+    /// <paramref name="window"/> is the camera distance band [from, to) in which instances draw; <paramref name="solid"/>
+    /// puts cut-out surfaces on the opaque shader.
+    /// </summary>
+    static Mesh WithWind(FoliageMeshDefinition def, Mesh source, Vector2 window, bool solid, float morphTo = 0)
     {
         _foliageShader ??= GD.Load<Shader>("res://terrain/surface/foliage.gdshader");
         _foliageCutoutShader ??= GD.Load<Shader>("res://terrain/surface/foliage_cutout.gdshader");
@@ -201,13 +372,20 @@ internal static class FoliageMeshes
             string name = (src?.ResourceName ?? "").ToLowerInvariant();
             bool cutout = src?.Transparency is BaseMaterial3D.TransparencyEnum.AlphaScissor or BaseMaterial3D.TransparencyEnum.Alpha;
             bool leaf = IsLeaf(src);
+            // the pack flags its bark as cut-out though trunks are solid; meshes tuned for cost (lightBeyond) draw wood
+            // without the alpha test, which is paid for every overlapping layer in the depth prepass
+            if (def.LightBeyond > 0 && !leaf) cutout = false;
             // opaque surfaces (the Kenney models) stay off the alpha-clip path
-            var m = new ShaderMaterial { Shader = cutout ? _foliageCutoutShader : _foliageShader };
+            var m = new ShaderMaterial { Shader = cutout && !solid ? _foliageCutoutShader : _foliageShader };
+            m.SetShaderParameter("draw_window", window);
+            m.SetShaderParameter("version_top_down", VersionTopDown);
+            // the full version's cards morph into the light version's over the last metres before it takes over
+            if (morphTo > 0 && leaf) m.SetShaderParameter("card_morph", new Vector3(morphTo * 0.7f, morphTo, CardGrow(def)));
             if (src != null)
             {
                 m.SetShaderParameter("albedo_texture", src.AlbedoTexture);
                 m.SetShaderParameter("albedo_color", src.AlbedoColor);
-                if (cutout) m.SetShaderParameter("alpha_cut", MathF.Max(0.05f, src.AlphaScissorThreshold));
+                if (cutout && !solid) m.SetShaderParameter("alpha_cut", MathF.Max(0.05f, src.AlphaScissorThreshold));
                 m.SetShaderParameter("use_normal_map", src.NormalEnabled && src.NormalTexture != null);
                 m.SetShaderParameter("normal_texture", src.NormalTexture);
             }
@@ -222,8 +400,8 @@ internal static class FoliageMeshes
             if (def.Recolor.Length == 2 && (name.Contains("lea") || name.Contains("grass")))
             {
                 m.SetShaderParameter("recolor", true);
-                m.SetShaderParameter("root_color", ToColor(def.Recolor[0]));
-                m.SetShaderParameter("tip_color", ToColor(def.Recolor[1]));
+                m.SetShaderParameter("root_color", Hex.ToColor(def.Recolor[0]));
+                m.SetShaderParameter("tip_color", Hex.ToColor(def.Recolor[1]));
             }
             if (def.Fade) SetThinning(m, def);
             // things that cast a baked shadow stand above it; ground cover sits in it
@@ -328,9 +506,9 @@ internal static class FoliageMeshes
     {
         _grassShader ??= GD.Load<Shader>("res://terrain/surface/grass.gdshader");
         var m = new ShaderMaterial { Shader = _grassShader };
-        m.SetShaderParameter("root_color", ToColor(def.RootColor));
-        m.SetShaderParameter("tip_color", ToColor(def.Color));
-        m.SetShaderParameter("head_color", ToColor(def.HeadColor));
+        m.SetShaderParameter("root_color", Hex.ToColor(def.RootColor));
+        m.SetShaderParameter("tip_color", Hex.ToColor(def.Color));
+        m.SetShaderParameter("head_color", Hex.ToColor(def.HeadColor));
         SetThinning(m, def);
         m.SetShaderParameter("blade_thin", BladeThinning(def));
         m.SetShaderParameter("blade_min", def.BladeMin);
@@ -346,7 +524,9 @@ internal static class FoliageMeshes
         m.SetShaderParameter("thin_min", def.ThinMin);
         m.SetShaderParameter("fade", fade);
         m.SetShaderParameter("compensate", def.Compensate);
-        m.SetShaderParameter("top_down", TopDown);
+        // blades thin later looking down (seen from above, the camera looks between them); a model plant does not: its
+        // grow-in band would follow the camera's tilt, and plants would grow and shrink as it orbits
+        m.SetShaderParameter("top_down", IsClump(def) ? TopDown : 1f);
     }
 
     static ArrayMesh Parts(params (PrimitiveMesh shape, Color color, Vector3 position)[] parts)
@@ -379,9 +559,4 @@ internal static class FoliageMeshes
         return st.Commit();
     }
 
-    static Color ToColor(string hex)
-    {
-        var c = LevelJson.ParseColor(hex);
-        return new Color(c.X, c.Y, c.Z);
-    }
 }

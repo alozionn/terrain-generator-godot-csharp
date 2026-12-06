@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "hollow",
+  // Foxglove Hollow: a small wooded valley seen from inside. Land runs almost to the map's edge, so from the valley
+  // floor there is no sea, only wooded banks and the hills behind them.
+  "falloff": { "kind": "island", "shape": "square", "corner": 0.14, "radius": 0.475, "edge": 0.04, "coastNoise": 0.015,
+               "landHeight": 2.0, "seaDepth": -4, "openSeaDepth": -20 },
+  // the skyline: a rocky hill behind the pass in the north, shoulders either side, a lower rise behind the trailhead
+  "stamps": [
+    { "type": "mountain", "at": [0.66, 0.1], "radius": 36, "height": 24 },
+    { "type": "mountain", "at": [0.28, 0.1], "radius": 28, "height": 14 },
+    { "type": "hill", "at": [0.93, 0.36], "radius": 24, "height": 7 },
+    { "type": "hill", "at": [0.06, 0.5], "radius": 22, "height": 6 },
+    { "type": "hill", "at": [0.86, 0.8], "radius": 20, "height": 4 }
+  ],
+  "detail": { "amplitude": 0.9, "frequency": 0.035, "octaves": 4, "warp": 10 },
+  "erosion": { "strength": 3, "gullyWeight": 0.5, "frequency": 0.06, "octaves": 4, "gain": 0.5, "detail": 1.5,
+               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 2.5 },
+  "graph": {
+    "note": "Authored as drawn (fixed, no jitter): a trail comes in from the south, winds up into a glade (the board), and leaves by a pass in the north. A track climbs east to a knoll with a flame tree; a side path leads west to a ring of mossy stones under pines.",
+    "orient": "fixed",
+    "maxGrade": 0.14,
+    "attempts": 8,
+    "walls": { "height": 4.2, "width": 11, "ragged": 3.5, "noise": 0.4, "floorDetail": 0.45, "openDecor": 0.3 },
+    "places": [
+      { "id": "trailhead", "role": "entrance", "at": [0.56, 0.85], "jitter": 0, "radius": 7, "height": 2.0 },
+      { "id": "glade", "role": "board", "note": "The board: a small clearing with a shelter.",
+        "at": [0.47, 0.5], "jitter": 0, "radius": 17, "height": 2.8,
+        "board": { "cells": [9, 7], "height": [2.6, 3.0], "corner": 3, "ragged": 2, "blend": 6 },
+        "placements": [
+          { "id": "shelter", "scene": "res://assets/buildings/shelter.glb", "offset": [-3, -3], "cells": [2, 2], "rotation": 200 }
+        ] },
+      { "id": "knoll", "role": "landmark", "note": "A rise east of the glade: the flame tree stands here on its rocks (level instances).",
+        "at": [0.77, 0.34], "jitter": 0, "radius": 8, "height": 5.6, "biome": "hollow_autumn" },
+      { "id": "stones", "role": "clearing", "note": "Mossy boulders in a ring under the pines.",
+        "at": [0.19, 0.33], "jitter": 0, "radius": 8, "height": 3.6, "biome": "hollow_pines" },
+      { "id": "pass", "role": "exit", "at": [0.48, 0.11], "jitter": 0, "radius": 6, "height": 5.0 }
+    ],
+    "paths": [
+      { "from": "trailhead", "to": "glade", "width": 9, "road": 3.2, "wander": 0.22 },
+      { "from": "glade", "to": "pass", "width": 8, "road": 3.0, "wander": 0.18 },
+      { "from": "glade", "to": "knoll", "note": "A track, no road.", "width": 7, "road": 0, "wander": 0.2 },
+      { "from": "glade", "to": "stones", "width": 7, "road": 2.4, "wander": 0.25 }
+    ]
+  }
+}

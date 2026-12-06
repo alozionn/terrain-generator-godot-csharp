@@ -159,13 +159,30 @@ public sealed class WorldData
     }
 
     /// <summary>Bilinear height at a position in metres, clamped to the map.</summary>
-    public float HeightAt(float xm, float zm)
+    public float HeightAt(float xm, float zm) => Sample(Height, xm, zm);
+
+    /// <summary>Bilinear value of a per-sample field (Samples² values, like <see cref="Height"/>) at a position in metres, clamped to the map.</summary>
+    public float Sample(float[] field, float xm, float zm)
     {
         float fx = Math.Clamp(xm / SampleSpacing, 0, Samples - 1.001f);
         float fz = Math.Clamp(zm / SampleSpacing, 0, Samples - 1.001f);
         int x = (int)fx, z = (int)fz;
-        float tx = fx - x, tz = fz - z;
-        float a = H(x, z), b = H(x + 1, z), c = H(x, z + 1), d = H(x + 1, z + 1);
-        return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+        int i = z * Samples + x;
+        return Maths.Bilinear(field[i], field[i + 1], field[i + Samples], field[i + Samples + 1], fx - x, fz - z);
+    }
+
+    /// <summary>Height slope (rise per metre along x and z) at a sample, by central differences, one-sided at the edges.</summary>
+    public (float gx, float gz) Slope(int x, int z)
+    {
+        int xl = Math.Max(0, x - 1), xr = Math.Min(Samples - 1, x + 1);
+        int zu = Math.Max(0, z - 1), zd = Math.Min(Samples - 1, z + 1);
+        return ((H(xr, z) - H(xl, z)) / ((xr - xl) * SampleSpacing), (H(x, zd) - H(x, zu)) / ((zd - zu) * SampleSpacing));
+    }
+
+    /// <summary>Up component of the ground normal at a sample: 1 flat, cos(slope angle) in general.</summary>
+    public float NormalY(int x, int z)
+    {
+        var (dx, dz) = Slope(x, z);
+        return 1f / MathF.Sqrt(dx * dx + dz * dz + 1f);
     }
 }

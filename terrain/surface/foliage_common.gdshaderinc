@@ -1,11 +1,9 @@
-// Shared by grass.gdshader and foliage.gdshader: wind, distance thinning, and the baked decor shadow lookup.
+// Shared by grass.gdshader, foliage.gdshader and the GPU grass field: wind (field.gdshaderinc), distance thinning, and
+// the baked decor shadow lookup.
 
 #include "res://terrain/surface/terrain_shadow.gdshaderinc"
+#include "res://terrain/surface/field.gdshaderinc"
 
-group_uniforms wind;
-uniform vec2 wind_direction = vec2(1.0, 0.35);
-uniform float wind_speed = 1.0;
-uniform float gust_scale = 0.06; // cycles per metre of the rolling gusts
 group_uniforms distance;
 // Instances thin out with distance instead of shrinking: each has its own random cut-off, so the edge is a soft
 // circle around the camera. Between thin.x and thin.y the kept fraction falls to thin_min; survivors grow by
@@ -19,25 +17,23 @@ uniform float compensate : hint_range(0.0, 1.0) = 0.0;
 uniform float top_down : hint_range(0.2, 1.0) = 0.6;
 group_uniforms;
 
-// Exact integer hash (PCG) of the coordinates' bits. A sin()-based hash is not: GPUs reduce large sin() arguments with
-// little precision, and at a few hundred metres the cut-offs it gives drift into patterns.
-uint foliage_pcg(uint x) {
-	uint state = x * 747796405u + 2891336453u;
-	uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
-	return (word >> 22u) ^ word;
-}
 
 float foliage_hash(vec2 p) {
-	uint h = foliage_pcg(floatBitsToUint(p.x) + foliage_pcg(floatBitsToUint(p.y)));
+	uint h = field_pcg(floatBitsToUint(p.x) + field_pcg(floatBitsToUint(p.y)));
 	return float(h >> 8u) / 16777216.0;
+}
+
+// Camera distance shortened by `top` (1 at the horizon) when looking down at the point: from above, a camera high up
+// still sees things as large as one at ground level a shorter way off.
+float foliage_view_distance(vec3 origin, vec3 camera, float top) {
+	vec3 to = origin - camera;
+	float d = length(to);
+	return d * mix(top, 1.0, length(to.xz) / max(d, 1e-3));
 }
 
 // Distance for thinning, shortened when looking down at the instance.
 float foliage_distance(vec3 origin, vec3 camera) {
-	vec3 to = origin - camera;
-	float d = length(to);
-	float horizontal = length(to.xz) / max(d, 1e-3);
-	return d * mix(top_down, 1.0, horizontal);
+	return foliage_view_distance(origin, camera, top_down);
 }
 
 // Fraction of instances kept at this distance (before the per-instance cut-off).
@@ -56,13 +52,6 @@ float foliage_spread(float keep) {
 	return pow(max(keep, 0.05), -0.5 * compensate);
 }
 
-// World-space wind push of a point at height factor h (0 root .. 1 top), in metres of sway.
-vec3 foliage_wind(vec3 world, vec3 origin, float h, float sway, float time) {
-	vec2 dir = normalize(wind_direction);
-	float gust = sin(time * wind_speed + dot(origin.xz, dir) * gust_scale * 6.2832) * 0.5 + 0.5;
-	float bend = sway * (0.3 + 0.7 * gust) * h * h;
-	return vec3(dir.x, 0.0, dir.y) * bend;
-}
 
 // World push → local offset (instance transforms are rotation + uniform scale).
 vec3 foliage_to_local(vec3 push, mat4 model) {
@@ -70,3 +59,22 @@ vec3 foliage_to_local(vec3 push, mat4 model) {
 	return (vec4(push, 0.0) * model).xyz / s2;
 }
 
+
+// World-space wind push of a point at height factor h (0 root .. 1 top), in metres of sway: the gust that is rolling
+// over its root (field.gdshaderinc) bends it downwind.
+vec3 foliage_wind(vec3 world, vec3 origin, float h, float sway, float time) {
+	vec2 dir = normalize(wind_direction);
+	float bend = sway * (0.3 + 0.7 * field_gust(origin.xz, time)) * h * h;
+	return vec3(dir.x, 0.0, dir.y) * bend;
+}
+
+// A grass blade's bend at height h (0 root .. 1 tip), world space: a steady lean in calm air, deeper where a gust is
+// passing, plus a quick flutter of its own (seed 0..1 sets its phase). Tips also dip as they bend. gust returns the
+// gust there, for shading: bent blades show their lighter backs, so a gust passing reads as a bright wave.
+vec3 grass_bend(vec3 world, float h, float strength, float seed, float time, out float gust) {
+	vec2 dir = normalize(wind_direction);
+	gust = field_gust(world.xz, time);
+	float flutter = sin(time * wind_speed * 2.6 + world.x * 1.7 + world.z * 1.1 + seed * 6.2832);
+	float bend = strength * (0.2 + gust * 1.1 + flutter * 0.12) * h * h;
+	return vec3(dir.x * bend, -0.35 * bend * bend, dir.y * bend);
+}

@@ -58,6 +58,9 @@ internal sealed class GroundRenderer
                     Mesh = Chunk(w, g, weights, foliage, x0, z0, nx, nz),
                     MaterialOverride = _material,
                     Layers = 1, // zone-grid decals project onto layer 1 only
+                    // hills shadow the ground through the bake (ShadowBake.Terrain): cast in realtime, the ground shadowed
+                    // itself in the sun's far cascade, a band that followed the camera
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 };
                 _parent.AddChild(chunk);
                 _chunks.Add(chunk);

@@ -17,5 +17,9 @@
                "noise": 0.12, "moistureNoise": 0.3, "frequency": 0.014 },
   "regions": { "size": 36, "warp": 20, "blend": 9 },
   "lighting": "default",
+  // demo cameras (keys 1-9): x, z, yaw, pitch, distance, lift. "board" is the game camera: the one the frame budget is for
+  "views": [
+    { "id": "board", "view": [100, 100, 35, 48, 150] }
+  ],
   "ocean": ""
 }

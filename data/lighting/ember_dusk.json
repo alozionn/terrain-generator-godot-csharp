@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "ember_dusk",
+  // sunset under a painted anime sky (assets/skies/sky_mellow.png, its sun on the horizon at azimuth 72): a low orange
+  // sun from the east over the lagoon mouth, long shadows, pink and violet in the shade
+  "sun": { "yaw": 100, "elevation": 12, "color": "#ffc890", "energy": 1.9, "angularSize": 0 },
+  "sky": { "panorama": "res://assets/skies/sky_mellow.png", "sunAzimuth": 72, "energy": 1.0, "ambientEnergy": 0.9 },
+  "fog": { "color": "#f0c4b4", "density": 0.0012 },
+  "bake": { "texel": 0.4, "blur": 1, "strength": 0.85 },
+  "grade": { "ssao": false, "glow": 0.25, "glowThreshold": 1.2, "saturation": 1.1, "contrast": 1.03 }
+}

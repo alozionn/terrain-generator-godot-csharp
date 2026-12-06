@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "ember_crescent",
+  // Ember Crescent: a round island with a wide cove bitten out of its east side, leaving a crescent round a shallow
+  // lagoon that opens to the sea between two horns. A rocky hill stands at the crescent's back, in the north-west.
+  "falloff": { "kind": "island", "radius": 0.4, "edge": 0.07, "coastNoise": 0.03, "landHeight": 1.2, "seaDepth": -5, "openSeaDepth": -28, "shelf": 0.1 },
+  "stamps": [
+    { "type": "cove", "at": [0.725, 0.54], "radius": 66, "height": 4 },
+    { "type": "mountain", "at": [0.2, 0.3], "radius": 33, "height": 17 },
+    { "type": "hill", "at": [0.5, 0.1], "radius": 22, "height": 5 },
+    { "type": "hill", "at": [0.3, 0.8], "radius": 22, "height": 4 }
+  ],
+  "detail": { "amplitude": 0.9, "frequency": 0.03, "octaves": 4, "warp": 12 },
+  "erosion": { "strength": 3.5, "gullyWeight": 0.5, "frequency": 0.05, "octaves": 4, "gain": 0.5, "detail": 1.5,
+               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 2.5 },
+  "graph": {
+    "note": "Authored as drawn (fixed, no jitter): you land on the lagoon's inner beach, walk up to the camp (the board) at the back of the crescent, and from there a road runs out along each arm to its horn: autumn groves and standing rocks on the north horn, a lone flame tree on the south one.",
+    "orient": "fixed",
+    "maxGrade": 0.17,
+    "attempts": 8,
+    "walls": { "height": 3.0, "width": 13, "ragged": 4, "noise": 0.5, "floorDetail": 0.5, "openDecor": 0.45 },
+    "places": [
+      { "id": "landing", "role": "entrance", "note": "The lagoon's inner beach; the jetty and boat are level placements.",
+        "at": [0.465, 0.545], "jitter": 0, "radius": 9, "height": 0.9 },
+      { "id": "camp", "role": "board", "at": [0.25, 0.52], "jitter": 0, "radius": 17, "height": 2.8,
+        "board": { "cells": [11, 9], "height": [2.6, 3.0], "corner": 3, "ragged": 2, "blend": 6 },
+        "placements": [
+          { "id": "shelter_a", "scene": "res://assets/buildings/shelter.glb", "offset": [-5, -4], "cells": [2, 2], "rotation": 160 },
+          { "id": "shelter_b", "scene": "res://assets/buildings/shelter.glb", "offset": [3, 5], "cells": [2, 2], "rotation": 250 }
+        ] },
+      { "id": "north_bend", "role": "clearing", "at": [0.4, 0.22], "jitter": 0, "radius": 8, "height": 3.4 },
+      { "id": "north_horn", "role": "landmark", "at": [0.7, 0.22], "jitter": 0, "radius": 10, "height": 3.0, "biome": "hollow_autumn" },
+      { "id": "south_bend", "role": "clearing", "at": [0.42, 0.82], "jitter": 0, "radius": 7, "height": 3.0 },
+      { "id": "south_horn", "role": "exit", "at": [0.64, 0.82], "jitter": 0, "radius": 9, "height": 2.6, "biome": "hollow_autumn" }
+    ],
+    "paths": [
+      { "from": "landing", "to": "camp", "width": 12, "road": 4, "wander": 0.15 },
+      { "from": "camp", "to": "north_bend", "width": 10, "road": 3.4, "wander": 0.2 },
+      { "from": "north_bend", "to": "north_horn", "width": 10, "road": 3.2, "wander": 0.2 },
+      { "from": "camp", "to": "south_bend", "width": 10, "road": 3.4, "wander": 0.2 },
+      { "from": "south_bend", "to": "south_horn", "width": 10, "road": 3.2, "wander": 0.18 }
+    ]
+  }
+}

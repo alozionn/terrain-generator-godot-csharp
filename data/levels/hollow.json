@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "hollow",
+  // Foxglove Hollow: a wooded valley seen from inside. The layout (data/layouts/hollow.json) is authored as drawn; the
+  // hero pieces below are placed by hand and everything else grows around them.
+  "seed": 3,
+  "layout": "hollow",
+  "palette": "glade",
+  "size": 140,
+  "sampleSpacing": 0.5,
+  "cellSize": 2.0,
+  "zones": [],
+  "placements": [],
+  // woods_green and trail_dressing follow the graph (wood and outcrops on the banks, stones and flowers along the trail);
+  // hollow_meadow grows on the open ground; the pines and the autumn set only where a place pins them
+  "foliage": ["woods_green", "trail_dressing", "hollow_meadow", "hollow_pines", "hollow_autumn"],
+  "climate": { "temperature": 0.55, "gradient": [0, 0], "lapse": 0.0, "moisture": 0.5, "coast": 0, "coastReach": 10,
+               "noise": 0.05, "moistureNoise": 0.05, "frequency": 0.02 },
+  "regions": { "size": 22, "warp": 10, "blend": 6 },
+  "lighting": "hollow_day",
+  "instances": [
+    // the flame tree where the trail leaves the glade for the pass: the one warm thing at the end of the way in
+    { "mesh": "hero_flame_4", "at": [68.5, 53.5], "scale": 1.75, "yaw": 200, "footprint": 3 },
+    { "mesh": "rock_2", "at": [70.8, 54.6], "scale": 1.25, "yaw": 40, "sink": 0.45, "footprint": 2.2 },
+    { "mesh": "rock_1", "at": [67.2, 51.6], "scale": 0.8, "yaw": 130, "sink": 0.3, "footprint": 1.4 },
+    { "mesh": "rock_3", "at": [70.2, 51.8], "scale": 0.55, "yaw": 250, "sink": 0.2, "footprint": 1.0 },
+    { "mesh": "bush_ember", "at": [66.6, 54.8], "scale": 0.9, "yaw": 10, "footprint": 0.8 },
+    { "mesh": "mushroom_far_2", "at": [68.9, 55.4], "scale": 2.2, "yaw": 80 },
+    { "mesh": "mushroom_far_1", "at": [69.6, 56.2], "scale": 1.6, "yaw": 300 },
+
+    // the knoll: a second flame tree and a gold one over a rock shelf
+    { "mesh": "hero_flame_2", "at": [108.5, 46.5], "scale": 1.5, "yaw": 60, "footprint": 2.6 },
+    { "mesh": "gold_3", "at": [104.2, 50.5], "scale": 1.0, "yaw": 140, "footprint": 2.0 },
+    { "mesh": "rock_1", "at": [110.8, 48.6], "scale": 1.5, "yaw": 20, "sink": 0.5, "footprint": 2.4 },
+    { "mesh": "rock_3", "at": [106.6, 44.4], "scale": 1.0, "yaw": 200, "sink": 0.35, "footprint": 1.6 },
+    { "mesh": "rock_2", "at": [111.5, 45.2], "scale": 0.7, "yaw": 310, "sink": 0.25, "footprint": 1.2 },
+
+    // the stones: a ring of boulders under the pines, mushrooms in the middle
+    { "mesh": "rock_1", "at": [31.6, 46.4], "scale": 0.95, "yaw": 0, "sink": 0.3, "tilt": [4, -6], "footprint": 1.5 },
+    { "mesh": "rock_2", "at": [28.9, 50.6], "scale": 1.1, "yaw": 70, "sink": 0.35, "tilt": [-5, 3], "footprint": 1.7 },
+    { "mesh": "rock_3", "at": [23.9, 50.0], "scale": 0.85, "yaw": 150, "sink": 0.25, "tilt": [6, 4], "footprint": 1.4 },
+    { "mesh": "rock_2", "at": [21.8, 45.2], "scale": 1.2, "yaw": 220, "sink": 0.4, "tilt": [-3, -5], "footprint": 1.8 },
+    { "mesh": "rock_1", "at": [24.6, 41.4], "scale": 0.9, "yaw": 290, "sink": 0.3, "tilt": [5, 2], "footprint": 1.4 },
+    { "mesh": "rock_3", "at": [29.6, 42.0], "scale": 1.05, "yaw": 330, "sink": 0.3, "tilt": [-4, 6], "footprint": 1.6 },
+    { "mesh": "mushroom_far_1", "at": [26.4, 46.0], "scale": 3.0, "yaw": 30 },
+    { "mesh": "mushroom_far_1", "at": [27.5, 47.1], "scale": 2.0, "yaw": 170 },
+    { "mesh": "mushroom_far_2", "at": [25.6, 47.3], "scale": 2.4, "yaw": 250 },
+    { "mesh": "mushroom_far_1", "at": [26.0, 44.8], "scale": 1.5, "yaw": 100 }
+  ],
+  // demo cameras (keys 1-9): x, z, yaw, pitch, distance, lift. "board" is the game camera: the one the frame budget is for
+  "views": [
+    { "id": "board", "view": [68, 72, 20, 40, 130] },
+    { "id": "trail", "view": [72, 100, 8, 6, 16, 1.6] },
+    { "id": "glade", "view": [66, 62, 20, 9, 22, 1.4] },
+    { "id": "stones", "view": [26.5, 46, 100, 9, 13, 1.0] }
+  ],
+  "ocean": ""
+}
