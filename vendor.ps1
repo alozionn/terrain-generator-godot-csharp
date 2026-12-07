@@ -24,8 +24,9 @@ foreach ($n in $names) {
         git -C $repo fetch --quiet origin
         if ($LASTEXITCODE) { throw "fetch failed for $n" }
     }
-    $commit = git -C $repo rev-parse "$want^{commit}" 2>$null
-    if (-not $commit) { $commit = git -C $repo rev-parse "origin/$want^{commit}" }
+    # a branch name resolves to the fetched remote branch first: the cache's own branch goes stale
+    $commit = if ($From) { $null } else { git -C $repo rev-parse --verify -q "origin/$want^{commit}" 2>$null }
+    if (-not $commit) { $commit = git -C $repo rev-parse "$want^{commit}" 2>$null }
     if (-not $commit) { throw "Ref '$want' not found in $repo" }
 
     $zip = Join-Path ([IO.Path]::GetTempPath()) "vendor_$n.zip"
@@ -38,8 +39,11 @@ foreach ($n in $names) {
 
     $dest = Join-Path $root $p.dest
     if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
-    Move-Item (Join-Path $unpacked $p.path) $dest
-    Remove-Item $unpacked -Recurse -Force
+    if ($p.path -eq '.') { Move-Item $unpacked $dest }      # the whole repo
+    else {
+        Move-Item (Join-Path $unpacked $p.path) $dest
+        Remove-Item $unpacked -Recurse -Force
+    }
     "$($p.repo)`n$commit`n$($p.path)`nCopied from the source repo; edit it there, not this copy.`n" |
         Set-Content (Join-Path $dest 'VENDOR.txt') -Encoding ascii -NoNewline
 

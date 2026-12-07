@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b2wgwsolaty17"
+path="res://.godot/imported/gpu_grass_finalize.glsl-f48e1ba976ebce557488793b7299e986.res"
+
+[deps]
+
+source_file="res://src/features/GpuGrass/gpu_grass_finalize.glsl"
+dest_files=["res://.godot/imported/gpu_grass_finalize.glsl-f48e1ba976ebce557488793b7299e986.res"]
+
+[params]
+

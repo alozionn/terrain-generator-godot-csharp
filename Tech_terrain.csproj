@@ -4,16 +4,11 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Terrain</RootNamespace>
     <Nullable>disable</Nullable>
-    <!-- the vendored ocean is written against implicit usings (the shared standard's CSharp.props) -->
-    <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Using Remove="System.Threading" />
-    <Using Remove="System.Net.Http" />
-    <Using Include="Godot.FileAccess" Alias="FileAccess" />
-    <!-- the vendored ocean carries its tests beside its code; the game never builds them -->
-    <Compile Remove="tests/**;.scratch/**;src/**/*Tests.cs" />
+    <Compile Remove="tests/**;.scratch/**" />
     <!-- Ship builds drop dev tools, which include the Terrain3D comparison bridge and the wrapper its bindings need -->
-    <Compile Remove="dev/**;addons/terrain_3d/csharp/**" Condition="'$(Ship)'=='true'" />
+    <Compile Remove="src/dev/**;addons/terrain_3d/csharp/**" Condition="'$(Ship)'=='true'" />
   </ItemGroup>
+  <Import Project="standards/godot/Godot.props" />
 </Project>

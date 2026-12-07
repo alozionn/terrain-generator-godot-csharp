@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bx064t7o0cb45" path="res://src/features/Demo/main.tscn" id="1_main"]
+
+[node name="DemoRoot" instance=ExtResource("1_main")]
+Yaw = 35.0
+Pitch = 34.0
+Zoom = 0.42
+Grid = false
+
+[node name="Terrain" parent="."]
+LevelPath = "res://data/levels/islet.json"
+
+[node name="Ocean" parent="."]
+ConfigPath = "res://data/ocean_islet.json"
