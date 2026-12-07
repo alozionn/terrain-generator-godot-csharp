@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 using Godot;
-using Ocean.Core.Parameters;
+using Ocean;
 
 namespace Terrain.Demo.UI;
 

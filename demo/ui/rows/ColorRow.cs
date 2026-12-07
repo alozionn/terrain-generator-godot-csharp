@@ -1,5 +1,5 @@
 using Godot;
-using Ocean.Core.Parameters;
+using Ocean;
 using Vector3N = System.Numerics.Vector3;
 
 namespace Terrain.Demo.UI;

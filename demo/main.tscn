@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dvspx3bpv06rp" path="res://demo/DemoRoot.cs" id="1"]
 [ext_resource type="Script" uid="uid://bjy5d5rgg6xex" path="res://terrain/Terrain.cs" id="2"]
-[ext_resource type="PackedScene" path="res://ocean/ocean.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/features/Ocean/ocean.tscn" id="3"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.55, 0.85, 1)

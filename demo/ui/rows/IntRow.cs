@@ -1,6 +1,6 @@
 using System;
 using Godot;
-using Ocean.Core.Parameters;
+using Ocean;
 
 namespace Terrain.Demo.UI;
 

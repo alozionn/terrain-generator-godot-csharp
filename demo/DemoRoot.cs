@@ -214,7 +214,7 @@ public partial class DemoRoot : Node3D
         var w = _terrain.World;
         if (ocean != null)
         {
-            ocean.SetSeaFloor(global::Ocean.Core.Shore.SeaFloor.FromHeights(w.Height, w.Samples, w.Samples, w.SampleSpacing,
+            ocean.SetSeaFloor(global::Ocean.SeaFloor.FromHeights(w.Height, w.Samples, w.Samples, w.SampleSpacing,
                 System.Numerics.Vector2.Zero, seaLevel: ocean.GlobalPosition.Y));
             ocean.ClearBodies();
             foreach (var body in WaterBodies()) ocean.AddBody(body);
@@ -226,7 +226,7 @@ public partial class DemoRoot : Node3D
     }
 
     /// <summary>The placements' waterline footprints, moved with their placed models, as the ocean's bodies.</summary>
-    System.Collections.Generic.IEnumerable<global::Ocean.Core.Bodies.WaterBody> WaterBodies()
+    System.Collections.Generic.IEnumerable<global::Ocean.WaterBody> WaterBodies()
     {
         foreach (var p in _terrain.Placements)
         {
@@ -241,9 +241,9 @@ public partial class DemoRoot : Node3D
                 float heading = yaw + Mathf.DegToRad(f.Heading);
                 var body = f.Shape switch
                 {
-                    "box" => global::Ocean.Core.Bodies.WaterBody.Box(xz, heading, f.Length * scale, f.Beam * scale, f.Top),
-                    "hull" => global::Ocean.Core.Bodies.WaterBody.Hull(xz, heading, f.Length * scale, f.Beam * scale, f.Draft, f.Top),
-                    _ => global::Ocean.Core.Bodies.WaterBody.Circle(xz, f.Radius * scale, f.Top),
+                    "box" => global::Ocean.WaterBody.Box(xz, heading, f.Length * scale, f.Beam * scale, f.Top),
+                    "hull" => global::Ocean.WaterBody.Hull(xz, heading, f.Length * scale, f.Beam * scale, f.Draft, f.Top),
+                    _ => global::Ocean.WaterBody.Circle(xz, f.Radius * scale, f.Top),
                 };
                 if (f.Shape != "hull") body.Skirt = f.Skirt;
                 body.Reach = f.Reach;
@@ -270,7 +270,7 @@ public partial class DemoRoot : Node3D
             float scale = node.GlobalTransform.Basis.Scale.X;
             var turn = new Basis(Vector3.Up, Mathf.DegToRad(hull.Heading));
             var centre = new Vector2(hull.At[0], hull.At[1]) * scale;
-            var corners = global::Ocean.Core.Floating.PlaneFit.Footprint(System.Numerics.Vector2.Zero,
+            var corners = global::Ocean.PlaneFit.Footprint(System.Numerics.Vector2.Zero,
                 new System.Numerics.Vector2(hull.Length * scale, hull.Beam * scale));
             var points = Array.ConvertAll(corners, c =>
             {

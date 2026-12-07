@@ -18,3 +18,5 @@ addons/terrain_3d/bin/*
 # Local roadmap and research notes: next steps stay off GitHub
 ROADMAP.md
 docs/research/
+# Per-machine window placement (which monitor Godot opens on)
+override.cfg
