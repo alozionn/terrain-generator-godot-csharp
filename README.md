@@ -4,25 +4,31 @@ Level terrain for Mushrook: JSON level → seeded generator (plain C#) → our o
 
 ## Where things are
 
-- `terrain/core/` – no Godot types: level records + JSON, generator stages (climate, regions and erosion included), biome choice, ground maps, foliage placement, the decor shadow bake, review images. Tested by `tests/`.
-- `terrain/Terrain.cs` – the `Terrain` node: `Apply(level)`, `LoadLevel(path)`, `Reroll(seed)`, `SetPalette(id)`, `SetLighting(id)`, `RebakeShadows(area)`, `CellAt`, `CellCentre`, `ShowGrid`. Point its `Sun` and `Environment` at the scene's light and environment and the level's lighting preset drives them.
-- `terrain/surface/` – ground renderer and shader, ground textures, foliage instancer, foliage meshes and shaders (`grass.gdshader` for generated blades, `foliage.gdshader` and `foliage_cutout.gdshader` for pack models, all on `foliage_common.gdshaderinc`; `ground.gdshader` and `ground_flat.gdshader`; `terrain_shadow.gdshaderinc` is the baked shadow lookup), zone grid decals, placed buildings.
+All hand-written code is under `src/` (`features/`, `dev/`); `AGENTS.md` has the layer table and the rules. The code
+follows the shared standard vendored in `standards/` (`tools/check.ps1` fixes, builds, tests and reports; `-Strict`
+before main).
+
+- `src/features/Terrain/Core/` – no Godot types: level records + JSON, generator stages (climate, regions and erosion included), biome choice, ground maps, foliage placement, the decor shadow bake, review images. Its tests sit beside the code as `*Tests.cs` (run by `tests/Terrain.Tests`, kept out of the game build).
+- `src/features/Terrain/Terrain.cs` – the `Terrain` node: `Apply(level)`, `LoadLevel(path)`, `Reroll(seed)`, `SetPalette(id)`, `SetLighting(id)`, `RebakeShadows(area)`, `CellAt`, `CellCentre`, `ShowGrid`, `VersionScale`. The lighting preset, sky and decor shadow bake are in `Terrain.Lighting.cs` (same node). Point its `Sun` and `Environment` at the scene's light and environment and the level's lighting preset drives them.
+- `src/features/Terrain/surface/` – ground renderer and shader, ground textures, foliage instancer, foliage meshes and shaders (`grass.gdshader` for generated blades, `foliage.gdshader` and `foliage_cutout.gdshader` for pack models, all on `foliage_common.gdshaderinc`; `ground.gdshader` and `ground_flat.gdshader`; `terrain_shadow.gdshaderinc` is the baked shadow lookup), zone grid decals, placed buildings.
 - `data/` – levels, layouts, palettes, lighting presets, ground texture set, foliage meshes and sets (biomes). Everything a level is made of.
 - `assets/` – ground textures, Mushrook's shelter, the nature pack, generated trees (`assets/trees/`).
-- `ocean/` – the FFT ocean, a copy of the `ocean/` folder from [Tech_ocean](https://github.com/alozionn/ocean-renderer-godot-csharp) at the commit in `ocean/VENDOR.txt`. Don't edit it here; ocean changes belong in that repo. The demo hands it the terrain heights as its sea floor, so the waves calm, surf runs and the shallows tint around the island.
-- `demo/` – orbit camera demo: R reroll, P palette, L lighting, G grid, RMB orbit, MMB pan, wheel zoom, F3 cycles the FPS readout. `main.tscn` is the harbour village; `islet.tscn` is a small island after the concept sketch (house on a raised yard, sea stack in the shallows, pontoon with a boat, a calmer sea in `data/ocean_islet.json`). Placements with `"elevation"` sit at that height (0 = sea level) instead of on the ground, and a placement's `"water"` list (circles, boxes, hulls in model units) tells the demo where the model meets the water: they become the ocean's water bodies, so the rock, the pontoon piles and the boat get waterline foam and a calm lee like the island does, and a placement with a `hull` rides the swell (the ocean's own `Ocean.Floater`: heave, pitch and roll fitted to `SampleWater` over the hull's footprint); a layout's `"shelf"` sets how far out the sea bed drops to open-sea depth.
-- `dev/` – the layout editor (`layout_editor.tscn`, `dev/editor/`), headless stage capture, renderer perf probe, Terrain3D comparison bridge, Blender generators for trees and the pontoon (`dev/blender/`). Not in Ship builds.
+- `src/features/Ocean/` – the FFT ocean, a copy of the renderer folder from [Tech_ocean](https://github.com/alozionn/ocean-renderer-godot-csharp) at the commit in `vendor.json` (`./vendor.ps1 ocean` updates it; `src/features/Ocean/VENDOR.txt` records it). Don't edit it here; ocean changes belong in that repo. The demo hands it the terrain heights as its sea floor, so the waves calm, surf runs and the shallows tint around the island.
+- `src/features/Demo/` – orbit camera demo: R reroll, P palette, L lighting, G grid, RMB orbit, MMB pan, wheel zoom, F3 cycles the FPS readout. `main.tscn` is the harbour village; `islet.tscn` is a small island after the concept sketch (house on a raised yard, sea stack in the shallows, pontoon with a boat, a calmer sea in `data/ocean_islet.json`). Placements with `"elevation"` sit at that height (0 = sea level) instead of on the ground, and a placement's `"water"` list (circles, boxes, hulls in model units) tells the demo where the model meets the water: they become the ocean's water bodies, so the rock, the pontoon piles and the boat get waterline foam and a calm lee like the island does, and a placement with a `hull` rides the swell (the ocean's own `Ocean.Floater`: heave, pitch and roll fitted to `SampleWater` over the hull's footprint); a layout's `"shelf"` sets how far out the sea bed drops to open-sea depth.
+- `src/features/GpuGrass/` – the GPU grass field experiment the demo can draw with (`--gpugrass`).
+- `src/dev/` – the layout editor (`layout_editor.tscn`, `src/dev/editor/`), headless stage capture, renderer perf probe, Terrain3D comparison bridge. Not in Ship builds.
+- `tools/` – `check.ps1`, `perf_check.ps1` (board timings) and the Blender generators for trees, rocks and the pontoon (`tools/blender/`).
 
 ## Running
 
 `godot` below is the Godot 4.7 .NET executable, e.g. `D:/Programming/GameDev/engines/Godot_v4.7-stable_mono_win64/Godot_v4.7-stable_mono_win64.exe` (the `_console.exe` next to it prints to the terminal), run from this folder.
 
-```bash
-dotnet run --project tests/Terrain.Tests
+```powershell
+tools/check.ps1
 ```
 
 ```bash
-godot --headless --path . res://dev/stage_capture.tscn -- --out C:/temp/terrain --seed 77
+godot --headless --path . res://src/dev/stage_capture.tscn -- --out C:/temp/terrain --seed 77
 ```
 
 Writes height, bands, zones, temperature, moisture and biome images, and prints how many regions each biome got. For a layout with a graph it also writes the laid-out plan (`_plan.png`: places by role, routes, roads, walls dimmed) and prints where each place landed.
@@ -34,7 +40,7 @@ godot --path . -- --level res://data/levels/coast_road.json
 The layout graph prototype: a zone laid out anew for every seed (R rerolls), with a landing, a camp board, a loop to the exit, side roads and pockets. See DESIGN.md, "Layout graphs".
 
 ```bash
-godot --path . res://dev/layout_editor.tscn -- --level res://data/levels/coast_road.json
+godot --path . res://src/dev/layout_editor.tscn -- --level res://data/levels/coast_road.json
 ```
 
 The layout editor: the layout graph over the ground the seed makes of it. Drag places, rims and set pieces, right-click to add, Ctrl+click to connect, edit fields in the inspector, flip seeds ([ ], Seeds… for twelve at once), Tab for 3D, Ctrl+S to save. See DESIGN.md, "Layout editor".
@@ -46,7 +52,7 @@ godot --path . -- --shot C:/temp/shot.png --view 94,98,30,38,30
 Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nofoliage` (to review the ground paint), `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`.
 
 ```bash
-godot --path . res://dev/perf_probe.tscn -- --mode ground_foliage --view 94,98,30,38,30 --splits 2 --shadowdist 250
+godot --path . res://src/dev/perf_probe.tscn -- --mode ground_foliage --view 94,98,30,38,30 --splits 2 --shadowdist 250
 ```
 
 Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `gpu_grass`, `t3d`, `t3d_lite`, `t3d_foliage`. GPU time only; no SSAO, decals or UI. `ground_foliage` prints instance counts per mesh; `--skip mesh,mesh` leaves meshes out to see what each costs; `--textures flat` uses the procedural colour set instead of the photo textures; `--shot path.png` saves the frame.
@@ -57,14 +63,14 @@ Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `gpu_grass`, `t3d`, `t3
 - Biomes: regional foliage sets (meadow, forest, pinewood, heath) chosen per region by climate, interleaving across borders; each tints its ground and lays patches of its own texture (dirt, leaf litter, dry grass). A global set (rocks, stones) grows everywhere.
 - Ground: own renderer, up to 8 height-blended textures per palette, cliffs by slope and erosion crests (projected from all three axes on steep ground), scree in erosion creases, tints, macro variation, grass cover colour that fades in with distance. About 0.30 ms GPU at 1080p over an empty sky (Terrain3D was 0.53–0.73 ms).
 - Foliage: generated blade grass in two layers (tall grass that holds to about 200 m, short grass that comes in as the camera gets close), flower beds, pack models with wind. Thinning keeps a share of instances far out and grows the survivors so coverage holds; thinning is measured shorter when looking down. Grass thins toward the board along a wandering edge but keeps its size, so the board and its surroundings read as one field.
-- Field (`terrain/surface/field.gdshaderinc`, shared by every grass shader, foliage wind and the ground): gusts that roll across a field as fronts, dry patches that turn grass toward straw, tall and short patches. The ground's cover colour follows the same patches and gusts with a fine streaky grain, so where blades stop the field carries on as a carpet that still moves. Tuned by shader uniforms (`field_dry`, `field_tall`, `gust_scale`, `wind_speed`); the patches and gust noise are two small textures the terrain node bakes per level (`FieldMaps.cs`), so a blade pays two texture reads.
+- Field (`src/features/Terrain/surface/field.gdshaderinc`, shared by every grass shader, foliage wind and the ground): gusts that roll across a field as fronts, dry patches that turn grass toward straw, tall and short patches. The ground's cover colour follows the same patches and gusts with a fine streaky grain, so where blades stop the field carries on as a carpet that still moves. Tuned by shader uniforms (`field_dry`, `field_tall`, `gust_scale`, `wind_speed`); the patches and gust noise are two small textures the terrain node bakes per level (`FieldMaps.cs`), so a blade pays two texture reads.
 - Lighting: presets per level (`default` procedural sky, `golden` and `pastel` CC0 sky panoramas turned to match the sun) on an ACES environment with sky reflections and aerial fog. Trees and bushes cast a shadow baked into the ground from a few canopy lobes each, dappled, softer the higher the canopy (about 80 ms per bake, 0.5 s for a low sun), instead of flickering realtime leaf shadows; grass and ground cover sit in it. Hills shadow the ground through the same bake (the sun ray followed over the heightfield), not in realtime: the ground casting realtime shadows shadowed itself in the sun's far cascade, a band that followed the camera. Rocks and buildings still cast realtime shadows. Tree trunks hold still in the wind; leaves sway.
 - Board: zone grid decals that follow the playable cells, pre-placed buildings fitted to their footprint. Trees, rocks and grass ease out toward the board along a wandering edge. Mountain rocks keep to the gullies, half buried and leaning with the slope.
 - GPU, ground plus foliage: 0.64–0.69 ms at the board and mountain cameras (was 0.75–0.82 ms before baked shadows), 0.94 ms looking over meadow and forest. Trees are most of it (about 0.4 ms of leaf cards); grass is cheap. Full demo frame about 1.2 ms at the board camera.
 
 ## Tree and bush look
 
-Round-crowned trees and bushes read as soft green blobs; pines were fine. Causes and what was done, all in `terrain/surface/foliage.gdshaderinc`:
+Round-crowned trees and bushes read as soft green blobs; pines were fine. Causes and what was done, all in `src/features/Terrain/surface/foliage.gdshaderinc`:
 
 - **Black leaf cards (fixed).** Godot flips the normal on the back of double-sided surfaces; with leaf normals bent outward from the canopy, back-facing cards pointed into the tree and went black. The flip is undone for every surface.
 - **Mush up close (fixed).** Bending every leaf normal outward and wrapping the light far evened out the light and dark between cards. Now: half the bend (`leafNormals` 0.35), less wrap (0.4), soft **light bands** (lit, half, shade mixed 60% with the gradient, `bands`), and a **brightness and warmth shift per clump** of leaves (`clump_variation`, clumps of `clump_size` metres), so clusters separate even in flat light.
@@ -74,7 +80,7 @@ Round-crowned trees and bushes read as soft green blobs; pines were fine. Causes
 
 ## Terrain3D (dev only)
 
-Kept for comparisons, not used by the game, left out of Ship builds. Pinned to **v1.1.0-rc1** (MIT) for its generated C# bindings. Only the Windows x64 libraries are committed; for other platforms, copy `addons/terrain_3d/bin/` from the release zip. The release is missing the `Terrain3DAssetResource` wrapper; `dev/terrain3d/Terrain3DAssetResource.cs` supplies it. Delete that file when upgrading if the build reports a duplicate type.
+Kept for comparisons, not used by the game, left out of Ship builds. Pinned to **v1.1.0-rc1** (MIT) for its generated C# bindings. Only the Windows x64 libraries are committed; for other platforms, copy `addons/terrain_3d/bin/` from the release zip. The release is missing the `Terrain3DAssetResource` wrapper; `src/dev/terrain3d/Terrain3DAssetResource.cs` supplies it. Delete that file when upgrading if the build reports a duplicate type.
 
 ## Ground style comparison
 
@@ -94,16 +100,39 @@ P cycles the palettes in the demo.
 ## Third-party assets
 
 - `assets/nature/`: Quaternius Stylized Nature MegaKit, free Standard version, CC0 (`assets/nature/LICENSE.txt`). 36 of its 68 models are used so far.
-- `assets/textures/ground/`: ambientCG Ground037, Rock023, Ground103, ScatteredLeaves009 and Ground109, CC0 (packed with `dev/pack_texture.tscn`); the `handpainted_*` textures (dirt, grass 01 and 02, grass and dirt, sand, sand and rocks, stones 02) are from a "Stylized Grass and Dirt" pack, resized to 512² (source and licence not recorded yet).
+- `assets/textures/ground/`: ambientCG Ground037, Rock023, Ground103, ScatteredLeaves009 and Ground109, CC0 (packed with `src/dev/pack_texture.tscn`); the `handpainted_*` textures (dirt, grass 01 and 02, grass and dirt, sand, sand and rocks, stones 02) are from a "Stylized Grass and Dirt" pack, resized to 512² (source and licence not recorded yet).
 - `assets/skies/`: Poly Haven "evening road 01" (CC0) and Screaming Brain Studios "Cloudy Skyboxes" 07 and 03 (CC0), copied from Tech_ocean; see `assets/skies/README.md`.
 - `assets/buildings/`: Mushrook's shelter model.
-- `assets/trees/`: generated by `dev/blender/make_tree.py` (Blender 5.2, headless): `blender -b --factory-startup --python dev/blender/make_tree.py -- --out assets/trees/round_tree_1.gltf --seed 1`.
-- `assets/props/pontoon.glb`: generated by `dev/blender/make_pontoon.py` (same way, `--out assets/props/pontoon.glb --length 12`); `assets/props/sea_stack.glb` by `dev/blender/make_rock.py` (`--out assets/props/sea_stack.glb --height 14 --seed 3`).
+- `assets/trees/`: generated by `tools/blender/make_tree.py` (Blender 5.2, headless): `blender -b --factory-startup --python tools/blender/make_tree.py -- --out assets/trees/round_tree_1.gltf --seed 1`.
+- `assets/props/pontoon.glb`: generated by `tools/blender/make_pontoon.py` (same way, `--out assets/props/pontoon.glb --length 12`); `assets/props/sea_stack.glb` by `tools/blender/make_rock.py` (`--out assets/props/sea_stack.glb --height 14 --seed 3`).
 - `assets/kenney_nature/`: Nature Kit by Kenney (https://www.kenney.nl), CC0 (`assets/kenney_nature/LICENSE.txt`), 45 of its models, used by the `kenney_*` foliage sets, which both levels use. Their flat material colours are remapped by the `kenney` colour scheme in `data/foliage/meshes.json`.
 - `assets/boats/`: Pirate Kit 2.1 by Kenney (https://www.kenney.nl), CC0, copied from the ocean repo's demo.
-- `ocean/`: our own FFT ocean (copied from Tech_ocean, see `ocean/VENDOR.txt`); its foam textures are credited in `ocean/assets/README.md`.
+- `src/features/Ocean/`: our own FFT ocean (copied from Tech_ocean, see `vendor.json`); its foam textures are credited in `src/features/Ocean/assets/README.md`.
 - `addons/debug_menu/`: Godot Debug Menu by Hugo Locurcio and contributors, MIT.
 - `addons/terrain_3d/`: Terrain3D, MIT (dev only).
+
+## Moving to the src/ layout (for consumers such as mushrook-3d)
+
+The repo moved onto the shared standard (December 2026). What a consumer that copies the terrain has to change:
+
+- Folders: `terrain/` is now `src/features/Terrain/` (`core/` became `Core/`; `surface/` is unchanged), `ocean/` is
+  now `src/features/Ocean/`. Copy those two folders to the same paths; `data/`, `assets/` and `addons/debug_menu/` did
+  not move.
+- Resource paths: `res://terrain/...` is `res://src/features/Terrain/...` (e.g. `Terrain.cs`, `sky_painted.gdshader`)
+  and `res://ocean/ocean.tscn` is `res://src/features/Ocean/ocean.tscn`. The `.uid` files moved with their scripts, so
+  uid references stay valid; the paths in `.tscn` files still need the new folder.
+- Namespaces: everything is in one namespace, `Terrain` (it was `Terrain`, `Terrain.Core.*`, `Terrain.Surface`,
+  `Terrain.Demo`, `Terrain.Dev`). Replace `using Terrain.Core.Foliage;`, `using Terrain.Core.Level;` and the like with
+  `using Terrain;`. `Terrain.Terrain` is still the node's full name. The ocean is `Ocean` (it was `Ocean.Core.*`).
+- Tests now sit beside the code: `src/features/Terrain/Core/**/*Tests.cs` (and the ocean's under
+  `src/features/Ocean/`). They are not part of the game; a consumer's game csproj leaves them out (the standard's
+  `Godot.props` removes `src/**/*Tests.cs`, or add `<Compile Remove="src/**/*Tests.cs" />`).
+- API: `FoliageMeshes.VersionScale` (a static) is gone; set `Terrain.VersionScale` on the node instead (meshes rebuild
+  on the next level load). `Terrain.ReloadFoliageMeshes()` is gone (setting `VersionScale` does it).
+  Inside the folder (internal types), `FoliageInstancer.LoadMeshes(set)` is `LoadMeshes(set, versionScale)` and
+  `FoliageMeshes.Lods`/`Windows` take an optional `versionScale` (default 1). The rest of the public API is unchanged.
+- New files in the copied folder: `Terrain.Lighting.cs`, `FoliageMeshes.Versions.cs`, `FoliageMeshes.Procedural.cs`,
+  `GraphPlanner.Pockets.cs` (partials of the same classes).
 
 ## Export notes
 
@@ -124,16 +153,16 @@ godot --path . -- --level res://data/levels/hollow.json
 godot --path . -- --level res://data/levels/ember_crescent.json
 ```
 
-Keys 1-9 jump to the level's cameras (`"views"` in the level file: x, z, yaw, pitch, distance, lift; read by the demo only), H hides the text. WASD moves the focus. `--shots dir` saves a frame of every view and quits; `--view id` starts at one. `--perf` prints the GPU and CPU render time at every view (and the instance count per foliage mesh) and quits; `--skip a,b` leaves out foliage meshes whose id starts with one of these, to see what each costs. `--gpugrass` starts with the clump grass drawn by the GPU grass field experiment (`dev/gpu_grass/`) instead. F1 opens the options panel (`demo/DemoOptions.cs`, on the parameter panel copied from the ocean demo into `demo/ui/`): level, camera, grass (clumps, GPU field or none), palette, lighting, zone grid, new seed, wind speed and direction, gust length, dry and tall patches, SSAO, shadows, fog, live FPS, GPU and CPU render time and draw calls, and distance switches to compare in motion (tree switch distance up to full detail, shadow cascades 1/2/4, shadow range). Each row shows its current state. Shot and perf runs ignore input on the window. Dev options: `--treescale x` scales the trees' switch distances, `--grassset Name=value,...` overrides GPU grass settings (`dev/gpu_grass/GpuGrass.cs`), and a shot prints the GPU grass blade counts.
+Keys 1-9 jump to the level's cameras (`"views"` in the level file: x, z, yaw, pitch, distance, lift; read by the demo only), H hides the text. WASD moves the focus. `--shots dir` saves a frame of every view and quits; `--view id` starts at one. `--perf` prints the GPU and CPU render time at every view (and the instance count per foliage mesh) and quits; `--skip a,b` leaves out foliage meshes whose id starts with one of these, to see what each costs. `--gpugrass` starts with the clump grass drawn by the GPU grass field experiment (`src/features/GpuGrass/`) instead. F1 opens the options panel (`src/features/Demo/DemoRoot.Options.cs`, on the parameter panel copied from the ocean demo into `src/features/Demo/ui/`): level, camera, grass (clumps, GPU field or none), palette, lighting, zone grid, new seed, wind speed and direction, gust length, dry and tall patches, SSAO, shadows, fog, live FPS, GPU and CPU render time and draw calls, and distance switches to compare in motion (tree switch distance up to full detail, shadow cascades 1/2/4, shadow range). Each row shows its current state. Shot and perf runs ignore input on the window. Dev options: `--treescale x` scales the trees' switch distances, `--grassset Name=value,...` overrides GPU grass settings (`src/features/GpuGrass/GpuGrass.cs`), and a shot prints the GPU grass blade counts.
 
-The view named `board` is the game camera, the one the frame budget is for. `dev/perf_check.ps1 [-budget 1.4] [-extra "--gpugrass"]` runs every level in `data/levels`, prints the cost of each view and fails when a board camera (or, for a level without views, the starting camera) takes more than the budget in GPU + CPU render time (`--perf --budget ms` in the demo). 1.4 ms is about 700 fps at 1080p.
+The view named `board` is the game camera, the one the frame budget is for. `tools/perf_check.ps1 [-budget 1.4] [-extra "--gpugrass"]` runs every level in `data/levels`, prints the cost of each view and fails when a board camera (or, for a level without views, the starting camera) takes more than the budget in GPU + CPU render time (`--perf --budget ms` in the demo). 1.4 ms is about 700 fps at 1080p.
 
 Species `"canopy"` (trees: metres of ground the canopy hides from above) and `"underCanopy"` (share kept under canopies placed before it) drop undergrowth and thin grass inside woods, where a board camera cannot see them.
 
 What they added to the tech:
 
 - Level `"instances"`: foliage meshes placed by hand (position, scale, yaw, tilt, sink, footprint), added before the species, so they draw, sway and cast baked shadows like scattered foliage and the species keep clear of them.
-- Lighting `"grade"` (glow, saturation, contrast, exposure), `"sky": { "ground" }` (the light bounced up from the ground; without it shade goes blue) and `"sky": { "clouds" }`, a painted sky (`terrain/surface/sky_painted.gdshader`: flat-shaded cumulus and wisps over the gradient).
+- Lighting `"grade"` (glow, saturation, contrast, exposure), `"sky": { "ground" }` (the light bounced up from the ground; without it shade goes blue) and `"sky": { "clouds" }`, a painted sky (`src/features/Terrain/surface/sky_painted.gdshader`: flat-shaded cumulus and wisps over the gradient).
 - Foliage sets `woods_green`, `woods_ember` (the wood on a graph's walls), `trail_dressing` (stepping stones, pebbles, flowers along roads; beach clutter), `hollow_meadow` (fits any climate), `hollow_pines` and `hollow_autumn` (fit none: they grow only where a place pins them); palettes `glade` and `ember`; lighting `hollow_day` and `ember_dusk`; recoloured pack trees (`lush_*`, `ember_*`, `gold_*`, `flame_*`) in `meshes.json`.
 - Foliage mesh `"lightBeyond"` / `"solidBeyond"` / `"farCards"`: distance versions for leaf-card models, switched per instance. Past `lightBeyond` a tree draws a third of its leaf cards, each enlarged, and the coarsest import LOD of its wood; past `solidBeyond` those cards draw solid, with no alpha test. The woods' trees use 65 m and 90 m (morphing into the light version over the last 20 m), measured shorter when looking down (`VersionTopDown` 0.7) so an orbit camera tilting up keeps the trees in front detailed; the hand-placed `hero_flame_*` keep their full model to 110 m and have no solid version. The solid version reads as boxes wherever it is noticeable; a better far version (impostors) is the open work. Full detail everywhere cost about 0.2 ms more at the `ember_crescent` board camera (one shot, 1.90 against 1.67 ms). Lighting `"grade": { "ssao": false }` switches SSAO off for a preset. Cost and what is left: DESIGN.md, "Performance budget".
 - `assets/skies/sky_mellow.png` is copied from the local asset folder; its source and licence are not recorded.

@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Remove="tests/**;.scratch/**" />
     <!-- Ship builds drop dev tools, which include the Terrain3D comparison bridge and the wrapper its bindings need -->
-    <Compile Remove="dev/**;addons/terrain_3d/csharp/**" Condition="'$(Ship)'=='true'" />
+    <Compile Remove="src/dev/**;addons/terrain_3d/csharp/**" Condition="'$(Ship)'=='true'" />
   </ItemGroup>
+  <Import Project="standards/godot/Godot.props" />
 </Project>

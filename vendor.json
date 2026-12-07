@@ -1,0 +1,14 @@
+{
+    "ocean":  {
+                  "repo":  "https://github.com/alozionn/ocean-renderer-godot-csharp.git",
+                  "ref":  "bea668b04f5eb9827a8b4957f424fe539e65ff55",
+                  "path":  "src/features/Ocean",
+                  "dest":  "src/features/Ocean"
+              },
+    "standards":  {
+                      "repo":  "https://github.com/alozionn/csharp-achitecture-guidelines.git",
+                      "ref":  "5ca48ac4c045134d984f057b817c3ccc8f1073e8",
+                      "path":  ".",
+                      "dest":  "standards"
+                  }
+}
