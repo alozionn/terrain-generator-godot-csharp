@@ -171,6 +171,14 @@ Our own renderer (`src/features/Terrain/surface/`): at board scale (200–500 m)
 - **Game-owned objects** (not built). A game that owns its clearables (Mushrook keys its wood by cell) asks the terrain to clear decor under an area and to place or remove single instances that look and shade like decor; the terrain only draws them.
 - **Stable foliage IDs** (not built), derived from species and scatter grid slot, so they are identical every time the level regenerates. Only for a game that makes generated decor itself interactive: it picks, removes and hides instances by ID and saves its own list of changes. A per-species `interactive` flag would limit IDs and pick shapes to those species; plain decor skips all of it.
 
+## Sky and clouds
+
+The sky is its own project (`godot_tech/sky`), vendored for the demo. How it works, its tuned values and what was tried are in its `docs/SKY_GUIDE.md`. What matters here:
+
+- **The level only names a cloud map** (`cloudMap`, plain text). The terrain never reads it, so ground and clouds are separate layers and a game without the sky loses nothing.
+- **Cost over the terrain** (RX 9070 XT, 1080p, `tools/perf_check.ps1`): +0.06–0.15 ms at board cameras against `--sky off`. Most of a board view is ground, and the sky's composite skips it early. `ember_crescent` and `hollow` are over the 1.4 ms board budget with or without the sky: 1.81 and 1.76 ms with it off.
+- **The decor shadow bake does not follow a sky preset's sun** (not built). The sky sets the sun light's direction, while a level's lighting preset bakes for its own sun.
+
 ## Performance budget
 
 The goal is a terrain-plus-foliage cost well under 1 ms of GPU at 1080p, with water still to come. Lessons so far:

@@ -1,0 +1,154 @@
+// Shared by every sky kernel: the parameter block (SkyEffect.WriteParams packs it; SkySettings.Pack the settings
+// part) and the atmosphere model.
+// REF: Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique" (EGSR 2020): the three LUTs,
+// the medium and the energy-conserving step. Atmosphere lengths are in km; the clouds work in metres.
+
+layout(set = 0, binding = 0, std140) uniform Params {
+	mat4 inv_proj;       // inverse of the camera projection as rendered (y down, reversed [0,1] depth)
+	mat4 cam_to_world;
+	mat4 prev_view_proj; // last frame's projection * world-to-camera
+	vec4 cam_pos;        // xyz metres, w time (s)
+	vec4 sun_dir;        // xyz toward the sun, w sun illuminance
+	vec4 frame;          // full width, height, frame index, history valid (0/1)
+	vec4 cloud_map;      // painted cloud map (CloudMap.Pack): centre x, z (m), 1 / size (m), strength (0 none)
+	vec4 atmo;           // mie g, turbidity, ground albedo, cloud aerial-perspective distance (m)
+	vec4 night;          // rgb night sky light, w ambient strength on clouds
+	vec4 cloud0;         // coverage, type, storms, extinction (1/m)
+	vec4 cloud1;         // base (m), top (m), weather tile (m), primary steps
+	vec4 cloud2;         // wind x, wind z (m/s), shape tile (m), detail tile (m)
+	vec4 cloud3;         // erosion, in-scatter probability strength, forward g, back g
+	vec4 cirrus;         // amount, cirrocumulus, height (m), streak stretch
+	vec4 planet0;        // direction xyz, angular radius (rad)
+	vec4 planet1;        // ring inner, outer (planet radii), ring opacity, brightness
+	vec4 light;          // shaft strength, cloud shadow strength on the scene, cloud stretch along the wind, unused
+	vec4 style0;         // style amount, light bands (0 smooth), band softness, white (lit cloud per unit sun)
+	vec4 style1;         // rgb shadow colour, edge crispness (0 soft)
+	vec4 style2;         // rgb light colour, sky saturation (1 as rendered; with the style)
+	vec4 style3;         // rgb sky tint (the sky preset's, always on), sun reach (scales the optical depth to the sun)
+	vec4 style4;         // shadow from the sky's hue, light from the sun's hue, thin parts toward shadow, base shade
+	vec4 style5;         // rgb middle colour (negative: halfway between shadow and light), backlit rim glow
+	vec4 style6;         // billows through the shade, shadow edge softness (negative: as the others), unused x2
+} P;
+
+const float PI = 3.14159265359;
+const float R_GROUND = 6360.0;
+const float R_TOP = 6460.0;
+const float R_GROUND_M = 6360000.0;
+const vec3 RAY_SCAT = vec3(5.802, 13.558, 33.1) * 1e-3;
+const float RAY_H = 8.0;
+const float MIE_SCAT = 3.996e-3;
+const float MIE_EXT = 4.40e-3;
+const float MIE_H = 1.2;
+const vec3 OZONE_ABS = vec3(0.650, 1.881, 0.085) * 1e-3;
+
+struct Medium {
+	vec3 scat;
+	vec3 ext;
+	vec3 scat_ray;
+	float scat_mie;
+};
+
+// r: distance from the planet's centre (km)
+Medium medium(float r) {
+	float h = max(r - R_GROUND, 0.0);
+	float dr = exp(-h / RAY_H), dm = exp(-h / MIE_H) * P.atmo.y;
+	float dozone = max(0.0, 1.0 - abs(h - 25.0) / 15.0);
+	Medium m;
+	m.scat_ray = RAY_SCAT * dr;
+	m.scat_mie = MIE_SCAT * dm;
+	m.scat = m.scat_ray + m.scat_mie;
+	m.ext = m.scat_ray + MIE_EXT * dm + OZONE_ABS * dozone;
+	return m;
+}
+
+// Nearest non-negative hit of a ray from o (relative to the centre) with a sphere of radius r, or -1.
+float ray_sphere(vec3 o, vec3 d, float r) {
+	float b = dot(o, d), c = dot(o, o) - r * r, disc = b * b - c;
+	if (disc < 0.0) return -1.0;
+	float s = sqrt(disc);
+	if (-b - s >= 0.0) return -b - s;
+	if (-b + s >= 0.0) return -b + s;
+	return -1.0;
+}
+
+float rayleigh_phase(float c) { return 3.0 / (16.0 * PI) * (1.0 + c * c); }
+
+float hg_phase(float c, float g) {
+	float g2 = g * g;
+	return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5));
+}
+
+// REF: Bruneton 2017 transmittance LUT parametrisation (r, mu) <-> uv
+vec2 transmittance_uv(float r, float mu) {
+	float H = sqrt(R_TOP * R_TOP - R_GROUND * R_GROUND);
+	float rho = sqrt(max(0.0, r * r - R_GROUND * R_GROUND));
+	float disc = r * r * (mu * mu - 1.0) + R_TOP * R_TOP;
+	float d = max(0.0, -r * mu + sqrt(max(disc, 0.0)));
+	float d_min = R_TOP - r, d_max = rho + H;
+	return vec2((d - d_min) / max(d_max - d_min, 1e-4), rho / H);
+}
+
+void transmittance_params(vec2 uv, out float r, out float mu) {
+	float H = sqrt(R_TOP * R_TOP - R_GROUND * R_GROUND);
+	float rho = H * uv.y;
+	r = sqrt(rho * rho + R_GROUND * R_GROUND);
+	float d_min = R_TOP - r, d_max = rho + H;
+	float d = d_min + uv.x * (d_max - d_min);
+	mu = d == 0.0 ? 1.0 : (H * H - rho * rho - d * d) / (2.0 * r * d);
+	mu = clamp(mu, -1.0, 1.0);
+}
+
+// Sky-view LUT: latitude packed tighter at the horizon, azimuth relative to the sun (Hillaire 2020, 5.3).
+vec2 skyview_uv(vec3 d, vec3 sun, float r) {
+	float vhor = sqrt(max(r * r - R_GROUND * R_GROUND, 0.0));
+	float beta = acos(clamp(vhor / r, -1.0, 1.0));
+	float zha = PI - beta;
+	float ang = acos(clamp(d.y, -1.0, 1.0));
+	float v = ang < zha ? (1.0 - sqrt(max(1.0 - ang / zha, 0.0))) * 0.5
+		: sqrt(max((ang - zha) / beta, 0.0)) * 0.5 + 0.5;
+	float ld = length(d.xz), ls = length(sun.xz);
+	float lc = ld > 1e-4 && ls > 1e-4 ? dot(d.xz / ld, sun.xz / ls) : 1.0;
+	return vec2(sqrt(clamp(-lc * 0.5 + 0.5, 0.0, 1.0)), v);
+}
+
+const float FAR = 1e9;
+
+// World direction through a screen uv (0..1, y down)
+vec3 ray_dir(vec2 uv) {
+	vec4 v = P.inv_proj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+	return normalize(mat3(P.cam_to_world) * (v.xyz / v.w));
+}
+
+// Metres from the camera to the depth buffer's surface, FAR for the sky
+float scene_distance(vec2 uv, float depth) {
+	if (depth <= 0.0) return FAR;
+	vec4 v = P.inv_proj * vec4(uv * 2.0 - 1.0, depth, 1.0);
+	return length(v.xyz / v.w);
+}
+
+float camera_r() { return R_GROUND + clamp(P.cam_pos.y * 0.001, 0.002, R_TOP - R_GROUND - 0.01); }
+
+// Cloud shadow map (clouds_shadow.glsl): the cloud layer's transmittance toward the sun, for ground points in a
+// square centred on the camera, snapped to its texels so the map does not crawl as the camera moves.
+// WHY: 24 km at 47 m a texel; over 60 km the 117 m texels showed as staircase edges seen from altitude
+const float SHADOW_EXTENT = 24000.0;
+const float SHADOW_SIZE = 512.0;
+const int SHADOW_ROWS = 4;
+
+vec2 shadow_centre() {
+	float texel = SHADOW_EXTENT / SHADOW_SIZE;
+	return floor(P.cam_pos.xz / texel) * texel;
+}
+
+// The map's uv for a point below the cloud layer: where its ray toward the sun leaves the ground
+vec2 shadow_uv(vec3 x) {
+	vec3 s = P.sun_dir.xyz;
+	vec2 g = x.xz - s.xz * (x.y / max(s.y, 0.05));
+	return (g - shadow_centre()) / SHADOW_EXTENT + 0.5;
+}
+
+// How much of the shadow applies at this uv: all of it near the camera, none past the map, so it has no edge
+float shadow_fade(vec2 su) {
+	vec2 e = abs(su - 0.5);
+	return 1.0 - smoothstep(0.3, 0.48, max(e.x, e.y));
+}

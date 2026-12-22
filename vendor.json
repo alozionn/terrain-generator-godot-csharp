@@ -5,6 +5,12 @@
                   "path":  "src/features/Ocean",
                   "dest":  "src/features/Ocean"
               },
+    "sky":  {
+                "repo":  "https://github.com/alozionn/godot-sky-tech.git",
+                "ref":  "3c971bb3e28f69ed2274f550d4f470a1893eda87",
+                "path":  "src/features/Sky",
+                "dest":  "src/features/Sky"
+            },
     "standards":  {
                       "repo":  "https://github.com/alozionn/csharp-achitecture-guidelines.git",
                       "ref":  "5ca48ac4c045134d984f057b817c3ccc8f1073e8",

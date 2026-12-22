@@ -1,0 +1,12 @@
+{
+  // Unsettled: a broken deck of stratocumulus, dark undersides, blue showing through the gaps
+  "id": "broken",
+  "sunYaw": 150,
+  "sunElevation": 30,
+  "coverage": 0.5,
+  "cloudType": 0.42,
+  "storms": 0.15,
+  "cloudBase": 1100,
+  "cirrus": 0.2,
+  "cirrocumulus": 0.0
+}

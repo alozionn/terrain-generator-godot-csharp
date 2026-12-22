@@ -1,0 +1,20 @@
+{
+  // A moonlit night: a big full moon with a halo, stars, a deep navy sky and cumulus lit silver by the moon. The light
+  // is the moon (moon: true), so the sun's settings place it and set its strength
+  "id": "night",
+  "moon": true,
+  "sunYaw": 200,
+  "sunElevation": 28,
+  "sunIntensity": 2.5,
+  "sunDisk": 4.5,
+  "sunLightEnergy": 1.2,
+  "lightTint": [0.7, 0.82, 1.0],
+  "skyTint": [0.22, 0.3, 0.55],
+  "nightColor": [0.004, 0.008, 0.02],
+  "coverage": 0.4,
+  "cloudType": 0.55,
+  "storms": 0.25,
+  "ambient": 0.8,
+  "cirrus": 0.08,
+  "cirrocumulus": 0.1
+}

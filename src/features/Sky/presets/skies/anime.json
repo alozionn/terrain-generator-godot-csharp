@@ -1,0 +1,20 @@
+{
+  // A summer sky for the anime clouds (presets/clouds/anime.json): deep blue, clear air, big cumulus and a mid-height
+  // sun. The clouds' look is their own style; this is only the sky they stand in
+  "id": "anime",
+  "sunYaw": 130,
+  "sunElevation": 40,
+  "turbidity": 0.3,
+  "haze": 160000,
+  "coverage": 0.4,
+  "cloudType": 0.75,
+  "weatherTile": 60000,
+  "storms": 0.35,
+  "extinction": 0.12,
+  "erosion": 0.6,
+  "ambient": 1.4,
+  "cirrus": 0.25,
+  "cirrocumulus": 0.5,
+  "windSpeed": 6,
+  "skyTint": [0.7, 0.88, 1.25]
+}

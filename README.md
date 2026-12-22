@@ -68,6 +68,35 @@ Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `gpu_grass`, `t3d`, `t3
 - Board: zone grid decals that follow the playable cells, pre-placed buildings fitted to their footprint. Trees, rocks and grass ease out toward the board along a wandering edge. Mountain rocks keep to the gullies, half buried and leaning with the slope.
 - GPU, ground plus foliage: 0.64–0.69 ms at the board and mountain cameras (was 0.75–0.82 ms before baked shadows), 0.94 ms looking over meadow and forest. Trees are most of it (about 0.4 ms of leaf cards); grass is cheap. Full demo frame about 1.2 ms at the board camera.
 
+## Sky and clouds
+
+The demo's sky is the volumetric one from `godot_tech/sky` (https://github.com/alozionn/godot-sky-tech), vendored into `src/features/Sky/` for the demo only: the terrain does not depend on it, and a game can use either without the other. Its presets, cloud styles, API and how it works are in that repo's README and guide.
+
+```
+& "<godot>" --path . -- --sky sunset
+& "<godot>" --path . -- --sky clear_day --fly 0,6500,0,70,-8
+& "<godot>" --path . -- --sky night --clouds painted
+```
+
+`<godot>` is the Godot executable from `local.settings.json`.
+
+**Placing clouds (cloud maps).** A level can name a painted cloud map with `"cloudMap": "id"`: its own layer, kept apart from the ground layout, that the terrain ignores and the demo hands to the sky. The map is `data/cloudmaps/<id>.json` plus an image beside it; the sky's README says what the colours mean. One map can cover many levels (an island chain on one 60 km map, each level naming it) or each level its own. Clouds you see from the board are 5 to 30 km out, so a map is tens of kilometres across even for a 200 m level; at 1024 pixels over 40 km a pixel is 39 m. `harbour_village` ships an example.
+
+- **Flags.**
+  - `--sky id` picks a preset; `--sky off` restores the level's own sky.
+  - `--clouds id` picks a cloud style.
+  - `--cloudmap id` lays a painted cloud map over the world in place of the level's; `--cloudmap off` shows none.
+  - `--fly x,y,z,yaw,pitch` starts in the fly camera at that position. y is the height in metres.
+- **Fly camera.**
+  - F toggles it.
+  - Hold the right mouse button to look.
+  - WASD moves; Q and E go down and up.
+  - Shift is ×8.
+  - The wheel sets the speed.
+- **Options panel.** F1 has a Sky group: on or off, preset, cloud style, cloud map, sun elevation and yaw, coverage, cloud type, storm towers, density, cirrus, cirrocumulus, wind, planet (off by default), time-lapse (sky time ×0–300, to see the clouds move), light shafts, cloud shadows, cloud stretch (along the wind), march steps, the fly toggle and the current height.
+
+Cost at 1080p (sky passes, GPU): about 0.14 ms at the board camera, 1.0–1.2 ms when the view is mostly sky. `--shot` prints each pass's time; `--flicker path.png` measures temporal noise (see `DESIGN.md`).
+
 ## Tree and bush look
 
 Round-crowned trees and bushes read as soft green blobs; pines were fine. Causes and what was done, all in `src/features/Terrain/surface/foliage.gdshaderinc`:

@@ -1,0 +1,13 @@
+{
+  // The sun on the horizon: low cumulus lit red from below, sheets of cirrus and cirrocumulus catching the light
+  "id": "sunset",
+  "sunYaw": 270,
+  "sunElevation": 1.5,
+  "coverage": 0.45,
+  "cloudType": 0.45,
+  "storms": 0.1,
+  "turbidity": 1.6,
+  "cloudStretch": 1.6,
+  "cirrus": 1.0,
+  "cirrocumulus": 0.8
+}

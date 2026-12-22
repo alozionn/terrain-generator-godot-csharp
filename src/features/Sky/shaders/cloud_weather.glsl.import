@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://u2okyqaxvbsu"
+path="res://.godot/imported/cloud_weather.glsl-a5e322c73fadf248ea593cc8b877b5a2.res"
+
+[deps]
+
+source_file="res://src/features/Sky/shaders/cloud_weather.glsl"
+dest_files=["res://.godot/imported/cloud_weather.glsl-a5e322c73fadf248ea593cc8b877b5a2.res"]
+
+[params]
+

@@ -1,0 +1,12 @@
+{
+  // Fair weather over open sea: scattered cumulus with bright tops and grey bases, cirrus streaks high above.
+  // The sun sits behind and to the side of a camera looking toward 215, so its view gets the lit clouds
+  "id": "clear_day",
+  "sunYaw": 85,
+  "sunElevation": 35,
+  "coverage": 0.44,
+  "cloudType": 0.4,
+  "storms": 0.1,
+  "cirrus": 0.7,
+  "cirrocumulus": 0.15
+}

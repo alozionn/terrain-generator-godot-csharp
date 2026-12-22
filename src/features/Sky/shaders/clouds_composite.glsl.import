@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://y77fnxryql3o"
+path="res://.godot/imported/clouds_composite.glsl-01c2a99707ffbc1fcd9daeea643c0f25.res"
+
+[deps]
+
+source_file="res://src/features/Sky/shaders/clouds_composite.glsl"
+dest_files=["res://.godot/imported/clouds_composite.glsl-01c2a99707ffbc1fcd9daeea643c0f25.res"]
+
+[params]
+

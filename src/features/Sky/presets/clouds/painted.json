@@ -1,0 +1,21 @@
+{
+  // Painted but not banded: smooth large gradients from silver lit tops to slate blue-grey shade, rounder billows,
+  // clean silhouettes and glowing edges toward the light. The shade leans to the sky and the light to the sun (no fixed
+  // middle colour, so the middle follows both). Between realistic and anime; made for the moonlit night,
+  // works under any sky
+  "id": "painted",
+  "amount": 1,
+  "bands": 0,
+  "white": 0.11,
+  "shadowColor": [0.2, 0.24, 0.4],
+  "lightColor": [1.05, 1.05, 1.08],
+  "sunReach": 0.14,
+  "skyShadow": 0.6,
+  "sunTint": 0.9,
+  "thin": 0.3,
+  "baseShade": 0.3,
+  "rim": 0.8,
+  "billows": 0.4,
+  "edge": 0.6,
+  "erosion": 0.4
+}

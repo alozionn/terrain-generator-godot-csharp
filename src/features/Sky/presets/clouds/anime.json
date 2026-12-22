@@ -1,0 +1,24 @@
+{
+  // Painted cel-shaded clouds: white sunlit tops, a lavender middle tone, blue shade taking the sky's hue, glowing
+  // rims when backlit, crisp edges, rounder billows. Brightness and hues follow the sky's own sun and light, so it
+  // works under any sky (pair it with the anime sky for the deep summer blue)
+  "id": "anime",
+  "amount": 1,
+  "bands": 3,
+  "softness": 0.22,
+  "shadowSoftness": 0.45,
+  "white": 0.1,
+  "shadowColor": [0.25, 0.33, 0.8],
+  "midColor": [0.78, 0.7, 0.98],
+  "lightColor": [1.2, 1.12, 1.0],
+  "sunReach": 0.07,
+  "skyShadow": 0.6,
+  "sunTint": 0.8,
+  "thin": 0.5,
+  "baseShade": 0.2,
+  "rim": 0.9,
+  "billows": 0.5,
+  "edge": 1.5,
+  "erosion": 0.25,
+  "skySaturation": 1.8
+}

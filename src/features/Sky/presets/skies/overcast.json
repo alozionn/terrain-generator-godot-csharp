@@ -1,0 +1,12 @@
+{
+  // A grey day: thick, low and mostly stratiform, light coming through in gaps
+  "id": "overcast",
+  "sunYaw": 140,
+  "sunElevation": 35,
+  "coverage": 0.85,
+  "cloudType": 0.2,
+  "storms": 0.0,
+  "cloudBase": 900,
+  "cirrus": 0.2,
+  "cirrocumulus": 0.0
+}

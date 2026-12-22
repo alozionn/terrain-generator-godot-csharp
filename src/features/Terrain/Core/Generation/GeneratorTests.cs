@@ -165,4 +165,16 @@ public class GeneratorTests
         var level = new LevelDefinition { Layout = "a", Palette = "b", CellSize = 2.5f, SampleSpacing = 1f };
         await Assert.That(LevelJson.Check(level).Any(i => i.Contains("whole number"))).IsTrue();
     }
+
+    [Test]
+    public async Task LevelsNameCloudMapsThatExist()
+    {
+        var data = Path.Combine(AppContext.BaseDirectory, "data");
+        foreach (var f in Directory.GetFiles(Path.Combine(data, "levels"), "*.json"))
+        {
+            string id = LevelJson.Deserialize<LevelDefinition>(File.ReadAllText(f)).CloudMap;
+            if (string.IsNullOrEmpty(id)) continue;
+            await Assert.That(File.Exists(Path.Combine(data, "cloudmaps", $"{id}.json"))).IsTrue();
+        }
+    }
 }

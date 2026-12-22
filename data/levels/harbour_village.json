@@ -22,6 +22,7 @@
                "noise": 0.12, "moistureNoise": 0.3, "frequency": 0.014 },
   "regions": { "size": 36, "warp": 20, "blend": 9 },
   "lighting": "default",
+  "cloudMap": "harbour_village",
   // Mushrook shelters (2x2) to judge proportions on the board
   "placements": [
     { "id": "shelter_a", "scene": "res://assets/buildings/shelter.glb", "cell": [54, 47], "cells": [2, 2] },

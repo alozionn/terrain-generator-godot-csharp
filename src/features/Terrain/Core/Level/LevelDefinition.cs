@@ -25,6 +25,11 @@ public sealed class LevelDefinition
     public string Ocean { get; set; } = "";
     /// <summary>Lighting preset id (data/lighting/*.json): sun, sky and fog. Empty uses "default".</summary>
     public string Lighting { get; set; } = "";
+    /// <summary>
+    /// Painted cloud map id (data/cloudmaps/*.json): the level's cloud layer, kept apart from its ground. The terrain
+    /// does not read it; the sky does. Empty leaves the sky preset's clouds everywhere.
+    /// </summary>
+    public string CloudMap { get; set; } = "";
     /// <summary>Temperature and moisture over the map; regional foliage sets pick their regions by them.</summary>
     public ClimateDefinition Climate { get; set; } = new();
     public RegionsDefinition Regions { get; set; } = new();

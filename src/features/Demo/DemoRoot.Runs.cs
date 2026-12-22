@@ -24,7 +24,7 @@ public partial class DemoRoot
     /// <summary>
     /// A shot or perf run: the camera is the command line's, and stray input on the window must not move it.
     /// </summary>
-    bool Scripted => _shotPath != null || _shotsDir != null || _perf;
+    bool Scripted => _shotPath != null || _shotsDir != null || _perf || _flickerPath != null;
 
     void ReadRunFlags(string[] args)
     {
@@ -42,6 +42,7 @@ public partial class DemoRoot
             if (noUi) GetNodeOrNull<CanvasLayer>("/root/DebugMenu")?.Hide();
             _terrain.ShowGrid = false;
         }
+        ReadFlickerFlags(args);
         int i = Array.IndexOf(args, "--shot");
         if (i >= 0 && i + 1 < args.Length)
         {
@@ -55,6 +56,7 @@ public partial class DemoRoot
         if (_shotsDir != null) StepShots(delta);
         if (_perf) StepPerf(delta);
         if (_shotClock >= 0) StepShot(delta);
+        if (_flickerPath != null) StepFlicker(delta);
     }
 
     /// <summary>
@@ -139,6 +141,7 @@ public partial class DemoRoot
         _shotClock += delta;
         var vp = GetViewport().GetViewportRid();
         if (_shotSamples == 0) RenderingServer.ViewportSetMeasureRenderTime(vp, true);
+        if (_shotClock > 3 && _sky != null) _sky.Effect.Profile = true;
         if (_shotClock > 3)
         {
             _shotMeasured += delta;
@@ -151,6 +154,7 @@ public partial class DemoRoot
         double ms = _shotMeasured / _shotSamples * 1000;
         GD.Print($"[Demo] {1000 / ms:F0} fps ({ms:F2} ms), GPU {_shotGpu / _shotSamples:F2} ms, " +
                  $"CPU {_shotCpu / _shotSamples:F2} ms, {Primitives()}");
+        if (_sky != null && _sky.Active) GD.Print($"[Sky] {_sky.Effect.ProfileReport()}");
         if (IsInstanceValid(_gpuGrass))
         {
             _gpuGrass.ReadStats();

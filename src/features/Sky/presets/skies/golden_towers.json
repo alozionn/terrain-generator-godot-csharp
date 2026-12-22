@@ -1,0 +1,11 @@
+{
+  // Late afternoon: tall cumulus and storm towers lit gold, streaked cirrus
+  "id": "golden_towers",
+  "sunYaw": 250,
+  "sunElevation": 7,
+  "coverage": 0.45,
+  "cloudType": 0.5,
+  "storms": 0.45,
+  "cirrus": 0.65,
+  "cirrocumulus": 0.45
+}

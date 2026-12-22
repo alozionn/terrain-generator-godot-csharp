@@ -1,0 +1,4 @@
+https://github.com/alozionn/godot-sky-tech.git
+3c971bb3e28f69ed2274f550d4f470a1893eda87
+src/features/Sky
+Copied from the source repo; edit it there, not this copy.

@@ -1,0 +1,73 @@
+// The style's colours (style0-5), shared by the march, which shades the clouds with the smooth ramp, and the
+// composite, which cuts it into bands. Needs skyview_lut and transmittance_lut declared before it.
+
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+// The cloud style's saturation of the sky (style2.w), by its amount.
+vec3 saturated(vec3 sky) { return max(mix(vec3(luma(sky)), sky, mix(1.0, P.style2.w, P.style0.x)), vec3(0.0)); }
+
+// The sky as seen, from the sky-view LUT: the sky preset's tint (style3; sky.gdshader tints the background itself)
+// and the style's saturation.
+vec3 graded(vec3 sky) { return saturated(sky) * P.style3.rgb; }
+
+struct StyleColors {
+	vec3 shade;
+	vec3 mid;
+	vec3 lit;
+};
+
+// WHY: the shadow colour leans to the sky's hue (graded as the sky is) and the light colour to the sun's, so the
+// clouds sit in their sky instead of being pasted on it. The middle colour (style5, negative when unset) carries the
+// painted transition, lavender or pink between the blue shade and the white light; it leans half as far to the sky
+StyleColors style_colors() {
+	float r = camera_r();
+	vec3 sky = textureLod(skyview_lut, skyview_uv(vec3(0.0, 1.0, 0.0), P.sun_dir.xyz, r), 0.0).rgb;
+	for (int i = 0; i < 4; i++) {
+		float a = float(i) * PI * 0.5;
+		sky += textureLod(skyview_lut, skyview_uv(vec3(cos(a) * 0.87, 0.5, sin(a) * 0.87), P.sun_dir.xyz, r), 0.0).rgb;
+	}
+	sky *= 0.2;
+	float r_base = R_GROUND + P.cloud1.x * 0.001;
+	vec3 sun = textureLod(transmittance_lut, transmittance_uv(r_base, P.sun_dir.y), 0.0).rgb;
+	float horizon = -sqrt(max(0.0, 1.0 - (R_GROUND * R_GROUND) / (r_base * r_base)));
+	sun *= smoothstep(horizon - 0.01, horizon + 0.01, P.sun_dir.y);
+	// WHY: the ramp is as bright as the light the sky gives the clouds, the sun through the air plus the sky's own
+	// light (P.night.w is the ambient strength), so one style dims and warms with a sunset and goes dark at night
+	float e = luma(sun) + 0.5 * luma(sky) * P.night.w + luma(P.night.rgb) / P.sun_dir.w;
+	vec3 graded_sky = max(mix(vec3(luma(sky)), sky, P.style2.w), vec3(0.0)) * P.style3.rgb;
+	vec3 hue = graded_sky / max(luma(graded_sky), 1e-6);
+	StyleColors s;
+	s.shade = mix(P.style1.rgb, hue * luma(P.style1.rgb), P.style4.x);
+	s.lit = P.style2.rgb * mix(vec3(1.0), min(sun / max(luma(sun), 1e-6), vec3(2.0)), P.style4.y);
+	s.mid = P.style5.r < 0.0 ? mix(s.shade, s.lit, 0.5) : mix(P.style5.rgb, hue * luma(P.style5.rgb), P.style4.x * 0.5);
+	s.shade *= e;
+	s.mid *= e;
+	s.lit *= e;
+	return s;
+}
+
+// The smooth ramp at a light share t, per unit of sun: shadow, middle colour at one half, light.
+vec3 style_ramp(float t, StyleColors s) {
+	vec3 c = t < 0.5 ? mix(s.shade, s.mid, t * 2.0) : mix(s.mid, s.lit, t * 2.0 - 1.0);
+	return c * P.style0.w;
+}
+
+// The light share cut into style0.y bands, style0.z soft between them (style6.y, when set, for the step out of the
+// shadow); unchanged when there are none.
+// WHY: a hard step from the shadow colour drew the shaded undersides as one dark slab that pulled the eye from the
+// light; a soft one there turns it into a gradient while the lit bands stay crisp
+float style_band(float t) {
+	if (P.style0.y < 1.0) return t;
+	float x = t * P.style0.y;
+	float w = max(x < 1.0 && P.style6.y >= 0.0 ? P.style6.y : P.style0.z, 1e-3) * 0.5;
+	return clamp((floor(x) + smoothstep(0.5 - w, 0.5 + w, fract(x))) / P.style0.y, 0.0, 1.0);
+}
+
+// The light share whose ramp has this brightness (per unit of sun), the ramp's inverse by luminance.
+// WHY: the composite gets the march's smooth ramp back as a colour; its brightness tells where on the ramp it was,
+// as long as the colours brighten from shadow to middle to light
+float style_unramp(float l, StyleColors s) {
+	float ls = luma(s.shade) * P.style0.w, lm = luma(s.mid) * P.style0.w, ll = luma(s.lit) * P.style0.w;
+	if (l <= lm) return 0.5 * clamp((l - ls) / max(lm - ls, 1e-4), 0.0, 1.0);
+	return 0.5 + 0.5 * clamp((l - lm) / max(ll - lm, 1e-4), 0.0, 1.0);
+}

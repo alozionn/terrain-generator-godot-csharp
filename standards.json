@@ -1,5 +1,5 @@
 {
-  "ignore": ["src/features/Ocean"],
+  "ignore": ["src/features/Ocean", "src/features/Sky"],
   "rootAllow": [],
   "tours": []
 }

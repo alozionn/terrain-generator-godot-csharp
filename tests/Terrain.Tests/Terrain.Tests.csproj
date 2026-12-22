@@ -5,9 +5,9 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- the terrain's pure core, and the tests that sit beside it; the vendored ocean's tests run in the ocean repo -->
+    <!-- the terrain's pure core, and the tests that sit beside it; the vendored ocean's and sky's tests run in their repos -->
     <Compile Include="../../src/features/Terrain/Core/**/*.cs" Exclude="../../src/**/*Tests.cs" LinkBase="src/features/Terrain/Core" />
-    <Compile Include="../../src/**/*Tests.cs" Exclude="../../src/features/Ocean/**" LinkBase="src" />
+    <Compile Include="../../src/**/*Tests.cs" Exclude="../../src/features/Ocean/**;../../src/features/Sky/**" LinkBase="src" />
     <None Include="../../data/**/*.json" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

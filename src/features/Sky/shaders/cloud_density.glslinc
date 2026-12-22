@@ -1,0 +1,131 @@
+// Cloud density, shared by the march and the shadow map: the noise textures, the planet-shell helpers and cloud().
+// The including kernel binds the UBO (sky_params.glslinc first) and these textures at bindings 2-4 and 10.
+
+layout(set = 0, binding = 2) uniform sampler3D shape_tex;
+layout(set = 0, binding = 3) uniform sampler3D detail_tex;
+layout(set = 0, binding = 4) uniform sampler2D weather_tex;
+layout(set = 0, binding = 10) uniform sampler2D cloud_map;
+
+// The painted cloud map (CloudMap) at a world point: rgb its coverage, cloud type and storm, a how far they replace
+// the preset's. It does not move with the wind.
+// WHY: a bank painted to the west has to stay to the west; the wind still carries the noise through it, so the clouds
+// in it change shape
+vec4 painted(vec2 xz) {
+	if (P.cloud_map.w <= 0.0) return vec4(0.0);
+	vec2 uv = (xz - P.cloud_map.xy) * P.cloud_map.z + 0.5;
+	vec2 e = abs(uv - 0.5);
+	// WHY: the edge texels would otherwise clamp out forever; the paint fades out over the map's outer 4 %
+	float fade = 1.0 - smoothstep(0.46, 0.5, max(e.x, e.y));
+	if (fade <= 0.0) return vec4(0.0);
+	vec4 m = textureLod(cloud_map, uv, 0.0);
+	return vec4(m.rgb, clamp(m.a * fade * P.cloud_map.w, 0.0, 1.0));
+}
+
+float remap(float v, float a, float b, float c, float d) { return c + (v - a) / (b - a) * (d - c); }
+float remap01(float v, float a, float b, float c, float d) { return clamp(remap(v, a, b, c, d), min(c, d), max(c, d)); }
+
+// Height above the ground sphere of a world point, without cancellation at planet scale.
+float height_of(vec3 p) {
+	float h2 = dot(p.xz, p.xz);
+	return (h2 + p.y * (p.y + 2.0 * R_GROUND_M)) / (sqrt(h2 + (p.y + R_GROUND_M) * (p.y + R_GROUND_M)) + R_GROUND_M);
+}
+
+// Both hits of a ray with the sphere `h` metres above the ground, nearest first; x > y when it misses.
+// WHY: the product-of-roots form keeps the near root exact at planet radius in floats
+vec2 shell(vec3 o, vec3 d, float h) {
+	float b = dot(o.xz, d.xz) + (o.y + R_GROUND_M) * d.y;
+	float c = dot(o.xz, o.xz) + (o.y - h) * (o.y + h + 2.0 * R_GROUND_M);
+	float disc = b * b - c;
+	if (disc < 0.0) return vec2(1.0, -1.0);
+	float q = -b - (b >= 0.0 ? 1.0 : -1.0) * sqrt(disc);
+	float t0 = q, t1 = abs(q) > 1e-6 ? c / q : 0.0;
+	return vec2(min(t0, t1), max(t0, t1));
+}
+
+struct Sample {
+	float density;
+	float profile;
+	float height; // 0..1 within this cloud's own height
+	float core; // density before the detail erosion
+};
+
+vec3 wind_offset(float speed_scale) { return vec3(P.cloud2.x, 0.0, P.cloud2.y) * P.cam_pos.w * speed_scale; }
+
+// The point with its along-wind part squeezed by the stretch (light.z), so the coverage lookup draws each cloud's
+// footprint out along the wind. At 1 the point is left as it is.
+// WHY: only the footprint: stretching the billow and detail noise too made them streaky tubes, and they looked
+// different facing along the wind than across it
+vec3 stretched(vec3 p) {
+	if (P.light.z <= 1.0) return p;
+	vec2 wd = dot(P.cloud2.xy, P.cloud2.xy) > 1e-8 ? normalize(P.cloud2.xy) : vec2(1.0, 0.0);
+	vec2 xz = p.xz + wd * (dot(p.xz, wd) * (1.0 / P.light.z - 1.0));
+	return vec3(xz.x, p.y, xz.y);
+}
+
+Sample cloud(vec3 p, float h, bool detail) {
+	Sample s = Sample(0.0, 0.0, 0.0, 0.0);
+	float base = P.cloud1.x, top = P.cloud1.y;
+	// WHY: real bases sit at different heights from cloud to cloud; a single base height gave flat-bottomed rows
+	float lift = clamp(textureLod(weather_tex, p.xz / 5000.0 + 0.37, 0.0).a - 0.3, 0.0, 0.5) * 1400.0;
+	float hf = (h - base - lift) / (top - base);
+	if (hf <= 0.0 || hf >= 1.0) return s;
+	// WHY: the wind offset is squeezed with the point, so the footprints keep their speed
+	vec4 w = textureLod(weather_tex, stretched(p + wind_offset(0.6)).xz / P.cloud1.z, 0.0);
+	vec4 m = painted(p.xz);
+	float coverage = mix(P.cloud0.x, m.r, m.a);
+	// WHY: painted storm is the tower itself, not the chance of one: a tower goes where it is painted
+	float storm = mix(smoothstep(0.3, 0.6, w.b) * P.cloud0.z, m.b, m.a);
+	// WHY: a ramp, not a step: partial cover leaves the shape noise room to carve, full cover only at the cores
+	float cover = max(clamp((w.r + 0.08 - (1.0 - coverage)) / 0.15, 0.0, 1.0), storm);
+	if (cover <= 0.0) return s;
+	float type = clamp(max(mix(P.cloud0.y, m.g, m.a) + (w.g - 0.5) * 0.7, storm), 0.0, 1.0);
+	// WHY: stratus a few hundred metres thick, cumulus to about 4 km, cumulonimbus to the layer's top
+	float top_frac = type < 0.5 ? mix(0.05, 0.2, type * 2.0) : mix(0.2, 1.0, pow((type - 0.5) * 2.0, 1.5));
+	// WHY: a small cloud, where the cover is weak, is a flat puff rather than a ball: its height grows with the cover
+	float hn = hf / (top_frac * mix(0.45, 1.0, sqrt(cover)));
+	if (hn >= 1.0) return s;
+	// WHY: flat bottoms; the profile thins from a third of the way up, so the noise erodes the top into domes;
+	// towers spread into an anvil near their top
+	float shape = smoothstep(0.0, 0.08, hn) * smoothstep(1.0, 0.3, hn);
+	float anvil = storm * smoothstep(0.65, 0.9, hn) * (1.0 - smoothstep(0.92, 1.0, hn));
+	cover = pow(cover, mix(1.0, 0.25, anvil));
+	shape = max(shape, anvil * 0.9);
+	// WHY: cover shrinks with height, so a cloud tapers into a dome instead of rising as a straight column
+	float profile = clamp(cover * 1.3 - hn * mix(0.7, 0.1, anvil), 0.0, 1.0) * shape;
+	if (profile <= 0.0) return s;
+	vec3 q = p + wind_offset(1.0) + vec3(P.cloud2.x, 0.0, P.cloud2.y) * hf * 40.0;
+	vec4 n = textureLod(shape_tex, q / P.cloud2.z, 0.0);
+	float low = n.g * 0.625 + n.b * 0.25 + n.a * 0.125;
+	float base_cloud = remap(n.r, low - 1.0, 1.0, 0.0, 1.0);
+	float d = clamp(remap(base_cloud, 1.0 - profile, 1.0, 0.0, 1.0), 0.0, 1.0);
+	s.core = d;
+	if (detail && d > 0.0) {
+		// WHY: HZD distorts the detail noise with curl noise so edges tear into turbulent wisps. Smooth Perlin fbm on three
+		// planes stands in for it (Worley creases drew dark veins); strongest at the base and the thin edges
+		vec3 wq = q / (P.cloud2.w * 6.0);
+		vec3 wv = vec3(textureLod(weather_tex, wq.xz + 0.41, 0.0).a, textureLod(weather_tex, wq.zy + 0.13, 0.0).a,
+			textureLod(weather_tex, wq.xy + 0.77, 0.0).a) * 2.0 - 1.0;
+		// WHY: a gentle warp: a strong one smeared near clouds into wavy smoke
+		float amp = P.cloud2.w * 0.5 * (1.0 - d * 0.6) * mix(1.6, 0.6, clamp(hn * 2.0, 0.0, 1.0));
+		vec3 qd = q + wv.yzx * amp + vec3(0.0, P.cam_pos.w * 2.0, 0.0);
+		vec3 dn = textureLod(detail_tex, qd / P.cloud2.w, 0.0).rgb;
+		float high = dn.r * 0.625 + dn.g * 0.25 + dn.b * 0.125;
+		// WHY: a finer octave where the cloud is thin, so outlines break into small billows instead of smooth curves;
+		// the core, where erosion cannot reach, skips the lookup
+		if (d < 0.5) {
+			vec3 df = textureLod(detail_tex, qd / (P.cloud2.w * 0.37) + 0.29, 0.0).rgb;
+			high = mix(high, df.r * 0.625 + df.g * 0.25 + df.b * 0.125, 0.6 * smoothstep(0.5, 0.1, d));
+		}
+		// WHY: billowy everywhere; HZD's inverted Worley for wispy bases carved dark veins along its cell borders, and
+		// the warp above already tears the base
+		// WHY: the base tears more than the top, so bases come out ragged instead of planed off
+		float erode = P.cloud3.x * mix(1.7, 1.0, clamp(hn * 3.0, 0.0, 1.0));
+		d = clamp(remap(d, high * erode, 1.0, 0.0, 1.0), 0.0, 1.0);
+		// WHY: thin parts stay thin: fringes become translucent fluff that dissipates instead of a hard edge
+		d *= mix(0.25, 1.0, smoothstep(0.0, 0.4, d));
+	}
+	s.density = d;
+	s.profile = profile;
+	s.height = hn;
+	return s;
+}

@@ -5,8 +5,8 @@ namespace Terrain;
 /// <summary>
 /// Demo: orbit camera around the terrain, with an options panel (F1, DemoRoot.Options.cs) for level, grass, palette,
 /// lighting, wind and render switches. Keys: 1-9 cameras, WASD move, G grid, H hide the UI. The scripted runs
-/// (<c>--shot</c>, <c>--shots</c>, <c>--perf</c>) are in DemoRoot.Runs.cs, the ocean's shore and bodies in
-/// DemoRoot.Ocean.cs.
+/// (<c>--shot</c>, <c>--shots</c>, <c>--perf</c>) are in DemoRoot.Runs.cs, <c>--flicker</c> in DemoRoot.Flicker.cs,
+/// the ocean's shore and bodies in DemoRoot.Ocean.cs.
 /// </summary>
 public partial class DemoRoot : Node3D
 {
@@ -92,6 +92,7 @@ public partial class DemoRoot : Node3D
         if (Flag("--nofoliage")) _camera.CullMask &= ~2u;
         // WHY: --lighting id switches the lighting preset
         if (Arg("--lighting") is { } lighting) _terrain.SetLighting(lighting);
+        SetupSky(Arg);
         BuildPanel();
     }
 
@@ -186,6 +187,7 @@ public partial class DemoRoot : Node3D
         _distance = _terrain.World.Size * Zoom;
         UpdateCamera();
         if (GetNodeOrNull<global::Ocean.Ocean>("Ocean") is { } ocean) FitOcean(ocean);
+        ShowCloudMap();
         string issues = _terrain.Issues.Count == 0 ? "no issues" : string.Join("\n", _terrain.Issues);
         _info.Text = $"{_terrain.Level.Id}\n{issues}\n" +
                      "F1 options · 1-9 cameras · WASD move · RMB orbit · MMB pan · wheel zoom · G grid · H hide all";
@@ -193,6 +195,12 @@ public partial class DemoRoot : Node3D
 
     public override void _Process(double delta)
     {
+        if (StepFly(delta))
+        {
+            RefreshPanel(delta);
+            ProcessRuns(delta);
+            return;
+        }
         // WHY: WASD moves the focus across the ground
         var pan = Scripted ? Vector2.Zero : new Vector2(
             (Input.IsKeyPressed(Key.D) ? 1 : 0) - (Input.IsKeyPressed(Key.A) ? 1 : 0),
@@ -211,6 +219,7 @@ public partial class DemoRoot : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (Scripted) return;
+        if (FlyInput(e)) return;
         switch (e)
         {
             case InputEventKey { Pressed: true, Echo: false } k:
@@ -245,6 +254,7 @@ public partial class DemoRoot : Node3D
 
     void UpdateCamera()
     {
+        if (_flying) return;
         var dir = Basis.FromEuler(new Vector3(-Mathf.DegToRad(_pitch), Mathf.DegToRad(_yaw), 0)) * Vector3.Back;
         _camera.Position = _focus + dir * _distance;
         _camera.LookAt(_focus);

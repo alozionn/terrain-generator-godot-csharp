@@ -70,9 +70,10 @@ public partial class DemoRoot
                 () => $"{Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame):F0}"),
         };
         var detail = DistanceOptions(sun);
-        _parameters.AddRange(scene.Concat(field).Concat(render).Concat(detail));
+        var sky = SkyOptions();
+        _parameters.AddRange(scene.Concat(sky).Concat(field).Concat(render).Concat(detail));
         _panel.Show([
-            new ParameterSet("Scene", scene), new ParameterSet("Wind and field", field),
+            new ParameterSet("Scene", scene), new ParameterSet("Sky", sky), new ParameterSet("Wind and field", field),
             new ParameterSet("Render", render), new ParameterSet("Distance switches", detail),
         ]);
     }

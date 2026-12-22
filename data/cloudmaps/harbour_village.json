@@ -1,0 +1,11 @@
+// The harbour's painted cloud layer, 40 km square around the board (harbour_village.png: red coverage, green cloud
+// type, blue a storm tower, alpha how far the paint replaces the sky preset's clouds). Seen from the board looking out
+// to sea: a few puffs overhead, a clear lane toward the west for sunsets and a heavy bank ahead to the right.
+// Everything transparent keeps the preset's random clouds.
+{
+  "id": "harbour_village",
+  "image": "harbour_village.png",
+  "center": [100, 100],
+  "size": 40000,
+  "strength": 1
+}

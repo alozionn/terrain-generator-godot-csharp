@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://d00btcxldfnxi"
+path="res://.godot/imported/sky_multiscatter.glsl-3f8674bc5cf426f09f2c68399a0bf680.res"
+
+[deps]
+
+source_file="res://src/features/Sky/shaders/sky_multiscatter.glsl"
+dest_files=["res://.godot/imported/sky_multiscatter.glsl-3f8674bc5cf426f09f2c68399a0bf680.res"]
+
+[params]
+

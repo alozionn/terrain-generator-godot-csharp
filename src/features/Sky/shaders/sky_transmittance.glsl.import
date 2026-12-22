@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://db28jpcsn04eo"
+path="res://.godot/imported/sky_transmittance.glsl-79b08cd5dbfbae7ee1425ca613aaa6c0.res"
+
+[deps]
+
+source_file="res://src/features/Sky/shaders/sky_transmittance.glsl"
+dest_files=["res://.godot/imported/sky_transmittance.glsl-79b08cd5dbfbae7ee1425ca613aaa6c0.res"]
+
+[params]
+
