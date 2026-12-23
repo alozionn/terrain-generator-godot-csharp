@@ -70,7 +70,7 @@ public sealed class GroundMaps
     /// (dirt, litter). Tint and patch strength blend across region borders over the regions' blend width.</param>
     public static GroundMaps Build(WorldData w, PaletteDefinition palette, IReadOnlyDictionary<string, int> textureIds,
         uint seed,
-        IReadOnlyList<FoliageSetDefinition> sets = null)
+        IReadOnlyList<FoliageSetDefinition>? sets = null)
     {
         var bands = palette.Bands.OrderBy(b => b.From).ToArray();
         int n = w.Height.Length;
@@ -412,17 +412,17 @@ public sealed class GroundMaps
 
     sealed class Biomes
     {
-        public bool[][] Bands;
+        public required bool[]?[] Bands;
         /// <summary>Per biome, its patch texture (-1: none).</summary>
-        public int[] PatchTex;
-        public Vector3[] Tint;
-        public float[] Amount, Frequency, Threshold, Playable;
+        public required int[] PatchTex;
+        public required Vector3[] Tint;
+        public required float[] Amount, Frequency, Threshold, Playable;
     }
 
     /// <summary>
     /// Per-biome band masks and patch textures, and per-sample ground settings blurred across region borders.
     /// </summary>
-    static Biomes BiomeFields(WorldData w, IReadOnlyList<FoliageSetDefinition> sets, Func<string, int> textureId,
+    static Biomes? BiomeFields(WorldData w, IReadOnlyList<FoliageSetDefinition>? sets, Func<string, int> textureId,
         BandDefinition[] bands)
     {
         if (sets == null || w.BiomeIds.Length == 0) return null;

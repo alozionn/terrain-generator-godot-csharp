@@ -35,8 +35,8 @@ public static class FoliageStage
     /// <param name="instances">Hand-placed instances (the level's), added first so the species grow around them; null
     /// for none.</param>
     public static FoliageResult Run(WorldData w, IReadOnlyList<FoliageSetDefinition> sets, uint seed,
-        bool[] occupied = null,
-        IReadOnlyList<InstanceDefinition> instances = null)
+        bool[]? occupied = null,
+        IReadOnlyList<InstanceDefinition>? instances = null)
     {
         var result = new FoliageResult { CoverColor = new Vector3[w.Height.Length],
             CoverAmount = new float[w.Height.Length] };

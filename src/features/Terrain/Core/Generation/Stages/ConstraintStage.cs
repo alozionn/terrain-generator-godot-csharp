@@ -9,7 +9,7 @@ public static class ConstraintStage
     public const float WindowTolerance = 0.02f;
 
     public static List<string> Run(WorldData w, IReadOnlyList<ZoneDefinition> zones,
-        IReadOnlyList<PlacementDefinition> placements = null)
+        IReadOnlyList<PlacementDefinition>? placements = null)
     {
         var issues = new List<string>();
         for (int zi = 0; zi < zones.Count; zi++)

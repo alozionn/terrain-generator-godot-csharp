@@ -2,7 +2,6 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
     <!-- the terrain's pure core, and the tests that sit beside it; the vendored ocean's and sky's tests run in their repos -->
