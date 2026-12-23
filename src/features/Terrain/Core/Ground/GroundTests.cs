@@ -3,22 +3,22 @@ namespace Terrain.Tests;
 
 public class GroundTests
 {
-    static GroundMaps Build(out WorldData world)
+    static (GroundMaps Maps, WorldData World) Build()
     {
         string Read(string p) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", p));
         var level = LevelJson.Deserialize<LevelDefinition>(Read("levels/harbour_village.json"));
         var layout = LevelJson.Deserialize<LayoutDefinition>(Read($"layouts/{level.Layout}.json"));
         var palette = LevelJson.Deserialize<PaletteDefinition>(Read($"palettes/{level.Palette}.json"));
         var set = LevelJson.Deserialize<TextureSetDefinition>(Read("ground/textures.json"));
-        world = LevelGenerator.Generate(level, layout, palette).World;
+        var world = LevelGenerator.Generate(level, layout, palette).World;
         var ids = set.Textures.Select((t, i) => (t.Id, i)).ToDictionary(p => p.Id, p => p.i);
-        return GroundMaps.Build(world, palette, ids, level.Seed);
+        return (GroundMaps.Build(world, palette, ids, level.Seed), world);
     }
 
     [Test]
     public async Task EverySamplesPaintAddsUpToOne()
     {
-        var g = Build(out var w);
+        var (g, w) = Build();
         await Assert.That(g.Weights.Length).IsEqualTo(w.Samples * w.Samples * GroundMaps.Slots);
         int bad = 0;
         for (int i = 0; i < g.Tint.Length; i++)
@@ -33,7 +33,7 @@ public class GroundTests
     public async Task TheTopTwoNeverPairATextureWithItself()
     {
         // WHY: Terrain3D rendered a texture blended with itself black
-        var g = Build(out _);
+        var g = Build().Maps;
         await Assert.That(Enumerable.Range(0,
             g.Tint.Length).Select(g.TopTwo).Any(p => p.first == p.second && p.blend > 0)).IsFalse();
         await Assert.That(Enumerable.Range(0, g.Tint.Length).Select(g.TopTwo).All(p => p.blend <= 0.5f)).IsTrue();
@@ -42,7 +42,7 @@ public class GroundTests
     [Test]
     public async Task SteepGroundGetsTheCliffTexture()
     {
-        var g = Build(out var w);
+        var (g, w) = Build();
         // WHY: the mountain stamps make plenty of steep samples; at least some must be all rock
         await Assert.That(Enumerable.Range(0, w.Samples * w.Samples).Any(i => g.Weight(i, 1) > 0.99f)).IsTrue();
     }
