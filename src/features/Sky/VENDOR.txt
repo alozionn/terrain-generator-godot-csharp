@@ -1,4 +1,4 @@
 https://github.com/alozionn/godot-sky-tech.git
-3c971bb3e28f69ed2274f550d4f470a1893eda87
+16fb0ead23c4ef2ec40565b610e636d92fe81b5c
 src/features/Sky
 Copied from the source repo; edit it there, not this copy.

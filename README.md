@@ -21,7 +21,7 @@ before main).
 
 ## Running
 
-`godot` below is the Godot 4.7 .NET executable, e.g. `D:/Programming/GameDev/engines/Godot_v4.7-stable_mono_win64/Godot_v4.7-stable_mono_win64.exe` (the `_console.exe` next to it prints to the terminal), run from this folder.
+`godot` below is the Godot 4.8 .NET executable, e.g. `D:/Programming/GameDev/engines/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64.exe` (the `_console.exe` next to it prints to the terminal), run from this folder.
 
 ```powershell
 tools/check.ps1

@@ -1,19 +1,19 @@
 {
     "ocean":  {
                   "repo":  "https://github.com/alozionn/ocean-renderer-godot-csharp.git",
-                  "ref":  "bea668b04f5eb9827a8b4957f424fe539e65ff55",
+                  "ref":  "7e870c6f5dcb83ce54b993358072cf9e35af57e9",
                   "path":  "src/features/Ocean",
                   "dest":  "src/features/Ocean"
               },
     "sky":  {
                 "repo":  "https://github.com/alozionn/godot-sky-tech.git",
-                "ref":  "3c971bb3e28f69ed2274f550d4f470a1893eda87",
+                "ref":  "16fb0ead23c4ef2ec40565b610e636d92fe81b5c",
                 "path":  "src/features/Sky",
                 "dest":  "src/features/Sky"
             },
     "standards":  {
                       "repo":  "https://github.com/alozionn/csharp-achitecture-guidelines.git",
-                      "ref":  "5ca48ac4c045134d984f057b817c3ccc8f1073e8",
+                      "ref":  "6753036fae37283b0a86c5f90d882d20ddd965f1",
                       "path":  ".",
                       "dest":  "standards"
                   }

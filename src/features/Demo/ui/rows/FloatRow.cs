@@ -35,7 +35,7 @@ public partial class FloatRow : HBoxContainer, IParameterRow
 
     public override void _ExitTree()
     {
-        if (_p != null) _p.Changed -= Sync;
+        _p?.Changed -= Sync;
     }
 
     double ToSlider(float v) => _p.Exp ? Math.Log(v / _p.Min) / Math.Log(_p.Max / _p.Min) : v;
