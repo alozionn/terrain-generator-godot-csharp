@@ -1,4 +1,4 @@
 https://github.com/alozionn/ocean-renderer-godot-csharp.git
-7e870c6f5dcb83ce54b993358072cf9e35af57e9
+b781a9c48bce67ad9b11dd4e1e57890c274641cf
 src/features/Ocean
 Copied from the source repo; edit it there, not this copy.

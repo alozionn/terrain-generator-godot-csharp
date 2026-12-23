@@ -162,6 +162,12 @@ The repo moved onto the shared standard (December 2026). What a consumer that co
   `FoliageMeshes.Lods`/`Windows` take an optional `versionScale` (default 1). The rest of the public API is unchanged.
 - New files in the copied folder: `Terrain.Lighting.cs`, `FoliageMeshes.Versions.cs`, `FoliageMeshes.Procedural.cs`,
   `GraphPlanner.Pockets.cs` (partials of the same classes).
+- Shader globals: `project.godot` needs every entry of this repo's `[shader_globals]` (new since the old layout:
+  `field_map`, `field_map_rect`, `field_gust_map`, `wind_direction`, `wind_speed`, `gust_scale`, `field_dry`,
+  `field_tall`). Without them the grass and ground shaders don't compile.
+- Sky: `src/features/Sky/` is vendored here for the demo only. A consumer that wants it vendors it from
+  `godot-sky-tech` itself and adds a `Skyscape` node; `cloudMap` in a level does nothing until the game hands it over
+  (`Skyscape.SetCloudMap`).
 
 ## Export notes
 
