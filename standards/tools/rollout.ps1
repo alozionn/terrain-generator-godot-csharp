@@ -58,13 +58,13 @@ foreach ($p in $projects) {
 $work = {
     param($p, $branch, $message, $merge, $log)
     Set-Location $p
-    if ($merge) { git merge --no-ff $branch -m "Merge $branch" *> $log; return $LASTEXITCODE }
-    powershell -NoProfile -ExecutionPolicy Bypass -File standards/tools/check.ps1 -Strict *> $log
+    if ($merge) { git merge --no-ff $branch -m "Merge $branch" 2>&1 | Out-File $log -Encoding utf8; return $LASTEXITCODE }
+    powershell -NoProfile -ExecutionPolicy Bypass -File standards/tools/check.ps1 -Strict *>&1 | Out-File $log -Encoding utf8
     if ($LASTEXITCODE) { return $LASTEXITCODE }
-    git add -A *>> $log
+    git add -A 2>&1 | Out-File $log -Encoding utf8 -Append
     git diff --cached --quiet
     if ($LASTEXITCODE -eq 0) { return 0 }
-    git commit -m $message *>> $log
+    git commit -m $message 2>&1 | Out-File $log -Encoding utf8 -Append
     return $LASTEXITCODE
 }
 $jobs = @()
