@@ -20,7 +20,8 @@ public class GrassTests
         var ground = GroundMaps.Build(world, palette, ids, level.Seed, sets);
         var foliage = FoliageStage.Run(world, sets, level.Seed);
         var paint = new GrassPaint([.. textures.Select(t => palette.Grass.Textures.Contains(t.Id))],
-            [.. textures.Select(t => Maths.ToLinear(LevelJson.ParseColor(t.Procedural[0])))], new float[world.Samples * world.Samples]);
+            [.. textures.Select(t => Maths.ToLinear(LevelJson.ParseColor(t.Procedural[0])))], new float[world.Samples * world.Samples],
+            new PlayableField(world, level.Seed), palette.Grass);
         return (GrassMaps.Build(world, ground, foliage, paint, meshes), world, ground, palette.Grass, meshes, ids["grass"]);
     }
 
@@ -29,27 +30,44 @@ public class GrassTests
     {
         var (maps, _, ground, _, _, grass) = Village.Value;
         var samples = Enumerable.Range(0, ground.Tint.Length).ToList();
-        await Assert.That(samples.Where(i => ground.Weight(i, grass) >= 0.95f).All(i => maps.Field[i * 4] == 255)).IsTrue();
         await Assert.That(samples.Where(i => ground.Weight(i, grass) <= 0.35f).All(i => maps.Field[i * 4] == 0)).IsTrue();
         await Assert.That(samples.Count(i => maps.Field[i * 4] == 255)).IsGreaterThan(1000);
     }
 
     [Test]
-    public async Task TheBoardIsALawnThroughout()
+    public async Task TheBoardStaysClearAndGrassReturnsAroundIt()
     {
-        // WHY: from the board camera the playable cells used to be bare: every one with grass under it must grow blades
         var (maps, w, ground, _, _, grass) = Village.Value;
-        int bare = 0, cells = 0;
-        for (int cz = 0; cz < w.Cells; cz++)
-            for (int cx = 0; cx < w.Cells; cx++)
-            {
-                int i = w.Index(cx * w.SamplesPerCell + w.SamplesPerCell / 2, cz * w.SamplesPerCell + w.SamplesPerCell / 2);
-                if (!w.IsPlayable(cx, cz) || ground.Weight(i, grass) < 0.95f) continue;
-                cells++;
-                if (maps.Field[i * 4] < 255) bare++;
-            }
-        await Assert.That(cells).IsGreaterThan(300);
-        await Assert.That(bare).IsEqualTo(0);
+        var board = new PlayableField(w, 1);
+        var onBoard = new List<byte>();
+        var far = new List<byte>();
+        for (int i = 0; i < ground.Tint.Length; i++)
+        {
+            float off = board.At(i % w.Samples * w.SampleSpacing, i / w.Samples * w.SampleSpacing);
+            if (off <= 1f) onBoard.Add(maps.Field[i * 4]);
+            else if (off > 12f && ground.Weight(i, grass) >= 0.95f) far.Add(maps.Field[i * 4]);
+        }
+        await Assert.That(onBoard.Count).IsGreaterThan(1000);
+        await Assert.That(onBoard.All(b => b == 0)).IsTrue();
+        await Assert.That(far.Count).IsGreaterThan(1000);
+        await Assert.That(far.All(b => b == 255)).IsTrue();
+    }
+
+    [Test]
+    public async Task TheVillageSetsKeepTheirGrassOffTheBoard()
+    {
+        string[] grassy = ["forest_grass", "forest_blades", "golden_grass", "short_grass",
+            "tall_grass", "tufts", "clover", "wisps"];
+        var (_, w, _, _, _, _) = Village.Value;
+        foreach (var name in new[] { "meadow", "forest", "heath", "pinewood" })
+        {
+            var set = LevelJson.Deserialize<FoliageSetDefinition>(
+                File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", $"foliage/sets/kenney_{name}.json")));
+            set.Species.RemoveAll(s => !grassy.Contains(s.Id));
+            var placed = FoliageStage.Run(w, [set], 7).ByMesh.Values.SelectMany(l => l).ToList();
+            await Assert.That(placed.Count).IsGreaterThan(0);
+            await Assert.That(placed.Any(f => w.IsPlayable((int)(f.X / w.CellSize), (int)(f.Z / w.CellSize)))).IsFalse();
+        }
     }
 
     [Test]
@@ -80,7 +98,7 @@ public class GrassTests
         int n = ground.Tint.Length;
         var painted = new GroundMaps { Weights = ground.Weights, Tint = [.. Enumerable.Repeat(System.Numerics.Vector3.One, n)] };
         var cover = new FoliageResult { CoverColor = [.. Enumerable.Repeat(System.Numerics.Vector3.One, n)] };
-        var lift = LawnPaint.Apply(world, painted, cover, def, new LawnLight(new(0.6f, 0.7f, 0.3f), 7, [grass]));
+        var lift = LawnPaint.Apply(world, painted, cover, def, new LawnLight(new(0.6f, 0.7f, 0.3f), 7, [grass], new PlayableField(world, 7)));
         var all = Enumerable.Range(0, n).ToList();
         var lawn = all.Where(i => ground.Weight(i, grass) >= 0.95f).ToList();
         await Assert.That(all.Where(i => ground.Weight(i, grass) == 0f)

@@ -18,8 +18,12 @@ public sealed class GrassDefinition
     public float TipLight { get; set; } = 1.2f;
     /// <summary>0..1: how much darker than the ground the roots are, where the blades shade each other.</summary>
     public float RootShade { get; set; } = 0.3f;
-    /// <summary>0..1: how far neighbouring blades lean the same way. Combed blades read as brush strokes, crossed ones as hay.</summary>
-    public float Comb { get; set; } = 0.8f;
+    /// <summary>Share of the grass on playable cells, as a species' <see cref="SpeciesDefinition.PlayableDensity"/>.</summary>
+    public float PlayableDensity { get; set; } = 1f;
+    /// <summary>0..1: how strong the paint of the mounds is on playable cells.</summary>
+    public float PlayablePaint { get; set; } = 1f;
+    /// <summary>Metres around the playable cells over which both ease back to full.</summary>
+    public float PlayableFade { get; set; } = 6f;
     /// <summary>Metres across the soft mounds the lawn is painted in, ground and blades alike; 0 paints none.</summary>
     public float MoundSize { get; set; } = 14f;
     /// <summary>Tint (sRGB) of a mound's side away from the sun, and the creases between mounds.</summary>

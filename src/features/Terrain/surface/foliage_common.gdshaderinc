@@ -72,7 +72,7 @@ vec3 foliage_wind(vec3 origin, float h, float sway, float time, float pace) {
 	float gust = field_gust(origin.xz, time);
 	// springs back against the wind between gusts, each plant in its own time
 	float spring = sin(time * pace * wind_speed * 1.7 + dot(origin.xz, vec2(0.37, 0.61))) * (0.12 + 0.18 * gust);
-	float bend = sway * (0.3 + 0.7 * gust + spring) * h * h;
+	float bend = sway * field_force() * (0.3 + 0.7 * gust + spring) * h * h;
 	return vec3(dir.x, 0.0, dir.y) * bend;
 }
 
@@ -82,7 +82,8 @@ vec3 foliage_wind(vec3 origin, float h, float sway, float time, float pace) {
 vec3 grass_bend(vec3 world, float h, float strength, float seed, float time, out float gust) {
 	vec2 dir = normalize(wind_direction);
 	gust = field_gust(world.xz, time);
-	float flutter = sin(time * wind_speed * 2.6 + world.x * 1.7 + world.z * 1.1 + seed * 6.2832);
-	float bend = strength * (0.2 + gust * 1.3 + flutter * (0.08 + 0.14 * gust)) * h * h;
+	// the ripple runs downwind too, neighbours nearly in step
+	float flutter = sin(time * wind_speed * 2.6 - dot(world.xz, dir) * 0.9 + seed * 1.5);
+	float bend = strength * field_force() * (0.25 + gust * 0.75 + flutter * (0.05 + 0.1 * gust)) * h * h;
 	return vec3(dir.x * bend, -0.35 * bend * bend, dir.y * bend);
 }

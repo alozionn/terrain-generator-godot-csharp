@@ -53,8 +53,7 @@ public static class FoliageStage
                     a.Scale, a.Tint));
             if (a.Footprint > 0) claimed.Add(ax, az, a.Footprint);
         }
-        var playable = new PlayableField(w);
-        var edgeNoise = new Noise(Seeds.Derive(seed, "playable-edge"));
+        var playable = new PlayableField(w, seed);
         var bandIndex = w.BandNames.Select((n, i) => (n, i)).ToDictionary(p => p.n, p => p.i);
         float sampleArea = w.SampleSpacing * w.SampleSpacing;
 
@@ -133,8 +132,7 @@ public static class FoliageStage
                         // WHY: the board's surroundings: distance to the nearest playable cell, and a slow wobble so
                         // every edge rule below follows a wandering line rather than the board's straight one
                         float boardDistance = playable.At(x, z);
-                        float wobble = boardDistance < 40f
-                            ? Math.Clamp(edgeNoise.Fbm(x * 0.06f, z * 0.06f, 2) * 2.2f, -1f, 1f) : 0f;
+                        float wobble = boardDistance < 40f ? playable.Wobble(x, z) : 0f;
                         if (sp.AvoidPlayable)
                         {
                             // WHY: never on the board or within half the margin; beyond that, thinning in over
@@ -229,54 +227,6 @@ public static class FoliageStage
             }
         Array.Copy(color, r.CoverColor, color.Length);
         Array.Copy(amount, r.CoverAmount, amount.Length);
-    }
-
-    /// <summary>
-    /// Distance in metres to the nearest playable cell, per sample (two-pass chamfer), looked up bilinearly.
-    /// </summary>
-    sealed class PlayableField
-    {
-        readonly WorldData _w;
-        readonly float[] _d;
-
-        public PlayableField(WorldData w)
-        {
-            _w = w;
-            int n = w.Samples;
-            _d = new float[n * n];
-            for (int z = 0; z < n; z++)
-                for (int x = 0; x < n; x++)
-                {
-                    int cx = Math.Min(w.Cells - 1, x / w.SamplesPerCell),
-                        cz = Math.Min(w.Cells - 1, z / w.SamplesPerCell);
-                    _d[z * n + x] = w.IsPlayable(cx, cz) ? 0f : 1e6f;
-                }
-            const float diag = 1.41421356f;
-            for (int pass = 0; pass < 2; pass++)
-            {
-                int step = pass == 0 ? 1 : -1, start = pass == 0 ? 0 : n - 1;
-                for (int zi = 0, z = start; zi < n; zi++, z += step)
-                    for (int xi = 0, x = start; xi < n; xi++, x += step)
-                    {
-                        int i = z * n + x, px = x - step, pz = z - step, qx = x + step;
-                        bool okX = px >= 0 && px < n, okZ = pz >= 0 && pz < n;
-                        if (okX) _d[i] = MathF.Min(_d[i], _d[z * n + px] + 1);
-                        if (okZ) _d[i] = MathF.Min(_d[i], _d[pz * n + x] + 1);
-                        if (okX && okZ) _d[i] = MathF.Min(_d[i], _d[pz * n + px] + diag);
-                        if (okZ && qx >= 0 && qx < n) _d[i] = MathF.Min(_d[i], _d[pz * n + qx] + diag);
-                    }
-            }
-            for (int i = 0; i < _d.Length; i++) _d[i] *= w.SampleSpacing;
-        }
-
-        public float At(float xm, float zm)
-        {
-            // WHY: a point on a playable cell is on the board even next to a non-playable sample
-            int cx = Math.Min(_w.Cells - 1, (int)(xm / _w.CellSize)),
-                cz = Math.Min(_w.Cells - 1, (int)(zm / _w.CellSize));
-            if (cx >= 0 && cz >= 0 && _w.IsPlayable(cx, cz)) return 0f;
-            return _w.Sample(_d, xm, zm);
-        }
     }
 
     /// <summary>

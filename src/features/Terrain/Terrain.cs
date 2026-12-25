@@ -134,12 +134,13 @@ public partial class Terrain : Node3D
         // WHY: headless and the Compatibility renderer have no compute: the clumps stay
         var grass = BladeGrass && RenderingServer.GetRenderingDevice() != null ? palette.Grass : null;
         bool[] grows = [.. _textures.Ids.OrderBy(t => t.Value).Select(t => palette.Grass?.Textures.Contains(t.Key) == true)];
-        var sun = new LawnLight(lighting.Sun.ToSun(), level.Seed, [.. Enumerable.Range(0, grows.Length).Where(i => grows[i])]);
+        var board = new PlayableField(World, level.Seed);
+        var sun = new LawnLight(lighting.Sun.ToSun(), level.Seed, [.. Enumerable.Range(0, grows.Length).Where(i => grows[i])], board);
         float[] lift = palette.Grass == null ? [] : LawnPaint.Apply(World, Ground, Foliage, palette.Grass, sun);
         _ground.Build(World, Ground, _textures, Foliage);
         _foliage.Build(Foliage, HiddenFoliage, grass == null ? null : GrassMaps.Replaced(grass, _meshes));
         FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
-        GrowGrass(grass, new GrassPaint(grows, _textures.AverageColours(), lift));
+        GrowGrass(grass, new GrassPaint(grows, _textures.AverageColours(), lift, board, palette.Grass));
         _grid ??= new ZoneGrid(this);
         _grid.Build(World, Zones);
         _grid.SetVisible(ShowGrid);

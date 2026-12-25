@@ -16,7 +16,7 @@
       "clusters": { "frequency": 0.12, "threshold": 0.05, "softness": 0.25 } },
     { "id": "edge_tufts", "meshes": ["k_grass", "k_grass_large"], "density": 70, "spacing": 0.5,
       "roadEdge": [-0.4, 1.6], "pathDensity": 1, "bands": ["grass", "meadow", "hill"], "height": [0.5, 20], "maxSlope": 35, "avoidPlayable": false,
-      "playableDensity": 0.3, "scale": [1.6, 2.4], "tilt": 10, "tintJitter": 0.08,
+      "playableDensity": 0, "scale": [1.6, 2.4], "tilt": 10, "tintJitter": 0.08,
       "clusters": { "frequency": 0.1, "threshold": -0.2, "softness": 0.35 } }
   ]
 }

@@ -2,8 +2,8 @@ using System.Numerics;
 
 namespace Terrain;
 
-/// <summary>What lights and seeds a lawn's paint: the direction to the sun, and which ground textures are lawn.</summary>
-public sealed record LawnLight(Vector3 ToSun, uint Seed, int[] LawnTextures);
+/// <summary>What a lawn's paint goes by: the direction to the sun, which ground textures are lawn, and the board.</summary>
+public sealed record LawnLight(Vector3 ToSun, uint Seed, int[] LawnTextures, PlayableField Board);
 
 /// <summary>
 /// Paints a lawn the way clouds are painted: soft rounded mounds, each with a warm lit side and a cool shaded one.
@@ -58,7 +58,9 @@ public static class LawnPaint
             if (grassy <= 0f) continue;
             float dark = 1f - Maths.SmoothStep(dark0, dark1, tone[i]), bright = Maths.SmoothStep(lit0, lit1, tone[i]);
             var tint = Vector3.Lerp(Vector3.One, shade, dark) * Vector3.Lerp(Vector3.One, lit, bright);
-            tint = Vector3.Lerp(Vector3.One, tint, Math.Clamp(grassy, 0f, 1f));
+            // WHY: strong tones on bare cells would read as a rule of the game, not as light
+            float open = light.Board.Open(i % n * w.SampleSpacing, i / n * w.SampleSpacing, def.PlayableFade);
+            tint = Vector3.Lerp(Vector3.One, tint, Math.Clamp(grassy, 0f, 1f) * Maths.Lerp(def.PlayablePaint, 1f, open));
             ground.Tint[i] *= tint;
             if (foliage.CoverColor.Length > 0) foliage.CoverColor[i] *= Maths.ToLinear(tint);
         }
