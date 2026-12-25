@@ -172,7 +172,7 @@ public partial class GrassField : Node3D
         p.AddRange([tip.X, tip.Y, tip.Z, 2f]);
         // WHY: ground.gdshaderinc's cover_fade, cover_near and cover_far
         p.AddRange([25f, 140f, 0.3f, 0.85f]);
-        p.AddRange([_def.Comb, 0f, 0f, 0f]);
+        p.AddRange([_def.Comb, _def.Dab, 0f, 0f]);
         var bytes = new byte[ParamVec4 * 16];
         Buffer.BlockCopy(p.ToArray(), 0, bytes, 0, bytes.Length);
         return bytes;

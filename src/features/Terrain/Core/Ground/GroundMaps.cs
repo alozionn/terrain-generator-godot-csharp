@@ -89,10 +89,6 @@ public sealed class GroundMaps
         var cliffTint = LevelJson.ParseColor(palette.Cliff.Tint);
         float blend = MathF.Max(1e-3f, palette.Blend);
         var macro = new Noise(Seeds.Derive(seed, "macro"));
-        var lawnNoise = new Noise(Seeds.Derive(seed, "lawn"));
-        var lawn = palette.Grass is { PatchTint.Length: > 0 } g ? g : null;
-        var lawnTint = LevelJson.ParseColor(lawn?.PatchTint ?? "");
-        int[] lawnTex = [.. (lawn?.Textures ?? []).Select(Known).Where(k => k >= 0)];
         var ero = palette.Erosion ?? new ErosionPaintDefinition();
         int creaseTex = Known(ero.Crease);
         var road = palette.Path ?? new PathPaintDefinition();
@@ -228,13 +224,6 @@ public sealed class GroundMaps
                     z * w.SampleSpacing * palette.Macro.Frequency, 3);
                 Settle(paint);
                 paint.CopyTo(maps.Weights.AsSpan(i * Slots, Slots));
-                if (lawn != null)
-                {
-                    float grassy = 0f, at = 1f / MathF.Max(1f, lawn.PatchSize);
-                    foreach (int k in lawnTex) grassy += paint[k];
-                    float patch = Maths.SmoothStep(-0.1f, 0.35f, lawnNoise.Fbm(x * w.SampleSpacing * at, z * w.SampleSpacing * at, 2));
-                    tint *= Vector3.Lerp(Vector3.One, lawnTint, patch * Math.Clamp(grassy, 0f, 1f));
-                }
                 maps.Tint[i] = tint * m;
             }
         // WHY: mending a speck can leave a neighbour on its own, so a few rounds

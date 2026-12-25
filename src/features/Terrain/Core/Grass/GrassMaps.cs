@@ -2,8 +2,10 @@ using System.Numerics;
 
 namespace Terrain;
 
-/// <summary>What the ground's textures say about grass, by texture index: whether blades grow on it, its average linear colour.</summary>
-public sealed record GrassPaint(bool[] Grows, Vector3[] Colour);
+/// <summary>
+/// By ground texture: whether blades grow on it, its average linear colour. By sample: how high the lawn's mound stands.
+/// </summary>
+public sealed record GrassPaint(bool[] Grows, Vector3[] Colour, float[] Lift);
 
 /// <summary>What the blades read, four bytes a sample: the grass field's textures.</summary>
 public sealed class GrassMaps
@@ -11,7 +13,9 @@ public sealed class GrassMaps
     /// <summary>Tall grass height is stored as a share of this many metres.</summary>
     public const float MaxHeight = 2f;
 
-    /// <summary>How thick the grass is, the share of it that is tall, the tall blades' height; the last byte is spare.</summary>
+    /// <summary>
+    /// How thick the grass is, the share of it that is tall, the tall blades' height, how high its mound stands.
+    /// </summary>
     public required byte[] Field { get; init; }
     /// <summary>The ground's linear colour, square-rooted so dark greens keep their steps.</summary>
     public required byte[] Ground { get; init; }
@@ -45,6 +49,7 @@ public sealed class GrassMaps
             maps.Field[i * 4] = Maths.ToByte(Maths.SmoothStep(0.4f, 0.9f, grows));
             maps.Field[i * 4 + 1] = Maths.ToByte(share[i]);
             maps.Field[i * 4 + 2] = Maths.ToByte(height[i] / MaxHeight);
+            maps.Field[i * 4 + 3] = Maths.ToByte(paint.Lift[i]);
             Put(maps.Ground, i, Vector3.SquareRoot(Vector3.Max(Vector3.Zero, c * Maths.ToLinear(ground.Tint[i]))));
             Put(maps.Tall, i, Vector3.SquareRoot(colour[i]));
             if (foliage.CoverAmount.Length == 0) continue;

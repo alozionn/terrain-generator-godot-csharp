@@ -16,7 +16,7 @@ layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
 layout(set = 0, binding = 0, std430) restrict readonly buffer Params { vec4 v[]; } P;
 layout(set = 0, binding = 1) uniform sampler2D heights;   // R32F, one texel per height sample
-layout(set = 0, binding = 2) uniform sampler2D field;     // GrassMaps.Field: thickness, tall share, tall height
+layout(set = 0, binding = 2) uniform sampler2D field;     // GrassMaps.Field: thickness, tall share, tall height, lift
 layout(set = 0, binding = 3) uniform sampler2D ground;    // sqrt of the ground's linear colour
 layout(set = 0, binding = 4) uniform sampler2D cover;     // the ground shader's cover colour and amount
 layout(set = 0, binding = 5) uniform sampler2D tall;      // sqrt of the tall blades' linear colour
@@ -45,6 +45,7 @@ layout(push_constant, std430) uniform Push { ivec2 tile0; int level; int pad; } 
 #define COVER_NEAR    P.v[11].z
 #define COVER_FAR     P.v[11].w
 #define COMB          P.v[12].x
+#define DAB           P.v[12].y
 
 #define TAU 6.28318530718
 
@@ -192,9 +193,13 @@ void main() {
 	bool is_tall = hc.x < fm.g;
 	float h = is_tall ? fm.b * 2.0 : HEIGHT;
 	h *= mix(0.7, 1.3, hk.x) * (1.0 - 0.3 * from_centre) * mix(0.8, 1.2, hb.y);
+	h *= mix(0.65, 1.35, fm.a); // mounds stand proud of the creases between them
 	h *= mix(0.4, 1.0, thick); // shorter toward the edge of a lawn, so it ends in tufts, not on a cut
 
 	// what the ground shader paints here at this distance (its cover comes in with distance), so roots melt into it
+	// a tuft takes its colour from a spot nearby, as a brush loaded there would: the paint's edges break into strokes
+	vec2 dab = map_uv(pos + (vec2(hk.z, hk.x) * 2.0 - 1.0) * DAB);
+	if (texture(field, dab).r > 0.9) uv = dab;
 	vec3 g = texture(ground, uv).rgb;
 	g *= g;
 	vec4 cv = texture(cover, uv);

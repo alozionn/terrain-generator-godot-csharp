@@ -68,7 +68,10 @@ vec3 foliage_to_local(vec3 push, mat4 model) {
 // over its root (field.gdshaderinc) bends it downwind.
 vec3 foliage_wind(vec3 world, vec3 origin, float h, float sway, float time) {
 	vec2 dir = normalize(wind_direction);
-	float bend = sway * (0.3 + 0.7 * field_gust(origin.xz, time)) * h * h;
+	float gust = field_gust(origin.xz, time);
+	// springs back against the wind between gusts, each plant in its own time
+	float spring = sin(time * wind_speed * 1.7 + dot(origin.xz, vec2(0.37, 0.61))) * (0.12 + 0.18 * gust);
+	float bend = sway * (0.3 + 0.7 * gust + spring) * h * h;
 	return vec3(dir.x, 0.0, dir.y) * bend;
 }
 
@@ -79,6 +82,6 @@ vec3 grass_bend(vec3 world, float h, float strength, float seed, float time, out
 	vec2 dir = normalize(wind_direction);
 	gust = field_gust(world.xz, time);
 	float flutter = sin(time * wind_speed * 2.6 + world.x * 1.7 + world.z * 1.1 + seed * 6.2832);
-	float bend = strength * (0.2 + gust * 1.1 + flutter * 0.12) * h * h;
+	float bend = strength * (0.2 + gust * 1.3 + flutter * (0.08 + 0.14 * gust)) * h * h;
 	return vec3(dir.x * bend, -0.35 * bend * bend, dir.y * bend);
 }

@@ -39,11 +39,14 @@ float field_noise(vec2 p, uint stream) {
 }
 
 // Gust strength at a point, 0 calm .. 1 full: a tiling noise (FieldMaps) drifting downwind, stretched across the wind
-// so gusts arrive as fronts that roll over a field rather than as a sine that pulses everywhere at once.
+// so gusts arrive as fronts that roll over a field rather than as a sine that pulses everywhere at once. A second,
+// slower read bends the fronts and lets them swell and die, so no two waves are alike.
 float field_gust(vec2 xz, float time) {
 	vec2 dir = normalize(wind_direction);
-	vec2 p = vec2(dot(xz, dir), dot(xz, vec2(-dir.y, dir.x)) * 0.45) - vec2(time * wind_speed * 5.0, 0.0);
-	return smoothstep(0.35, 0.7, textureLod(field_gust_map, fract(p * gust_scale * 0.25), 0.0).r);
+	vec2 p = vec2(dot(xz, dir), dot(xz, vec2(-dir.y, dir.x)) * 0.45);
+	float swell = textureLod(field_gust_map, fract((p - vec2(time * wind_speed * 2.0, 0.0)) * gust_scale * 0.0625 + 0.37), 0.0).r;
+	p.x += (swell - 0.5) * 18.0 - time * wind_speed * 5.0;
+	return smoothstep(0.38, 0.68, textureLod(field_gust_map, fract(p * gust_scale * 0.25), 0.0).r) * smoothstep(0.25, 0.6, swell);
 }
 
 // The patch map (FieldMaps): R dry, G tall; zero off it, or where no terrain set it.

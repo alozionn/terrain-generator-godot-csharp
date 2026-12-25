@@ -131,12 +131,15 @@ public partial class Terrain : Node3D
         BakeShadows();
         var baked = Time.GetTicksMsec();
 
-        _ground.Build(World, Ground, _textures, Foliage);
         // WHY: headless and the Compatibility renderer have no compute: the clumps stay
         var grass = BladeGrass && RenderingServer.GetRenderingDevice() != null ? palette.Grass : null;
-        _foliage.Build(Foliage, grass == null ? HiddenFoliage : [.. HiddenFoliage, .. GrassMaps.Replaced(grass, _meshes)]);
+        bool[] grows = [.. _textures.Ids.OrderBy(t => t.Value).Select(t => palette.Grass?.Textures.Contains(t.Key) == true)];
+        var sun = new LawnLight(lighting.Sun.ToSun(), level.Seed, [.. Enumerable.Range(0, grows.Length).Where(i => grows[i])]);
+        float[] lift = palette.Grass == null ? [] : LawnPaint.Apply(World, Ground, Foliage, palette.Grass, sun);
+        _ground.Build(World, Ground, _textures, Foliage);
+        _foliage.Build(Foliage, HiddenFoliage, grass == null ? null : GrassMaps.Replaced(grass, _meshes));
         FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
-        GrowGrass(grass);
+        GrowGrass(grass, new GrassPaint(grows, _textures.AverageColours(), lift));
         _grid ??= new ZoneGrid(this);
         _grid.Build(World, Zones);
         _grid.SetVisible(ShowGrid);
@@ -161,13 +164,11 @@ public partial class Terrain : Node3D
         Generated?.Invoke();
     }
 
-    void GrowGrass(GrassDefinition def)
+    void GrowGrass(GrassDefinition def, GrassPaint paint)
     {
         Grass?.QueueFree();
         Grass = null;
         if (def == null) return;
-        bool[] grows = [.. _textures.Ids.OrderBy(t => t.Value).Select(t => def.Textures.Contains(t.Key))];
-        var paint = new GrassPaint(grows, _textures.AverageColours());
         Grass = new GrassField { Name = "Grass" };
         AddChild(Grass);
         Grass.Build(World, GrassMaps.Build(World, Ground, Foliage, paint, _meshes), def);
@@ -199,6 +200,11 @@ public partial class Terrain : Node3D
         using var f = FileAccess.Open(path, FileAccess.ModeFlags.Write);
         f?.StoreString(LevelJson.Serialize(Level));
     }
+
+    /// <summary>
+    /// A foliage mesh (its id in meshes.json) for an object the game owns: it sways and shades like the island's own.
+    /// </summary>
+    public Mesh FoliageMesh(string id) => _foliage?.Mesh(id);
 
     /// <summary>The node placed for a level placement (by its id), or null.</summary>
     public Node3D PlacedNode(string id) => _placements?.Node(id);

@@ -20,10 +20,15 @@ public sealed class GrassDefinition
     public float RootShade { get; set; } = 0.3f;
     /// <summary>0..1: how far neighbouring blades lean the same way. Combed blades read as brush strokes, crossed ones as hay.</summary>
     public float Comb { get; set; } = 0.8f;
-    /// <summary>Tint (sRGB) of broad patches in the lawn, ground and blades alike; empty for none.</summary>
-    public string PatchTint { get; set; } = "";
-    /// <summary>Metres across a patch.</summary>
-    public float PatchSize { get; set; } = 18f;
+    /// <summary>Metres across the soft mounds the lawn is painted in, ground and blades alike; 0 paints none.</summary>
+    public float MoundSize { get; set; } = 14f;
+    /// <summary>Tint (sRGB) of a mound's side away from the sun, and the creases between mounds.</summary>
+    public string ShadeTint { get; set; } = "#a2dcc4";
+    /// <summary>Tint (sRGB) of its sunlit side, times <see cref="LightGain"/>.</summary>
+    public string LightTint { get; set; } = "#fff6b4";
+    public float LightGain { get; set; } = 1.1f;
+    /// <summary>Metres a tuft may borrow its colour from: it breaks the paint's edges into brush strokes.</summary>
+    public float Dab { get; set; } = 1.4f;
     /// <summary>Multiplies the tips' colour (sRGB): warm reads as sunlit.</summary>
     public string TipTint { get; set; } = "#fff6c8";
     /// <summary>0..1: how far tall grass (the sets' grass clumps) turns from the ground's colour to its own.</summary>

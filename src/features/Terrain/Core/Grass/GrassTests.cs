@@ -20,7 +20,7 @@ public class GrassTests
         var ground = GroundMaps.Build(world, palette, ids, level.Seed, sets);
         var foliage = FoliageStage.Run(world, sets, level.Seed);
         var paint = new GrassPaint([.. textures.Select(t => palette.Grass.Textures.Contains(t.Id))],
-            [.. textures.Select(t => Maths.ToLinear(LevelJson.ParseColor(t.Procedural[0])))]);
+            [.. textures.Select(t => Maths.ToLinear(LevelJson.ParseColor(t.Procedural[0])))], new float[world.Samples * world.Samples]);
         return (GrassMaps.Build(world, ground, foliage, paint, meshes), world, ground, palette.Grass, meshes, ids["grass"]);
     }
 
@@ -74,21 +74,20 @@ public class GrassTests
     }
 
     [Test]
-    public async Task PatchesTintTheLawnAndNothingElse()
+    public async Task PaintShadesAndLightsTheLawnAndNothingElse()
     {
-        var (_, world, ground, _, _, grass) = Village.Value;
-        string Read(string p) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", p));
-        var palette = LevelJson.Deserialize<PaletteDefinition>(Read("palettes/meadow_flat.json"));
-        var level = LevelJson.Deserialize<LevelDefinition>(Read("levels/harbour_village.json"));
-        var ids = LevelJson.Deserialize<TextureSetDefinition>(Read($"ground/{palette.Textures}.json")).Textures
-            .Select((t, i) => (t.Id, i)).ToDictionary(p => p.Id, p => p.i);
-        var sets = level.Foliage.Select(id => LevelJson.Deserialize<FoliageSetDefinition>(Read($"foliage/sets/{id}.json"))).ToList();
-        palette.Grass.PatchTint = "";
-        var plain = GroundMaps.Build(world, palette, ids, level.Seed, sets);
-        var all = Enumerable.Range(0, ground.Tint.Length).ToList();
-        int tinted = all.Count(i => ground.Tint[i] != plain.Tint[i]);
-        int lawn = all.Count(i => ground.Weight(i, grass) >= 0.95f);
-        await Assert.That(tinted).IsBetween(lawn / 10, lawn);
-        await Assert.That(all.Where(i => ground.Weight(i, grass) == 0f).All(i => ground.Tint[i] == plain.Tint[i])).IsTrue();
+        var (_, world, ground, def, _, grass) = Village.Value;
+        int n = ground.Tint.Length;
+        var painted = new GroundMaps { Weights = ground.Weights, Tint = [.. Enumerable.Repeat(System.Numerics.Vector3.One, n)] };
+        var cover = new FoliageResult { CoverColor = [.. Enumerable.Repeat(System.Numerics.Vector3.One, n)] };
+        var lift = LawnPaint.Apply(world, painted, cover, def, new LawnLight(new(0.6f, 0.7f, 0.3f), 7, [grass]));
+        var all = Enumerable.Range(0, n).ToList();
+        var lawn = all.Where(i => ground.Weight(i, grass) >= 0.95f).ToList();
+        await Assert.That(all.Where(i => ground.Weight(i, grass) == 0f)
+            .All(i => painted.Tint[i] == System.Numerics.Vector3.One && cover.CoverColor[i] == System.Numerics.Vector3.One)).IsTrue();
+        await Assert.That(lawn.Count(i => painted.Tint[i].X < 0.8f)).IsBetween(lawn.Count / 10, lawn.Count / 2);
+        await Assert.That(lawn.Count(i => painted.Tint[i].X > 1.05f)).IsBetween(lawn.Count / 10, lawn.Count / 2);
+        await Assert.That(lift.All(l => l is >= 0f and <= 1f)).IsTrue();
+        await Assert.That(lift.Max() - lift.Min()).IsGreaterThan(0.6f);
     }
 }

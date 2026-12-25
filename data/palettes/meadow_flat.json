@@ -22,5 +22,5 @@
   // layout graph roads (levels without a graph have none)
   "path": { "tex": "dirt", "amount": 0.9, "playable": 1 },
   // blades on every grassy patch, in the ground's own colour; the kit's dark tufts would sit in it like weeds
-  "grass": { "replaces": ["k_grass", "k_grass_large"], "patchTint": "#b8f0dc" }
+  "grass": { "replaces": ["k_grass", "k_grass_large"] }
 }
