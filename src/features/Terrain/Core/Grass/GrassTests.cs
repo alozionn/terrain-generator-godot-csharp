@@ -68,6 +68,7 @@ public class GrassTests
         var replaced = GrassMaps.Replaced(def, meshes);
         await Assert.That(replaced).Contains("grass_tall");
         await Assert.That(replaced).Contains("k_grass");
+        await Assert.That(replaced).DoesNotContain("k_grass_leafs");
         await Assert.That(replaced).DoesNotContain("flowers_gold");
         await Assert.That(replaced).DoesNotContain("k_oak");
     }

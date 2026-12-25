@@ -39,7 +39,7 @@ public partial class Terrain : Node3D
 
     /// <summary>Draws a palette's grass as blades; off, the foliage sets' grass clumps show instead. Applies on the next load.</summary>
     public bool BladeGrass { get; set; } = true;
-    /// <summary>The level's blades; null when its palette has no "grass", or with <see cref="BladeGrass"/> off.</summary>
+    /// <summary>The level's blades; null without "grass" in its palette, without compute, or with <see cref="BladeGrass"/> off.</summary>
     public GrassField Grass { get; private set; }
 
     /// <summary>
@@ -132,7 +132,8 @@ public partial class Terrain : Node3D
         var baked = Time.GetTicksMsec();
 
         _ground.Build(World, Ground, _textures, Foliage);
-        var grass = BladeGrass ? palette.Grass : null;
+        // WHY: headless and the Compatibility renderer have no compute: the clumps stay
+        var grass = BladeGrass && RenderingServer.GetRenderingDevice() != null ? palette.Grass : null;
         _foliage.Build(Foliage, grass == null ? HiddenFoliage : [.. HiddenFoliage, .. GrassMaps.Replaced(grass, _meshes)]);
         FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
         GrowGrass(grass);

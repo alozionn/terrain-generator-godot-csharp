@@ -2,7 +2,8 @@
 // and light, so blades grow out of it without an edge and a lawn reads as one soft surface; tips are lighter and catch
 // the sun. Farther blades are fewer and wider (see the kernel), so strokes keep their size on screen.
 // Instance: Y axis = the ground's normal, Z = the way the blade leans. COLOR.rgb = ground colour (linear), COLOR.a = tip
-// colour, sqrt, packed as 8-bit rgb. CUSTOM = (height m, distance it vanishes at, lean 0..1, seed 0..1).
+// colour, sqrt, packed as 8-bit rgb. CUSTOM = (height m, distance it vanishes at, 255 x how far it dries with the field
+// + lean 0..1, seed 0..1).
 // The mesh only says where on the blade a vertex is: UV.y 0 root .. 1 tip, UV.x across 0..1.
 shader_type spatial;
 render_mode cull_disabled;
@@ -53,7 +54,7 @@ void vertex() {
 	float h = max(INSTANCE_CUSTOM.x, min(INSTANCE_CUSTOM.x * pow(widen, grow_power), grown_height));
 	h *= sqrt(grown) * (1.0 + patch_height);
 
-	float y = UV.y, side = UV.x * 2.0 - 1.0, bend = lean * (0.6 + 0.8 * INSTANCE_CUSTOM.z);
+	float y = UV.y, side = UV.x * 2.0 - 1.0, bend = lean * (0.6 + 0.8 * fract(INSTANCE_CUSTOM.z));
 	vec3 p = blade_at(side, y, bend);
 	// The light mesh has vertices at 0, 0.5 and 1 only: the full one slides onto its edges before it takes over, so the
 	// two are the same blade where one replaces the other.
@@ -70,7 +71,7 @@ void vertex() {
 	float gust;
 	VERTEX += foliage_to_local(grass_bend(world, sqrt(swing), sway * h, INSTANCE_CUSTOM.w, TIME, gust), MODEL_MATRIX);
 
-	float dry = field_dryness(root.xz);
+	float dry = field_dryness(root.xz) * floor(INSTANCE_CUSTOM.z) / 255.0; // as the ground does
 	float quiet = smoothstep(calm.x, calm.y, de);
 	v_height = y;
 	v_root = field_dried(COLOR.rgb, dry);

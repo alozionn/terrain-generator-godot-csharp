@@ -20,6 +20,6 @@ public sealed class GrassDefinition
     public string TipTint { get; set; } = "#fff6c8";
     /// <summary>0..1: how far tall grass (the sets' grass clumps) turns from the ground's colour to its own.</summary>
     public float TallColor { get; set; } = 0.5f;
-    /// <summary>Foliage meshes the blades stand in for, by id prefix; generated grass clumps always are.</summary>
+    /// <summary>Foliage meshes the blades stand in for, by id; generated grass clumps always are.</summary>
     public List<string> Replaces { get; set; } = [];
 }

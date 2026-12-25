@@ -5,7 +5,7 @@ namespace Terrain;
 /// <summary>The field's side on the render thread: buffers, textures, indirect MultiMeshes and the compute passes.</summary>
 public partial class GrassField
 {
-    void RtInit(RDShaderFile place, RDShaderFile finalize, Rid scenario)
+    void RtInit(RDShaderFile place, RDShaderFile finalize, GrassSpot spot, byte[] open)
     {
         _rd = RenderingServer.GetRenderingDevice();
         // WHY: headless and the Compatibility renderer have none; the level still runs, without blades
@@ -28,9 +28,9 @@ public partial class GrassField
         const RenderingDevice.DataFormat rgba8 = RenderingDevice.DataFormat.R8G8B8A8Unorm;
         Texture(heights, _world.Samples, RenderingDevice.DataFormat.R32Sfloat);
         foreach (var map in new[] { _maps.Field, _maps.Ground, _maps.Cover, _maps.Tall }) Texture(map, _world.Samples, rgba8);
-        _cleared = Texture(_open, _openSize, RenderingDevice.DataFormat.R8Unorm);
+        _cleared = Texture(open, _openSize, RenderingDevice.DataFormat.R8Unorm);
 
-        var box = new Aabb(new Vector3(0, -50, 0), new Vector3(_world.Size, 200, _world.Size));
+        var box = new Aabb(spot.Origin + new Vector3(0, -50, 0), new Vector3(_world.Size, 200, _world.Size));
         Rid[] blades = new Rid[2], commands = new Rid[2];
         for (int i = 0; i < 2; i++)
         {
@@ -40,7 +40,8 @@ public partial class GrassField
             RenderingServer.MultimeshAllocateData(_mm[i], Capacity, RenderingServer.MultimeshTransformFormat.Transform3D, true, true, true);
             RenderingServer.MultimeshSetMesh(_mm[i], _meshes[i].GetRid());
             RenderingServer.MultimeshSetCustomAabb(_mm[i], box);
-            _inst[i] = RenderingServer.InstanceCreate2(_mm[i], scenario);
+            _inst[i] = RenderingServer.InstanceCreate2(_mm[i], spot.Scenario);
+            RenderingServer.InstanceSetVisible(_inst[i], spot.Visible);
             RenderingServer.InstanceGeometrySetMaterialOverride(_inst[i], _material.GetRid());
             RenderingServer.InstanceGeometrySetCastShadowsSetting(_inst[i], RenderingServer.ShadowCastingSetting.Off);
             RenderingServer.InstanceSetLayerMask(_inst[i], FoliageInstancer.FoliageLayer);
@@ -127,6 +128,11 @@ public partial class GrassField
         RenderingServer.CallOnRenderThread(Callable.From(RtFree));
     }
 
+    void RtShow(bool visible)
+    {
+        foreach (var r in _inst.Where(r => r.IsValid)) RenderingServer.InstanceSetVisible(r, visible);
+    }
+
     void RtFree()
     {
         _live = false;
@@ -136,5 +142,10 @@ public partial class GrassField
             _placeShader, _finShader];
         foreach (var r in own.Where(r => r.IsValid)) _rd.FreeRid(r);
         foreach (var r in _inst.Concat(_mm).Where(r => r.IsValid)) RenderingServer.FreeRid(r);
+        // WHY: the field may enter the tree again and start over
+        _placeSet = _finSet = _sampler = _params = _counters = _stats = _placePipe = _finPipe = _placeShader = _finShader = default;
+        _textures.Clear();
+        Array.Clear(_inst);
+        Array.Clear(_mm);
     }
 }

@@ -22,7 +22,7 @@ public sealed class GrassMaps
 
     /// <summary>Meshes the blades stand in for: the generated grass clumps, and those the palette names.</summary>
     public static HashSet<string> Replaced(GrassDefinition def, FoliageMeshSetDefinition meshes) =>
-        [.. meshes.Meshes.Where(m => m.Scene == "procedural:grass" || def.Replaces.Exists(m.Id.StartsWith)).Select(m => m.Id)];
+        [.. meshes.Meshes.Where(m => m.Scene == "procedural:grass" || def.Replaces.Contains(m.Id)).Select(m => m.Id)];
 
     public static GrassMaps Build(WorldData w, GroundMaps ground, FoliageResult foliage, GrassPaint paint, FoliageMeshSetDefinition meshes)
     {

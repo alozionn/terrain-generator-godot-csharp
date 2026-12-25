@@ -205,7 +205,9 @@ void main() {
 	row[1] = vec4(side.y, n.y, fwd.y, at.y);
 	row[2] = vec4(side.z, n.z, fwd.z, at.z);
 	row[3] = vec4(g, pack_rgb(sqrt(tip)));
-	row[4] = vec4(h, vanish, hc.y, hb.z);
+	// how far the field's dry patches turn the ground here: by its cover up close, wholly where the cover is painted
+	float dries = mix(cv.a, 1.0, c);
+	row[4] = vec4(h, vanish, floor(dries * 255.0 + 0.5) + hc.y * 0.99, hb.z);
 	for (uint k = 0u; k < 5u; k++) {
 		if (bin == 0u) dst_near.d[idx * 5u + k] = row[k];
 		else dst_far.d[idx * 5u + k] = row[k];

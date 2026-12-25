@@ -5,6 +5,9 @@ namespace Terrain;
 /// <summary>What the field needs from the engine's side to place blades: which ground, looking how.</summary>
 internal readonly record struct GrassView(Vector3 Eye, Godot.Collections.Array<Plane> Frustum);
 
+/// <summary>Where the blades' instances go when the field starts.</summary>
+internal readonly record struct GrassSpot(Rid Scenario, Vector3 Origin, bool Visible);
+
 /// <summary>Grass drawn on the GPU around the camera: grass_place.glsl picks the blades, grass_field.gdshader draws them.</summary>
 public partial class GrassField : Node3D
 {
@@ -32,7 +35,7 @@ public partial class GrassField : Node3D
     readonly Rid[] _mm = new Rid[2], _inst = new Rid[2];
     bool _live;
     Transform3D? _placedView;
-    (float, float, float, Vector2) _placedLens;
+    Projection _placedLens;
 
     /// <summary>Blades drawn (full mesh, light mesh) and overflow bits, as of the last <see cref="ReadStats"/>.</summary>
     public (uint Near, uint Far, uint Overflow) Stats { get; private set; }
@@ -51,10 +54,23 @@ public partial class GrassField : Node3D
         _material.SetShaderParameter("mesh_morph", MeshMorph);
         float end = Reach(Octaves - 1);
         _material.SetShaderParameter("calm", new Vector2(end * 0.5f, end * 0.95f));
+        if (IsInsideTree()) Start();
+    }
+
+    // WHY: leaving the tree frees the GPU side, and a terrain may be built before it enters: both start here
+    public override void _EnterTree()
+    {
+        if (_world != null) Start();
+    }
+
+    void Start()
+    {
+        _placedView = null;
         var place = GD.Load<RDShaderFile>("res://src/features/Terrain/grass/grass_place.glsl");
         var finalize = GD.Load<RDShaderFile>("res://src/features/Terrain/grass/grass_finalize.glsl");
-        var scenario = GetWorld3D().Scenario;
-        RenderingServer.CallOnRenderThread(Callable.From(() => RtInit(place, finalize, scenario)));
+        var spot = new GrassSpot(GetWorld3D().Scenario, GlobalPosition, IsVisibleInTree());
+        var open = (byte[])_open.Clone();
+        RenderingServer.CallOnRenderThread(Callable.From(() => RtInit(place, finalize, spot, open)));
     }
 
     /// <summary>How much grass an area of the terrain keeps, 0..1 (local xz metres), easing over the last 0.4 m inside it.</summary>
@@ -107,16 +123,25 @@ public partial class GrassField : Node3D
         return mesh;
     }
 
-    // WHY: after whatever moves the camera
-    public override void _Ready() => ProcessPriority = 1000;
+    public override void _Ready()
+    {
+        // WHY: after whatever moves the camera
+        ProcessPriority = 1000;
+        // WHY: the blades are the RenderingServer's own instances, which don't follow this node
+        VisibilityChanged += () =>
+        {
+            bool visible = IsVisibleInTree();
+            RenderingServer.CallOnRenderThread(Callable.From(() => RtShow(visible)));
+        };
+    }
 
     public override void _Process(double delta)
     {
         var camera = GetViewport().GetCamera3D();
-        if (!_live || camera == null) return;
+        if (!_live || camera == null || !IsVisibleInTree()) return;
         // WHY: the blades picked cover every view within Slack of this one, so a still camera costs no compute at all
         var view = camera.GlobalTransform;
-        var lens = (camera.Fov, camera.Near, camera.Far, GetViewport().GetVisibleRect().Size);
+        var lens = camera.GetCameraProjection();
         if (!_openChanged && _placedView is { } last && lens == _placedLens)
         {
             float moved = view.Origin.DistanceTo(last.Origin);
