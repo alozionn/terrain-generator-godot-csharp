@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "calm_ground",
+  // ground for a board seen from above: a few big rocks, no scree or pebbles.
+  "species": [
+    { "id": "rocks", "meshes": ["calm_rock_1", "calm_rock_2", "calm_rock_3"], "density": 0.4, "spacing": 9, "footprint": 1.6,
+      "height": [0.2, 6], "maxSlope": 40, "playableMargin": 3, "scale": [0.6, 1.1], "tilt": 10, "tintJitter": 0.03,
+      "alignToSlope": 0.4, "sink": [0.15, 0.35],
+      "clusters": { "frequency": 0.05, "threshold": 0.0, "softness": 0.3 } },
+    { "id": "boulders", "meshes": ["calm_rock_1", "calm_rock_2", "calm_rock_3"], "density": 1, "spacing": 6, "footprint": 1.4,
+      "height": [4, 20], "maxSlope": 45, "playableMargin": 3, "scale": [0.5, 0.9], "tilt": 10, "tintJitter": 0.03,
+      "ridge": [-1, -0.15], "alignToSlope": 0.7, "sink": [0.5, 0.9] }
+  ]
+}

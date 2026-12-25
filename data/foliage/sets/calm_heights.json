@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "calm_heights",
+  // The cold slopes beside calm_meadow: the darker of its trees, in groves up to the bare rock. Round crowns only:
+  // pines read as spikes from above.
+  "climate": { "temperature": [0.0, 0.42], "moisture": [0.0, 1.0] },
+  "ground": { "bands": ["grass", "meadow", "hill", "rock"], "tint": "#d4dcc4" },
+  "species": [
+    { "id": "groves", "canopy": 2.4, "meshes": ["calm_2"], "density": 6, "spacing": 5, "footprint": 2.2,
+      "bands": ["grass", "meadow", "hill", "rock"], "height": [1.5, 13], "maxSlope": 38, "playableMargin": 4,
+      "scale": [0.75, 1.1], "tilt": 2, "tintJitter": 0.04, "clusters": { "frequency": 0.03, "threshold": -0.1, "softness": 0.15 } }
+  ]
+}
