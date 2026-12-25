@@ -72,4 +72,23 @@ public class GrassTests
         await Assert.That(replaced).DoesNotContain("flowers_gold");
         await Assert.That(replaced).DoesNotContain("k_oak");
     }
+
+    [Test]
+    public async Task PatchesTintTheLawnAndNothingElse()
+    {
+        var (_, world, ground, _, _, grass) = Village.Value;
+        string Read(string p) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", p));
+        var palette = LevelJson.Deserialize<PaletteDefinition>(Read("palettes/meadow_flat.json"));
+        var level = LevelJson.Deserialize<LevelDefinition>(Read("levels/harbour_village.json"));
+        var ids = LevelJson.Deserialize<TextureSetDefinition>(Read($"ground/{palette.Textures}.json")).Textures
+            .Select((t, i) => (t.Id, i)).ToDictionary(p => p.Id, p => p.i);
+        var sets = level.Foliage.Select(id => LevelJson.Deserialize<FoliageSetDefinition>(Read($"foliage/sets/{id}.json"))).ToList();
+        palette.Grass.PatchTint = "";
+        var plain = GroundMaps.Build(world, palette, ids, level.Seed, sets);
+        var all = Enumerable.Range(0, ground.Tint.Length).ToList();
+        int tinted = all.Count(i => ground.Tint[i] != plain.Tint[i]);
+        int lawn = all.Count(i => ground.Weight(i, grass) >= 0.95f);
+        await Assert.That(tinted).IsBetween(lawn / 10, lawn);
+        await Assert.That(all.Where(i => ground.Weight(i, grass) == 0f).All(i => ground.Tint[i] == plain.Tint[i])).IsTrue();
+    }
 }

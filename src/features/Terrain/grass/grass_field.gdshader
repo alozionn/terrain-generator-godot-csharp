@@ -23,6 +23,8 @@ uniform float sway = 0.45;           // tip sway, x height
 uniform float root_shade : hint_range(0.0, 1.0) = 0.28;
 uniform float gust_sheen : hint_range(0.0, 0.5) = 0.16;
 uniform float patch_light = 0.5; // how much lighter the tall patches of a field are than the short ones
+uniform float round_normal = 0.6; // how far the normal turns toward a blade's edges, so a flat blade shades as a round one
+uniform float thicken : hint_range(0.0, 1.0) = 0.7; // how much of its width a blade keeps when seen edge-on
 uniform float backlight : hint_range(0.0, 1.0) = 0.25;
 
 varying float v_height;
@@ -31,6 +33,7 @@ varying vec3 v_tip;
 varying float v_bake;
 varying float l_bake;
 varying float l_height;
+varying flat vec3 v_lit_at; // view space
 
 vec3 unpack_rgb(float p) {
 	float r = floor(p / 65536.0);
@@ -77,9 +80,19 @@ void vertex() {
 	v_root = field_dried(COLOR.rgb, dry);
 	vec3 tip = unpack_rgb(COLOR.a);
 	v_tip = mix(field_dried(tip * tip, dry) * (1.0 + gust * gust_sheen) * (1.0 + patch_height * patch_light), v_root, quiet);
-	v_root *= mix(1.0 - root_shade, 1.0, quiet);
-	// the ground's normal, rounded a little across the blade up close
-	NORMAL = normalize(vec3(side * 0.35 * (1.0 - straight), 1.0, 0.0));
+	// from afar a dark root is a speck, not depth: it eases off as blades turn into strokes
+	float depth = root_shade * mix(1.0, 0.35, smoothstep(near_distance, near_distance * 3.0, de));
+	v_root *= mix(1.0 - depth, 1.0, quiet);
+	// REF: "Procedural Grass in Ghost of Tsushima" (GDC 2021): blades seen edge-on are pushed out sideways in view space,
+	// so a field looks full from every side; normals are rounded across a blade up close and are the ground's far off
+	vec3 to_eye = normalize(CAMERA_POSITION_WORLD - root);
+	vec3 across = normalize(MODEL_MATRIX[0].xyz);
+	float edge_on = pow(abs(dot(across, to_eye)), 4.0);
+	vec3 right = INV_VIEW_MATRIX[0].xyz * (dot(across, INV_VIEW_MATRIX[0].xyz) < 0.0 ? -1.0 : 1.0);
+	VERTEX += foliage_to_local(right * p.x * w * edge_on * thicken, MODEL_MATRIX);
+	NORMAL = normalize(vec3(side * round_normal * (1.0 - straight), 1.0, 0.0));
+	// a blade is lit or shadowed whole, by the light at its root: shadows on the lawn end in blades, not on a line
+	v_lit_at = (VIEW_MATRIX * vec4(root + vec3(0.0, 0.1, 0.0), 1.0)).xyz;
 	v_bake = terrain_shadow_at(root.xz);
 }
 
@@ -90,6 +103,7 @@ void fragment() {
 	SPECULAR = 0.15;
 	l_bake = v_bake;
 	l_height = v_height;
+	LIGHT_VERTEX = v_lit_at;
 }
 
 void light() {

@@ -44,6 +44,7 @@ layout(push_constant, std430) uniform Push { ivec2 tile0; int level; int pad; } 
 #define COVER_FADE    P.v[11].xy   // as ground.gdshaderinc
 #define COVER_NEAR    P.v[11].z
 #define COVER_FAR     P.v[11].w
+#define COMB          P.v[12].x
 
 #define TAU 6.28318530718
 
@@ -101,6 +102,20 @@ vec2 clump_centre(vec2 p, float size, out ivec2 id) {
 		}
 	}
 	return centre;
+}
+
+// The way the lawn is combed here: a smooth random direction, the same whichever grid asks.
+vec2 combed(vec2 p) {
+	const float size = 7.0;
+	vec2 i = floor(p / size), f = fract(p / size);
+	f = f * f * (3.0 - 2.0 * f);
+	vec2 corner[4];
+	for (int k = 0; k < 4; k++) {
+		ivec2 c = ivec2(i) + ivec2(k & 1, k >> 1);
+		float a = float(pcg3d(uvec3(uint(c.x), uint(c.y), 4096u)).x >> 8u) * (TAU / 16777216.0);
+		corner[k] = vec2(cos(a), sin(a));
+	}
+	return mix(mix(corner[0], corner[1], f.x), mix(corner[2], corner[3], f.x), f.y);
 }
 
 float pack_rgb(vec3 c) {
@@ -185,7 +200,7 @@ void main() {
 	vec4 cv = texture(cover, uv);
 	float c = cv.a * mix(COVER_NEAR, COVER_FAR, smoothstep(COVER_FADE.x, COVER_FADE.y, distance(root, CAM)));
 	g = mix(g, cv.rgb, c);
-	vec3 tip = g * TIP * mix(0.82, 1.18, hk.z);
+	vec3 tip = g * TIP * mix(0.93, 1.07, hk.z);
 	if (is_tall) {
 		vec3 own = texture(tall, uv).rgb;
 		tip = mix(tip, own * own, TALL_COLOR);
@@ -193,6 +208,7 @@ void main() {
 
 	float yaw = hb.x * TAU, clump_yaw = hk.y * TAU;
 	vec2 fd = mix(vec2(cos(yaw), sin(yaw)), vec2(cos(clump_yaw), sin(clump_yaw)), 0.5);
+	fd = mix(fd, combed(pos), COMB);
 	fd = length(fd) > 1e-3 ? normalize(fd) : vec2(1.0, 0.0);
 	vec3 n = normalize(vec3(ground_h(pos - vec2(SAMPLE, 0.0)) - ground_h(pos + vec2(SAMPLE, 0.0)), 2.0 * SAMPLE,
 		ground_h(pos - vec2(0.0, SAMPLE)) - ground_h(pos + vec2(0.0, SAMPLE))));

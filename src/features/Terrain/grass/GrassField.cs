@@ -11,7 +11,7 @@ internal readonly record struct GrassSpot(Rid Scenario, Vector3 Origin, bool Vis
 /// <summary>Grass drawn on the GPU around the camera: grass_place.glsl picks the blades, grass_field.gdshader draws them.</summary>
 public partial class GrassField : Node3D
 {
-    const int ParamVec4 = 12, Octaves = 4, Capacity = 300_000;
+    const int ParamVec4 = 13, Octaves = 4, Capacity = 300_000;
     /// <summary>Metres the camera may move, or the edge of the view swing, before blades are picked again.</summary>
     const float Slack = 2f;
     const float TopDown = FoliageMeshes.TopDown;
@@ -50,6 +50,7 @@ public partial class GrassField : Node3D
         _material.SetShaderParameter("blade_width", def.Width);
         _material.SetShaderParameter("near_distance", def.Near);
         _material.SetShaderParameter("max_widen", def.MaxWiden);
+        _material.SetShaderParameter("root_shade", def.RootShade);
         _material.SetShaderParameter("view_top_down", TopDown);
         _material.SetShaderParameter("mesh_morph", MeshMorph);
         float end = Reach(Octaves - 1);
@@ -171,6 +172,7 @@ public partial class GrassField : Node3D
         p.AddRange([tip.X, tip.Y, tip.Z, 2f]);
         // WHY: ground.gdshaderinc's cover_fade, cover_near and cover_far
         p.AddRange([25f, 140f, 0.3f, 0.85f]);
+        p.AddRange([_def.Comb, 0f, 0f, 0f]);
         var bytes = new byte[ParamVec4 * 16];
         Buffer.BlockCopy(p.ToArray(), 0, bytes, 0, bytes.Length);
         return bytes;
