@@ -72,7 +72,7 @@ void vertex() {
 
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float gust;
-	VERTEX += foliage_to_local(grass_bend(world, sqrt(swing), sway * h, INSTANCE_CUSTOM.w, TIME, gust), MODEL_MATRIX);
+	VERTEX += foliage_to_local(grass_bend(world, p.y * h, sqrt(swing), sway, INSTANCE_CUSTOM.w, TIME, gust), MODEL_MATRIX);
 
 	float dry = field_dryness(root.xz) * floor(INSTANCE_CUSTOM.z) / 255.0; // as the ground does
 	float quiet = smoothstep(calm.x, calm.y, de);

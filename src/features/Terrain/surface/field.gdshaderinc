@@ -16,7 +16,7 @@ global uniform float gust_scale;     // cycles per metre of the rolling gusts
 global uniform float field_dry;      // 0..1: how far the dry patches turn toward straw
 global uniform float field_tall;     // 0..0.6: ± height of the tall and short patches
 
-// How hard the wind pushes, 1 in a normal wind: with its speed squared, so only a storm lays a field flat.
+// How hard the wind pushes, 1 in a normal wind: with its speed squared, so only a storm bends a field right over.
 float field_force() {
 	return min(wind_speed * wind_speed, 4.0);
 }

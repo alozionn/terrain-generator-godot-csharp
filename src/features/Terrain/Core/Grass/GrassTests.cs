@@ -54,6 +54,19 @@ public class GrassTests
     }
 
     [Test]
+    public async Task TheClearMarginIsTheSameOnEverySideOfTheBoard()
+    {
+        var w = Village.Value.World;
+        var board = new PlayableField(w, 1);
+        int c = w.Cells / 2, z = Enumerable.Range(0, w.Cells).First(z => w.IsPlayable(c, z));
+        while (w.IsPlayable(c, z)) z++;
+        int first = Enumerable.Range(0, w.Cells).First(z => w.IsPlayable(c, z));
+        float x = (c + 0.5f) * w.CellSize;
+        await Assert.That(board.At(x, z * w.CellSize)).IsEqualTo(0f);
+        await Assert.That(board.At(x, z * w.CellSize + 1f)).IsEqualTo(board.At(x, first * w.CellSize - 1f)).Within(0.01f);
+    }
+
+    [Test]
     public async Task TheVillageSetsKeepTheirGrassOffTheBoard()
     {
         string[] grassy = ["forest_grass", "forest_blades", "golden_grass", "short_grass",
@@ -98,7 +111,8 @@ public class GrassTests
         int n = ground.Tint.Length;
         var painted = new GroundMaps { Weights = ground.Weights, Tint = [.. Enumerable.Repeat(System.Numerics.Vector3.One, n)] };
         var cover = new FoliageResult { CoverColor = [.. Enumerable.Repeat(System.Numerics.Vector3.One, n)] };
-        var lift = LawnPaint.Apply(world, painted, cover, def, new LawnLight(new(0.6f, 0.7f, 0.3f), 7, [grass], new PlayableField(world, 7)));
+        var light = new LawnLight(new(0.6f, 0.7f, 0.3f), 7, [grass], new PlayableField(world, 7));
+        var lift = LawnPaint.Apply(world, painted, cover, def, light);
         var all = Enumerable.Range(0, n).ToList();
         var lawn = all.Where(i => ground.Weight(i, grass) >= 0.95f).ToList();
         await Assert.That(all.Where(i => ground.Weight(i, grass) == 0f)

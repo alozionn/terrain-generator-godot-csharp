@@ -18,9 +18,11 @@ public sealed class PlayableField
         for (int z = 0; z < n; z++)
             for (int x = 0; x < n; x++)
             {
-                int cx = Math.Min(w.Cells - 1, x / w.SamplesPerCell),
-                    cz = Math.Min(w.Cells - 1, z / w.SamplesPerCell);
-                _d[z * n + x] = w.IsPlayable(cx, cz) ? 0f : 1e6f;
+                // WHY: a sample on the line between cells is on the board if any cell it touches is
+                int cx = Math.Min(w.Cells - 1, x / w.SamplesPerCell), cz = Math.Min(w.Cells - 1, z / w.SamplesPerCell);
+                int bx = Math.Max(0, x - 1) / w.SamplesPerCell, bz = Math.Max(0, z - 1) / w.SamplesPerCell;
+                bool board = w.IsPlayable(cx, cz) || w.IsPlayable(bx, cz) || w.IsPlayable(cx, bz) || w.IsPlayable(bx, bz);
+                _d[z * n + x] = board ? 0f : 1e6f;
             }
         const float diag = 1.41421356f;
         for (int pass = 0; pass < 2; pass++)
