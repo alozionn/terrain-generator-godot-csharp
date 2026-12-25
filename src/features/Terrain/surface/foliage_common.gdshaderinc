@@ -65,12 +65,13 @@ vec3 foliage_to_local(vec3 push, mat4 model) {
 
 
 // World-space wind push of a point at height factor h (0 root .. 1 top), in metres of sway: the gust that is rolling
-// over its root (field.gdshaderinc) bends it downwind.
-vec3 foliage_wind(vec3 world, vec3 origin, float h, float sway, float time) {
+// over its root (field.gdshaderinc) bends it downwind, at the same moment as the grass around it. pace: how fast it
+// springs (1 = grass, about half for a tree).
+vec3 foliage_wind(vec3 origin, float h, float sway, float time, float pace) {
 	vec2 dir = normalize(wind_direction);
 	float gust = field_gust(origin.xz, time);
 	// springs back against the wind between gusts, each plant in its own time
-	float spring = sin(time * wind_speed * 1.7 + dot(origin.xz, vec2(0.37, 0.61))) * (0.12 + 0.18 * gust);
+	float spring = sin(time * pace * wind_speed * 1.7 + dot(origin.xz, vec2(0.37, 0.61))) * (0.12 + 0.18 * gust);
 	float bend = sway * (0.3 + 0.7 * gust + spring) * h * h;
 	return vec3(dir.x, 0.0, dir.y) * bend;
 }

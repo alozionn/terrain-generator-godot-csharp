@@ -199,10 +199,10 @@ void main() {
 	// what the ground shader paints here at this distance (its cover comes in with distance), so roots melt into it
 	// a tuft takes its colour from a spot nearby, as a brush loaded there would: the paint's edges break into strokes
 	vec2 dab = map_uv(pos + (vec2(hk.z, hk.x) * 2.0 - 1.0) * DAB);
-	if (texture(field, dab).r > 0.9) uv = dab;
-	vec3 g = texture(ground, uv).rgb;
+	if (texture(field, dab).r <= 0.9) dab = uv;
+	vec3 g = texture(ground, dab).rgb;
 	g *= g;
-	vec4 cv = texture(cover, uv);
+	vec4 cv = texture(cover, dab);
 	float c = cv.a * mix(COVER_NEAR, COVER_FAR, smoothstep(COVER_FADE.x, COVER_FADE.y, distance(root, CAM)));
 	g = mix(g, cv.rgb, c);
 	vec3 tip = g * TIP * mix(0.93, 1.07, hk.z);

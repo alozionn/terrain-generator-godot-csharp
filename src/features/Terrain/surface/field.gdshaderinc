@@ -1,7 +1,7 @@
 // What a field of grass shares, wherever it is drawn: the travelling wind, and the patches that vary its colour and
 // height. Included by foliage_common.gdshaderinc (grass clumps, authored foliage, the GPU grass field) and by the ground,
 // whose cover colour carries the same field on past where blades stop, so near blades and the far carpet agree.
-// Two small textures (FieldMaps.cs) carry the patches and gusts, so a grass vertex pays two reads, not noise maths.
+// Two small textures (FieldMaps.cs) carry the patches and gusts, so a grass vertex pays three reads, not noise maths.
 
 // The patch map and gust noise, written by the terrain node (FieldMaps.cs).
 global uniform sampler2D field_map;

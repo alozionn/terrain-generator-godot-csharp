@@ -84,7 +84,7 @@ void vertex() {
 	float h = clamp(VERTEX.y / model_height, 0.0, 1.5);
 	v_height = clamp(h, 0.0, 1.0);
 	float t = TIME * sway_speed;
-	vec3 push = foliage_wind(world, origin, h, sway, t);
+	vec3 push = foliage_wind(origin, h, sway, TIME, sway_speed);
 	push += flutter * h * vec3(sin(t * 2.6 + world.x * 1.3 + world.y * 0.9), sin(t * 2.1 + world.z * 1.2) * 0.5, cos(t * 2.9 + world.z * 1.1));
 	VERTEX += foliage_to_local(push, MODEL_MATRIX);
 
