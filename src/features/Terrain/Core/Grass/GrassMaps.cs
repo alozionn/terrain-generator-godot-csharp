@@ -6,7 +6,7 @@ namespace Terrain;
 /// By ground texture: whether blades grow on it, its average linear colour. By sample: how high the lawn's mound stands.
 /// And where the board is, which the definition may keep clear.
 /// </summary>
-public sealed record GrassPaint(bool[] Grows, Vector3[] Colour, float[] Lift, PlayableField Board, GrassDefinition Def);
+public sealed record GrassPaint(bool[] Grows, Vector3[] Colour, float[] Lift, PlayableField Board, GrassDefinition Def, uint Seed);
 
 /// <summary>What the blades read, four bytes a sample: the grass field's textures.</summary>
 public sealed class GrassMaps
@@ -37,8 +37,11 @@ public sealed class GrassMaps
         {
             Field = new byte[n * n * 4], Ground = new byte[n * n * 4], Cover = new byte[n * n * 4], Tall = new byte[n * n * 4],
         };
+        var drifts = new Noise(Seeds.Derive(paint.Seed, "drifts"));
+        var clusters = paint.Def.Clusters;
         for (int i = 0; i < n * n; i++)
         {
+            float x = i % n * w.SampleSpacing, z = i / n * w.SampleSpacing;
             float grows = 0;
             var c = Vector3.Zero;
             for (int k = 0; k < paint.Grows.Length; k++)
@@ -47,8 +50,11 @@ public sealed class GrassMaps
                 if (paint.Grows[k]) grows += weight;
                 c += paint.Colour[k] * weight;
             }
-            float open = paint.Board.Open(i % n * w.SampleSpacing, i / n * w.SampleSpacing, paint.Def.PlayableFade);
-            maps.Field[i * 4] = Maths.ToByte(Maths.SmoothStep(0.4f, 0.9f, grows) * Maths.Lerp(paint.Def.PlayableDensity, 1f, open));
+            float keep = Maths.Lerp(paint.Def.PlayableDensity, 1f, paint.Board.Open(x, z, paint.Def.PlayableFade));
+            if (clusters.Threshold > -1f)
+                keep *= Maths.SmoothStep(clusters.Threshold, clusters.Threshold + MathF.Max(1e-3f, clusters.Softness),
+                    drifts.Fbm(x * clusters.Frequency, z * clusters.Frequency, 2));
+            maps.Field[i * 4] = Maths.ToByte(Maths.SmoothStep(0.4f, 0.9f, grows) * keep);
             maps.Field[i * 4 + 1] = Maths.ToByte(share[i]);
             maps.Field[i * 4 + 2] = Maths.ToByte(height[i] / MaxHeight);
             maps.Field[i * 4 + 3] = Maths.ToByte(paint.Lift[i]);

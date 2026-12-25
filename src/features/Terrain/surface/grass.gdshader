@@ -16,7 +16,7 @@ uniform vec3 head_color : source_color = vec3(0.95, 0.82, 0.3);
 uniform float root_ao : hint_range(0.0, 1.0) = 0.35;
 uniform float backlight : hint_range(0.0, 1.0) = 0.35;
 group_uniforms blade_wind;
-uniform float wind_strength = 0.24; // tip sway, x height, in a normal wind
+uniform float wind_strength = 0.15; // tip sway, x height, in a normal wind
 uniform float gust_sheen : hint_range(0.0, 0.5) = 0.18; // how much paler tips turn while a gust bends them
 group_uniforms shading;
 uniform float up_normal : hint_range(0.0, 1.0) = 0.85; // bend normals toward the sky so clumps read as soft masses

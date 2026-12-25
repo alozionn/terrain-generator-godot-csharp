@@ -71,21 +71,21 @@ vec3 foliage_wind(vec3 origin, float h, float sway, float time, float pace) {
 	vec2 dir = normalize(wind_direction);
 	float gust = field_gust(origin.xz, time);
 	// springs back against the wind between gusts, each plant in its own time
-	float spring = sin(time * pace * wind_speed * 1.7 + dot(origin.xz, vec2(0.37, 0.61))) * (0.12 + 0.18 * gust);
+	float spring = sin(time * pace * wind_speed * 1.2 + dot(origin.xz, vec2(0.37, 0.61))) * (0.07 + 0.1 * gust);
 	float bend = sway * sqrt(field_force()) * (0.3 + 0.7 * gust + spring) * h * h;
 	return vec3(dir.x, 0.0, dir.y) * bend;
 }
 
 // A grass blade's bend at height h (0 root .. 1 tip), world space: a steady lean in calm air, deeper where a gust is
-// passing, plus a quick flutter of its own (seed 0..1 sets its phase). rise: metres of this point above the root; strength: the tip's push in a
+// passing, plus a slow ripple of its own (seed 0..1 sets its phase). rise: metres of this point above the root; strength: the tip's push in a
 // full gust as a share of its height. The blade turns over without stretching, however hard it blows. gust returns the
 // gust there, for shading: bent blades show their lighter backs, so a gust passing reads as a bright wave.
 vec3 grass_bend(vec3 world, float rise, float h, float strength, float seed, float time, out float gust) {
 	vec2 dir = normalize(wind_direction);
 	gust = field_gust(world.xz, time);
 	// the ripple runs downwind too, neighbours nearly in step
-	float flutter = sin(time * wind_speed * 2.6 - dot(world.xz, dir) * 0.9 + seed * 1.5);
-	float bend = strength * field_force() * (0.25 + gust * 0.75 + flutter * (0.05 + 0.1 * gust)) * h;
+	float flutter = sin(time * wind_speed * 1.5 - dot(world.xz, dir) * 0.9 + seed * 1.5);
+	float bend = strength * field_force() * (0.25 + gust * 0.75 + flutter * (0.04 + 0.05 * gust)) * h;
 	float upright = 1.0 / sqrt(1.0 + bend * bend);
 	return rise * vec3(dir.x * bend * upright, upright - 1.0, dir.y * bend * upright);
 }

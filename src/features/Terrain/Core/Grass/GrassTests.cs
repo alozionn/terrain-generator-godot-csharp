@@ -21,7 +21,7 @@ public class GrassTests
         var foliage = FoliageStage.Run(world, sets, level.Seed);
         var paint = new GrassPaint([.. textures.Select(t => palette.Grass.Textures.Contains(t.Id))],
             [.. textures.Select(t => Maths.ToLinear(LevelJson.ParseColor(t.Procedural[0])))], new float[world.Samples * world.Samples],
-            new PlayableField(world, level.Seed), palette.Grass);
+            new PlayableField(world, level.Seed), palette.Grass, level.Seed);
         return (GrassMaps.Build(world, ground, foliage, paint, meshes), world, ground, palette.Grass, meshes, ids["grass"]);
     }
 
@@ -35,7 +35,7 @@ public class GrassTests
     }
 
     [Test]
-    public async Task TheBoardStaysClearAndGrassReturnsAroundIt()
+    public async Task TheBoardStaysClearAndGrassGathersInDriftsAroundIt()
     {
         var (maps, w, ground, _, _, grass) = Village.Value;
         var board = new PlayableField(w, 1);
@@ -50,7 +50,9 @@ public class GrassTests
         await Assert.That(onBoard.Count).IsGreaterThan(1000);
         await Assert.That(onBoard.All(b => b == 0)).IsTrue();
         await Assert.That(far.Count).IsGreaterThan(1000);
-        await Assert.That(far.All(b => b == 255)).IsTrue();
+        // WHY: open ground between the drifts is the point: a field that is all grass drowns the board
+        await Assert.That(far.Count(b => b == 255)).IsBetween(far.Count / 6, far.Count * 6 / 10);
+        await Assert.That(far.Count(b => b == 0)).IsBetween(far.Count / 6, far.Count * 7 / 10);
     }
 
     [Test]

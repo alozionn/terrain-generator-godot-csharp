@@ -1,6 +1,6 @@
 namespace Terrain;
 
-/// <summary>A palette's "grass": blades growing wherever the ground shows a grass texture, in the ground's own colour.</summary>
+/// <summary>A palette's "grass": blades growing where the ground shows a grass texture, in the ground's own colour.</summary>
 public sealed class GrassDefinition
 {
     /// <summary>Ground texture ids that grow blades.</summary>
@@ -18,6 +18,8 @@ public sealed class GrassDefinition
     public float TipLight { get; set; } = 1.2f;
     /// <summary>0..1: how much darker than the ground the roots are, where the blades shade each other.</summary>
     public float RootShade { get; set; } = 0.3f;
+    /// <summary>Noise that gathers the grass into drifts with open ground between them, as a species' clusters.</summary>
+    public ClusterDefinition Clusters { get; set; } = new();
     /// <summary>Share of the grass on playable cells, as a species' <see cref="SpeciesDefinition.PlayableDensity"/>.</summary>
     public float PlayableDensity { get; set; } = 1f;
     /// <summary>0..1: how strong the paint of the mounds is on playable cells.</summary>
