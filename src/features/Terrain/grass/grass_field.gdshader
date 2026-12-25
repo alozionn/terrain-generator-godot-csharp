@@ -88,7 +88,9 @@ void vertex() {
 	vec3 to_eye = normalize(CAMERA_POSITION_WORLD - root);
 	vec3 across = normalize(MODEL_MATRIX[0].xyz);
 	float edge_on = pow(abs(dot(across, to_eye)), 4.0);
-	vec3 right = INV_VIEW_MATRIX[0].xyz * (dot(across, INV_VIEW_MATRIX[0].xyz) < 0.0 ? -1.0 : 1.0);
+	// square to the line of sight of this very blade: with the camera's own right, blades off centre would shrink instead
+	vec3 right = normalize(cross(INV_VIEW_MATRIX[1].xyz, to_eye));
+	right *= dot(across, right) < 0.0 ? -1.0 : 1.0;
 	VERTEX += foliage_to_local(right * p.x * w * edge_on * thicken, MODEL_MATRIX);
 	NORMAL = normalize(vec3(side * round_normal * (1.0 - straight), 1.0, 0.0));
 	// a blade is lit or shadowed whole, by the light at its root: shadows on the lawn end in blades, not on a line

@@ -85,7 +85,7 @@ public partial class Terrain : Node3D
 
     public void LoadLevel(string path) => Apply(Read<LevelDefinition>(path));
 
-    /// <summary>Generates and redraws everything for this level.</summary>
+    /// <summary>Generates and redraws everything for this level, where the node stands now: place it first.</summary>
     /// <param name="layout">Use this layout instead of reading the level's layout file (and keep using it for rerolls
     /// and palette changes until the next level without one).</param>
     public void Apply(LevelDefinition level, LayoutDefinition layout = null)
