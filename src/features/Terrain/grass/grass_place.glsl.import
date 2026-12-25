@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c3643jwh6ubpx"
+path="res://.godot/imported/grass_place.glsl-31604ab3a4d166873cc7d9f015d245cd.res"
+
+[deps]
+
+source_file="res://src/features/Terrain/grass/grass_place.glsl"
+dest_files=["res://.godot/imported/grass_place.glsl-31604ab3a4d166873cc7d9f015d245cd.res"]
+
+[params]
+

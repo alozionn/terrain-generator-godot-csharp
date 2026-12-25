@@ -20,5 +20,7 @@
   // beaches on the mountain)
   "erosion": { "crestRock": 1.2, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.75, "shade": 0.18 },
   // layout graph roads (levels without a graph have none)
-  "path": { "tex": "dirt", "amount": 0.9, "playable": 1 }
+  "path": { "tex": "dirt", "amount": 0.9, "playable": 1 },
+  // blades on every grassy patch, in the ground's own colour; the kit's dark tufts would sit in it like weeds
+  "grass": { "replaces": ["k_grass"] }
 }

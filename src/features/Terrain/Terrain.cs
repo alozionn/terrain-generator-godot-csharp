@@ -26,6 +26,7 @@ public partial class Terrain : Node3D
     GroundRenderer _ground;
     FoliageInstancer _foliage;
     ZoneGrid _grid;
+    FoliageMeshSetDefinition _meshes;
     Placements _placements;
     bool _reloadMeshes;
     // WHY: a layout handed to Apply instead of the level's file (the layout editor's unsaved one); rerolls keep it
@@ -35,6 +36,11 @@ public partial class Terrain : Node3D
     /// Profiling: foliage meshes whose id starts with one of these are generated but not drawn (the demo's --skip).
     /// </summary>
     public string[] HiddenFoliage { get; set; } = [];
+
+    /// <summary>Draws a palette's grass as blades; off, the foliage sets' grass clumps show instead. Applies on the next load.</summary>
+    public bool BladeGrass { get; set; } = true;
+    /// <summary>The level's blades; null when its palette has no "grass", or with <see cref="BladeGrass"/> off.</summary>
+    public GrassField Grass { get; private set; }
 
     /// <summary>
     /// Scales every foliage mesh's version distances (lightBeyond, solidBeyond); large values keep full detail. The
@@ -98,8 +104,8 @@ public partial class Terrain : Node3D
         {
             _ground ??= new GroundRenderer(this);
             _foliage ??= new FoliageInstancer(this);
-            _foliage.LoadMeshes(Read<FoliageMeshSetDefinition>($"{DataRoot}/foliage/meshes.json")
-                ?? new FoliageMeshSetDefinition(), VersionScale);
+            _meshes = Read<FoliageMeshSetDefinition>($"{DataRoot}/foliage/meshes.json") ?? new FoliageMeshSetDefinition();
+            _foliage.LoadMeshes(_meshes, VersionScale);
         }
         _reloadMeshes = false;
         var sets = new List<FoliageSetDefinition>();
@@ -126,8 +132,10 @@ public partial class Terrain : Node3D
         var baked = Time.GetTicksMsec();
 
         _ground.Build(World, Ground, _textures, Foliage);
-        _foliage.Build(Foliage, HiddenFoliage);
+        var grass = BladeGrass ? palette.Grass : null;
+        _foliage.Build(Foliage, grass == null ? HiddenFoliage : [.. HiddenFoliage, .. GrassMaps.Replaced(grass, _meshes)]);
         FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
+        GrowGrass(grass);
         _grid ??= new ZoneGrid(this);
         _grid.Build(World, Zones);
         _grid.SetVisible(ShowGrid);
@@ -151,6 +159,23 @@ public partial class Terrain : Node3D
         foreach (var issue in Issues) GD.PushWarning($"[Terrain] {issue}");
         Generated?.Invoke();
     }
+
+    void GrowGrass(GrassDefinition def)
+    {
+        Grass?.QueueFree();
+        Grass = null;
+        if (def == null) return;
+        bool[] grows = [.. _textures.Ids.OrderBy(t => t.Value).Select(t => def.Textures.Contains(t.Key))];
+        var paint = new GrassPaint(grows, _textures.AverageColours());
+        Grass = new GrassField { Name = "Grass" };
+        AddChild(Grass);
+        Grass.Build(World, GrassMaps.Build(World, Ground, Foliage, paint, _meshes), def);
+        foreach (var p in Placements) SetGrass(new Rect2I(p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1]), 0f);
+    }
+
+    /// <summary>How much grass these cells keep, 0..1, from now on: 0 under a building that was just placed, 1 when it goes.</summary>
+    public void SetGrass(Rect2I cells, float amount) =>
+        Grass?.SetOpen(new Rect2((Vector2)cells.Position * World.CellSize, (Vector2)cells.Size * World.CellSize), amount);
 
     /// <summary>Same level, new seed.</summary>
     public void Reroll(uint seed)

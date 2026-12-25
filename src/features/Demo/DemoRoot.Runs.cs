@@ -155,11 +155,11 @@ public partial class DemoRoot
         GD.Print($"[Demo] {1000 / ms:F0} fps ({ms:F2} ms), GPU {_shotGpu / _shotSamples:F2} ms, " +
                  $"CPU {_shotCpu / _shotSamples:F2} ms, {Primitives()}");
         if (_sky != null && _sky.Active) GD.Print($"[Sky] {_sky.Effect.ProfileReport()}");
-        if (IsInstanceValid(_gpuGrass))
+        if (_terrain.Grass is { } grass)
         {
-            _gpuGrass.ReadStats();
-            var s = _gpuGrass.Stats;
-            GD.Print($"[Demo] GPU grass: {s.hi} near, {s.lo} far blades, overflow bits {s.overflow}");
+            grass.ReadStats();
+            var (near, far, overflow) = grass.Stats;
+            GD.Print($"[Demo] grass: {near} near, {far} far blades, overflow bits {overflow}");
         }
         GetTree().Quit();
         _shotClock = -1;

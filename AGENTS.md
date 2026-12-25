@@ -16,7 +16,6 @@ for the area you touch (generator, layout graphs, foliage, lighting and shadows,
 | `src/features/Ocean/` | The FFT ocean, **vendored** from `godot_tech/ocean` (`vendor.json`, read-only here: change it there and re-vendor). | yes |
 | `src/features/Sky/` | The volumetric sky, **vendored** from `godot_tech/sky` (`vendor.json`, read-only here: change it there and re-vendor). Only the demo uses it; the terrain does not depend on it. | yes |
 | `src/features/Demo/` | The showcase: orbit camera, options panel, the level's cameras, `--shot`/`--shots`/`--perf`. Main scene `main.tscn`. | yes |
-| `src/features/GpuGrass/` | The GPU grass field experiment the demo can draw with (`--gpugrass`). | yes |
 | `src/dev/` | Layout editor, stage capture, perf probe, texture packer, Terrain3D comparison. Nothing outside it references it. | no |
 | `data/`, `assets/` | Levels, layouts, palettes, lighting, foliage sets and meshes; models and textures. Content is data. | yes |
 | `tests/Terrain.Tests/` | The TUnit project and `GuardTests`; the tests sit beside the code they test as `*Tests.cs`. | no |

@@ -25,14 +25,9 @@ public partial class DemoRoot : Node3D
     // WHY: the level's "views" (demo-only camera hints in the level file): keys 1-9 jump to them, --view takes one
     // by id, --shots dir saves a frame of each and quits
     readonly List<(string id, float[] view, float fov)> _views = [];
-    // WHY: --gpugrass: the GPU grass field (features/GpuGrass) draws the clump grass instead of the instancer
-    GpuGrass _gpuGrass;
-    bool _gpuOn;
-    bool _grassOff;
     string _levelPath;
-    FoliageMeshSetDefinition _meshSet;
 
-    string GrassMode => _gpuOn ? "GPU field" : _grassOff ? "none" : "clumps";
+    string GrassMode => _terrain.Grass != null ? "blades" : "clumps";
 
     public override void _Ready()
     {
@@ -61,13 +56,11 @@ public partial class DemoRoot : Node3D
         if (Flag("--nodebugmenu")) GetNodeOrNull<CanvasLayer>("/root/DebugMenu")?.Hide();
         // WHY: --skip a,b leaves out foliage meshes whose id starts with one of these, to see what each costs
         if (Arg("--skip") is { } skip) _terrain.HiddenFoliage = skip.Split(',', StringSplitOptions.RemoveEmptyEntries);
-        // WHY: --gpugrass starts with the GPU grass field on
+        // WHY: --clumps draws the foliage sets' grass clumps instead of the blades, to compare the two
         _levelPath = levelArg ?? _terrain.LevelPath;
-        if (Flag("--gpugrass"))
+        if (Flag("--clumps"))
         {
-            _gpuOn = true;
-            HideClumps(true);
-            // WHY: redraw without the clumps
+            _terrain.BladeGrass = false;
             if (levelArg == null) _terrain.LoadLevel(_levelPath);
         }
         // WHY: --treescale x scales the trees' version distances (the panel's Tree switch distance)
@@ -96,25 +89,9 @@ public partial class DemoRoot : Node3D
         BuildPanel();
     }
 
-    /// <summary>
-    /// The clump grass meshes leave the instancer while the GPU grass field draws them, and come back after.
-    /// </summary>
-    void HideClumps(bool hide)
-    {
-        _meshSet ??= LevelJson.Deserialize<FoliageMeshSetDefinition>(
-            FileAccess.GetFileAsString("res://data/foliage/meshes.json"));
-        var grass = new HashSet<string>(GpuGrass.GrassMeshes(_meshSet));
-        var hidden = new List<string>(Array.FindAll(_terrain.HiddenFoliage, id => !grass.Contains(id)));
-        if (hide) hidden.AddRange(grass);
-        _terrain.HiddenFoliage = [.. hidden];
-    }
-
-    /// <summary>"clumps", "GPU field" or "none" (no blades at all, to see what the grass adds).</summary>
     void SetGrass(string mode)
     {
-        _gpuOn = mode == "GPU field";
-        _grassOff = mode == "none";
-        HideClumps(mode != "clumps");
+        _terrain.BladeGrass = mode == "blades";
         KeepCamera(() => _terrain.LoadLevel(_levelPath));
     }
 
@@ -174,15 +151,6 @@ public partial class DemoRoot : Node3D
     void OnGenerated()
     {
         if (_terrain.World == null) return;
-        // WHY: a fresh field for every generated level (the old one frees its GPU resources as it leaves the tree)
-        _gpuGrass?.QueueFree();
-        _gpuGrass = null;
-        if (_gpuOn)
-        {
-            _gpuGrass = new GpuGrass();
-            AddChild(_gpuGrass);
-            _gpuGrass.Build(_terrain.World, _terrain.Foliage, _meshSet);
-        }
         _focus = new Vector3(_terrain.World.Size * 0.5f, 0, _terrain.World.Size * 0.5f);
         _distance = _terrain.World.Size * Zoom;
         UpdateCamera();

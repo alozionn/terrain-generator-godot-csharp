@@ -106,6 +106,20 @@ internal sealed class GroundTextures
         return t;
     }
 
+    /// <summary>Each texture's average linear colour, by index: its smallest mip.</summary>
+    public System.Numerics.Vector3[] AverageColours()
+    {
+        var colours = new System.Numerics.Vector3[Count];
+        for (int i = 0; i < colours.Length; i++)
+        {
+            var small = (Image)AlbedoHeight(i).Duplicate();
+            small.Resize(1, 1, Image.Interpolation.Trilinear);
+            var c = small.GetPixel(0, 0).SrgbToLinear();
+            colours[i] = new System.Numerics.Vector3(c.R, c.G, c.B);
+        }
+        return colours;
+    }
+
     static Image LoadImage(string path)
     {
         var img = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path)?.GetImage() : null;
