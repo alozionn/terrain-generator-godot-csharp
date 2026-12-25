@@ -39,7 +39,7 @@
       "bands": ["grass", "meadow", "hill"], "height": [1.0, 40], "maxSlope": 38, "avoidPlayable": false,
       "playableDensity": 0.6, "scale": [0.8, 1.25], "tilt": 8, "tintJitter": 0.1 },
     { "id": "clover", "underCanopy": 0, "meshes": ["clover_1", "clover_2"], "density": 10, "spacing": 0.9,
-      "bands": ["grass", "meadow"], "height": [1.0, 40], "maxSlope": 25, "avoidPlayable": false, "playableDensity": 0.4,
+      "bands": ["grass", "meadow"], "height": [1.0, 40], "maxSlope": 25, "avoidPlayable": false, "playableDensity": 0,
       "scale": [0.7, 1.2], "clusters": { "frequency": 0.1, "threshold": 0.2, "softness": 0.2 } }
   ]
 }
