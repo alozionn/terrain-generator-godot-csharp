@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "deepwood",
+  // Land to every edge and hills beyond it: a clearing in a forest, with no sea in sight.
+  "falloff": { "kind": "none", "landHeight": 2.0 },
+  "stamps": [
+    { "type": "hill", "at": [0.12, 0.2], "radius": 55, "height": 9 },
+    { "type": "hill", "at": [0.9, 0.3], "radius": 50, "height": 11 },
+    { "type": "hill", "at": [0.55, 0.02], "radius": 60, "height": 10 },
+    { "type": "hill", "at": [0.08, 0.85], "radius": 45, "height": 6 }
+  ],
+  "detail": { "amplitude": 1.2, "frequency": 0.03, "octaves": 5, "warp": 12 },
+  "erosion": { "strength": 3, "gullyWeight": 0.5, "frequency": 0.05, "octaves": 4, "gain": 0.5, "detail": 1.5,
+               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 2.5 },
+  "rivers": [
+    { "id": "brook", "points": [[-0.05, 0.42], [0.2, 0.52], [0.34, 0.7], [0.6, 0.72], [0.78, 0.6], [1.05, 0.66]],
+      "width": 9, "depth": 2.6, "bank": 6, "wander": 5,
+      "bridge": { "scene": "res://assets/props/bridge.glb", "cells": [7, 2], "fit": false, "elevation": 0.08 } }
+  ],
+  "surround": { "reach": 640, "spacing": 8, "hills": 34, "frequency": 0.006, "blend": 110, "foliage": ["far_forest"], "foliageReach": 170, "canopy": 7 },
+  "graph": {
+    "note": "A forest level: the road comes in from the south, crosses a brook, reaches the glade (the board) and splits round a wooded knoll to the way out in the north. A charcoal burners' clearing in the west, a ring of stones in the east, small clearings off the road.",
+    "orient": "flip",
+    "maxGrade": 0.14,
+    "walls": { "height": 5, "width": 13, "ragged": 4, "noise": 0.45, "floorDetail": 0.4, "openDecor": 0.12 },
+    "places": [
+      { "id": "south_road", "role": "entrance", "at": [0.56, 0.93], "jitter": 0.03, "radius": 7, "height": 2.2 },
+      { "id": "glade", "role": "board", "note": "The board: a clearing in the wood.",
+        "at": [0.5, 0.47], "jitter": 0.02, "radius": 23, "height": 2.4,
+        "board": { "cells": [18, 16], "height": [2.1, 2.7], "corner": 6, "ragged": 4, "blend": 7 },
+        "placements": [
+          { "id": "shelter_a", "scene": "res://assets/buildings/shelter.glb", "offset": [-8, 4], "cells": [2, 2] },
+          { "id": "shelter_b", "scene": "res://assets/buildings/shelter.glb", "offset": [6, -6], "cells": [2, 2], "rotation": 90 }
+        ] },
+      { "id": "burners", "role": "clearing", "note": "Felled ground: logs and stumps.",
+        "at": [0.17, 0.33], "jitter": 0.03, "radius": 11, "height": 4,
+        "placements": [
+          { "id": "hut", "scene": "res://assets/buildings/shelter.glb", "offset": [-4, -3], "cells": [2, 2], "rotation": 30 },
+          { "id": "log_a", "scene": "res://assets/kenney_nature/log.glb", "offset": [4, 2], "cells": [2, 1], "rotation": 25 },
+          { "id": "log_b", "scene": "res://assets/kenney_nature/log.glb", "offset": [4, 5], "cells": [2, 1], "rotation": 40 },
+          { "id": "stump", "scene": "res://assets/kenney_nature/stump_round.glb", "offset": [-1, 5], "cells": [1, 1] }
+        ] },
+      { "id": "stones", "role": "landmark", "at": [0.84, 0.4], "jitter": 0.03, "radius": 10, "height": 4.5, "facing": "path",
+        "placements": [
+          { "id": "stone1", "scene": "res://assets/props/sea_stack.glb", "offset": [5.5, 0], "cells": [1, 1] },
+          { "id": "stone2", "scene": "res://assets/props/sea_stack.glb", "offset": [2.75, 4.76], "cells": [1, 1], "rotation": 60 },
+          { "id": "stone3", "scene": "res://assets/props/sea_stack.glb", "offset": [-2.75, 4.76], "cells": [1, 1], "rotation": 120 },
+          { "id": "stone4", "scene": "res://assets/props/sea_stack.glb", "offset": [-5.5, 0], "cells": [1, 1], "rotation": 180 },
+          { "id": "stone5", "scene": "res://assets/props/sea_stack.glb", "offset": [-2.75, -4.76], "cells": [1, 1], "rotation": 240 },
+          { "id": "stone6", "scene": "res://assets/props/sea_stack.glb", "offset": [2.75, -4.76], "cells": [1, 1], "rotation": 300 }
+        ] },
+      { "id": "north_gate", "role": "exit", "at": [0.47, 0.07], "jitter": 0.03, "radius": 7, "height": 6 }
+    ],
+    "paths": [
+      { "from": "south_road", "to": "glade", "width": 10, "road": 3.6, "wander": 0.14 },
+      { "from": "glade", "to": "north_gate", "note": "Either way round the knoll.", "width": 8, "road": 3.4, "wander": 0.1, "loop": 0.3 },
+      { "from": "glade", "to": "burners", "width": 7, "road": 2.8, "wander": 0.2 },
+      { "from": "glade", "to": "stones", "note": "An animal track.", "width": 6, "road": 0, "wander": 0.22 }
+    ],
+    "pockets": {
+      "count": [2, 4], "reach": [18, 30], "radius": [5, 8], "rise": [0, 1.5], "width": 5, "road": 0, "wander": 0.25,
+      "contents": [
+        { "id": "clearing", "weight": 2 },
+        { "id": "windfall", "weight": 2, "placements": [
+          { "id": "log", "scene": "res://assets/kenney_nature/log.glb", "offset": [0, 0], "cells": [2, 1], "rotation": 15 },
+          { "id": "stump", "scene": "res://assets/kenney_nature/stump_old.glb", "offset": [2.5, 2], "cells": [1, 1] }
+        ] }
+      ]
+    }
+  }
+}

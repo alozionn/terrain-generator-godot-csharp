@@ -126,6 +126,20 @@ godot --path . -- --palette meadow_soft
 
 P cycles the palettes in the demo.
 
+## Forest level and world map
+
+```bash
+godot --path . -- --level res://data/levels/deepwood.json
+godot --path . -- --world realm
+godot --path . --resolution 1920x1080 -- --world realm --tour C:/temp/tour
+```
+
+- **`deepwood`**: a forest level instead of an island: wood to every edge, a brook, wooded hills beyond the map.
+- **`--world realm`**: a world map drawn on a level (`data/worlds/realm.json` on `data/levels/realm.json`). Pick a place with the mouse or the direction keys, travel the roads to it, go into its level; clearing it opens others. `--tour dir` plays it to the end through real input, saves a frame of every stop and exits 1 if a step fails.
+- **Land without a coast** (`"surround"` in a layout), **rivers** (`"rivers"`, with a bridge where a road crosses): DESIGN.md, "Rivers and the land beyond".
+- **A level's sea**: `"ocean": "calm"` in a level names `data/ocean_calm.json`; empty keeps the scene's. Read by the demo only; a level with no ground below 0 hides the ocean.
+- **In a game**: add a `WorldMap` node (`src/features/WorldMap/`) at the origin of a `Terrain` of its own, call `Open(definition, progress)`, load the level on `Entered` into the other `Terrain`, and `Open` again on the way back. `WorldProgress` (where you stand, what is cleared) belongs in the game's save. `Figure` swaps the plain game piece for a model. `Terrain.Suspend()` and `Resume()` put a generated level away and bring it back at once, so the map doesn't load twice.
+
 ## Third-party assets
 
 - `assets/nature/`: Quaternius Stylized Nature MegaKit, free Standard version, CC0 (`assets/nature/LICENSE.txt`). 36 of its 68 models are used so far.

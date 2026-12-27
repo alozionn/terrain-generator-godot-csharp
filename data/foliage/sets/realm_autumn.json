@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "realm_autumn",
+  // Autumn country on a world map: the warm south.
+  "climate": { "temperature": [0.7, 1.0], "moisture": [0.0, 1.0], "weight": 2 },
+  "ground": { "bands": ["grass", "meadow", "hill"], "tint": "#ffe9a8" },
+  "species": [
+    { "id": "ember_trees", "meshes": ["small_ember_1", "small_gold", "small_ember_3"], "density": 11, "spacing": 2.7, "footprint": 1.1,
+      "bands": ["grass", "meadow", "hill"], "height": [0.9, 16], "maxSlope": 34, "wall": [0.2, 1],
+      "scale": [0.42, 0.68], "tilt": 3, "tintJitter": 0.1, "clusters": { "frequency": 0.03, "threshold": -0.1, "softness": 0.2 } }
+  ]
+}

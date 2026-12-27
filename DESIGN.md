@@ -71,10 +71,10 @@ The palette is the **only** place these numbers live. Mushrook currently has thr
 A pipeline of pure stages. Each takes the world data and fills in one more layer:
 
 ```
-Shape (falloff) → Stamps → (Graph) → Detail → Erosion → (Graph settle) → Zones → Bands → Climate → Regions → Biomes → (Graph biomes) → [Resources] → Foliage → Shadow bake
+Shape (falloff) → Stamps → (Graph) → Detail → Erosion → (Graph settle) → (Rivers) → Zones → Bands → Climate → Regions → Biomes → (Graph biomes) → (Surround) → [Resources] → Foliage → Shadow bake
 ```
 
-Parenthesised stages run only for a layout with a graph (see "Layout graphs").
+Parenthesised stages run only for a layout that has them (see "Layout graphs" and "Rivers and the land beyond").
 
 Bracketed stages come later.
 
@@ -98,6 +98,12 @@ Stamps give a level its silhouette but not its flow, and they sit in the same sp
 - **Measured** on `coast_road`, seeds 1–12: no issues on any; 7 passed on the first attempt, the worst took 6; 7 of 8 orientations; 2–3 pockets each. Generation about 445 ms (352 ms for `harbour_village`), shadow bake 360–390 ms (165 ms; the walls carry many more trees), 12k–17k foliage instances (30.5k), demo frame at the overview camera 0.94–0.97 ms (0.99 ms).
 - **Editing:** `src/dev/layout_editor.tscn` (see "Layout editor").
 - **Not yet:** several graphs per layout to pick from, mission rules (a gate on one arc of a loop, its key in a pocket), water or sheer cliffs as walls, an exit that does anything, local structure inside places (WFC or height stamps for a village or a ruin).
+
+## Rivers and the land beyond
+
+- **Rivers** (`RiverStage`, after the settle pass): a course in map fractions, turned with the plan, rounded and wandered by the seed. It is plotted before the graph is planned, so pockets keep off it. The bed is carved below y = 0, where the ocean already is: water costs nothing new, but every river lies at sea level (no falls, no mountain streams). Banks widen with the height they cut, so a hill opens into a valley instead of a cliff. Where a road crosses, the bank under it stays up as an embankment, the bridge model is laid level between the ends (`tools/blender/make_bridge.py`), and `WorldData.Bridge` lets the entrance-to-exit check walk over it.
+- **Surround** (`SurroundStage`): a second, coarse `WorldData` (8 m samples) with a hole where the map is, so the same bands, paint and foliage rules draw it. Its first row lies on the map's edge heights, its paint fades out of the map's own edge paint over 45 m, and a sea at the edge goes on as sea. Trees thin out over the last half of `foliageReach`; there the ground rises by `canopy` and takes the crowns' colour, which reads as wood from a distance. No collision, no shadow bake.
+- **World map** (`src/features/WorldMap/`): the layout graph is the map. Places are where levels stand, paths are the ways between, `WorldJourney` finds the shortest one that no locked place blocks, `WorldTrail` turns it into steps on the ground and over bridge decks. The map keeps its places within about 2 m of height: ground far from every path takes the mean, and a big step to it shows as a cliff.
 
 ## Layout editor
 

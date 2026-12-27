@@ -248,17 +248,7 @@ public static partial class GraphPlanner
             }
             pts = next;
         }
-        for (int k = 0; k < 2; k++)
-        {
-            var next = new List<Vector2> { pts[0] };
-            for (int i = 1; i < pts.Count; i++)
-            {
-                next.Add(Vector2.Lerp(pts[i - 1], pts[i], 0.25f));
-                next.Add(Vector2.Lerp(pts[i - 1], pts[i], 0.75f));
-            }
-            next.Add(pts[^1]);
-            pts = next;
-        }
+        for (int k = 0; k < 2; k++) pts = CutCorners(pts);
 
         float total = 0;
         for (int i = 1; i < pts.Count; i++) total += Vector2.Distance(pts[i - 1], pts[i]);
@@ -278,6 +268,19 @@ public static partial class GraphPlanner
             path.Points.Add(Vector2.Lerp(pts[seg - 1], pts[seg], Math.Clamp((s - segStart) / segLength, 0f, 1f)));
             path.Heights.Add(ha + (hb - ha) * Math.Clamp((s - ra) / climb, 0f, 1f));
         }
+    }
+
+    /// <summary>One round of Chaikin's corner cutting; the ends stay.</summary>
+    internal static List<Vector2> CutCorners(List<Vector2> points)
+    {
+        var cut = new List<Vector2> { points[0] };
+        for (int i = 1; i < points.Count; i++)
+        {
+            cut.Add(Vector2.Lerp(points[i - 1], points[i], 0.25f));
+            cut.Add(Vector2.Lerp(points[i - 1], points[i], 0.75f));
+        }
+        cut.Add(points[^1]);
+        return cut;
     }
 
     /// <summary>

@@ -45,6 +45,7 @@ public static partial class GraphPlanner
                     + Margin) continue;
                 if (LandAt(w, centre) < 0.95f || !RingOnLand(w, centre, radius)) continue;
                 if (plan.Places.Any(p => Vector2.Distance(centre, p.Centre) < radius + p.Radius + Gap)) continue;
+                if (InRiver(w, centre, radius + 4f)) continue;
                 if (plan.Paths.Any(p => DistanceToPolyline(centre, p.Points) < radius + p.Width * 0.5f
                     + (p == host ? 3f : wallGap))) continue;
 
@@ -66,7 +67,7 @@ public static partial class GraphPlanner
                     // WHY: where it leaves the route it is beside the route by necessity
                     if (Vector2.Distance(p, q) < host.Width * 0.5f + hwSpur + 3f
                         || Vector2.Distance(p, centre) < radius) continue;
-                    if (LandAt(w, p) < 0.8f
+                    if (LandAt(w, p) < 0.8f || InRiver(w, p, hwSpur + 3f)
                         || plan.Places.Any(o => Vector2.Distance(p, o.Centre) < o.Radius + hwSpur + 2f)
                         || plan.Paths.Any(o => DistanceToPolyline(p, o.Points) < o.Width * 0.5f + hwSpur
                             + (o == host ? 1f : wallGap * 0.6f)))
@@ -215,6 +216,9 @@ public static partial class GraphPlanner
         }
         return true;
     }
+
+    static bool InRiver(WorldData w, Vector2 p, float margin) =>
+        w.Rivers.Any(r => r.Course.Count > 1 && DistanceToPolyline(p, r.Course) < r.River.Width * 0.5f + margin);
 
     /// <summary>The shape stage's land mask at a position in metres (nearest sample, clamped to the map).</summary>
     static float LandAt(WorldData w, Vector2 p) =>

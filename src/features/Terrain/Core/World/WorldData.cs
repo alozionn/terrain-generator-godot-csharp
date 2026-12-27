@@ -27,6 +27,7 @@ public sealed class WorldData
         Wall = new float[samples * samples];
         Path = new float[samples * samples];
         RoadEdge = new float[samples * samples];
+        Bridge = new bool[samples * samples];
         Array.Fill(RoadEdge, float.MaxValue);
     }
 
@@ -66,6 +67,16 @@ public sealed class WorldData
     /// edge that follows the road and not the sample grid. <see cref="float.MaxValue"/> where no road is near.
     /// </summary>
     public float[] RoadEdge { get; }
+    /// <summary>The layout's rivers, each with its course in metres on this map.</summary>
+    public IReadOnlyList<(RiverDefinition River, List<System.Numerics.Vector2> Course)> Rivers { get; set; } = [];
+    /// <summary>Samples a bridge carries a road over.</summary>
+    public bool[] Bridge { get; }
+    /// <summary>Metres from the map's corner to this world's, along x and z: below 0 for the land beyond the map.</summary>
+    public float Origin { get; init; }
+    /// <summary>First and last sample, along x and z, of the square another world fills; nothing is drawn inside it.</summary>
+    public (int From, int To) Hole { get; init; }
+    /// <summary>The coarse land beyond the map; null where there is sea.</summary>
+    public WorldData Surround { get; set; }
     /// <summary>The layout graph as laid out for this seed; null for a layout without one.</summary>
     public GraphPlan Plan { get; set; }
     /// <summary>0 cold .. 1 hot, per sample.</summary>

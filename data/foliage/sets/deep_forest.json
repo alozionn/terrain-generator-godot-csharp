@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "deep_forest",
+  // A closed wood on a layout graph's walls: big broadleaves with pines on the higher ground, bushes along its edge,
+  // mossy rock breaking through. Nothing under the crowns, where no camera sees it. Nothing without a graph.
+  "species": [
+    { "id": "outcrops", "meshes": ["calm_rock_1", "calm_rock_2", "calm_rock_3"], "density": 0.35, "spacing": 10, "footprint": 1.8,
+      "height": [1.0, 60], "maxSlope": 50, "playableMargin": 3, "wall": [0.15, 1], "scale": [0.9, 2.2], "tilt": 10, "tintJitter": 0.05,
+      "alignToSlope": 0.3, "sink": [0.25, 0.5] },
+    { "id": "old_trees", "canopy": 2.6, "meshes": ["calm_1", "calm_2"], "density": 1.2, "spacing": 8, "footprint": 3,
+      "height": [1.2, 40], "maxSlope": 34, "playableMargin": 5, "wall": [0.5, 1], "scale": [1.6, 2.1], "tilt": 3, "tintJitter": 0.08 },
+    { "id": "trees", "canopy": 2.4, "meshes": ["calm_2", "calm_1", "calm_2"], "density": 3.2, "spacing": 5, "footprint": 2.2,
+      "height": [1.2, 14], "maxSlope": 36, "playableMargin": 4, "wall": [0.4, 1], "scale": [1.0, 1.5], "tilt": 3, "tintJitter": 0.09 },
+    { "id": "pines", "canopy": 1.6, "meshes": ["wood_pine_1", "wood_pine_2"], "density": 3.4, "spacing": 5, "footprint": 1.8,
+      "height": [6, 60], "maxSlope": 42, "playableMargin": 4, "wall": [0.4, 1], "scale": [1.1, 1.8], "tilt": 2, "tintJitter": 0.07,
+      "clusters": { "frequency": 0.025, "threshold": -0.1, "softness": 0.2 } },
+    { "id": "edge_bushes", "underCanopy": 0, "meshes": ["calm_bush"], "density": 5, "spacing": 2.8, "footprint": 0.9,
+      "height": [0.8, 40], "maxSlope": 38, "playableMargin": 2, "wall": [0.12, 0.6], "scale": [0.8, 1.5], "tintJitter": 0.07,
+      "clusters": { "frequency": 0.06, "threshold": -0.2, "softness": 0.3 } }
+  ]
+}

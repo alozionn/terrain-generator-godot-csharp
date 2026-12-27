@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "realm_pines",
+  // Pinewood on a world map: the cold north and the mountains' feet up to the bare rock.
+  "climate": { "temperature": [0.0, 0.42], "moisture": [0.0, 1.0] },
+  "ground": { "bands": ["grass", "meadow", "hill"], "tint": "#cfdcc4" },
+  "species": [
+    { "id": "pines", "meshes": ["small_pine_1", "small_pine_2"], "density": 12, "spacing": 2.6, "footprint": 1,
+      "bands": ["grass", "meadow", "hill", "rock"], "height": [1.2, 21], "maxSlope": 40, "wall": [0.2, 1],
+      "scale": [0.45, 0.8], "tilt": 3, "tintJitter": 0.08, "clusters": { "frequency": 0.03, "threshold": -0.15, "softness": 0.2 } }
+  ]
+}

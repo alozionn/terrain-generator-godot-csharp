@@ -164,7 +164,7 @@ public static class GraphStage
         int Sample(Vector2 p) =>
             w.Index(Math.Clamp((int)MathF.Round(p.X / w.SampleSpacing), 0, n - 1),
             Math.Clamp((int)MathF.Round(p.Y / w.SampleSpacing), 0, n - 1));
-        bool Open(int i) => w.Height[i] > 0.05f && w.Wall[i] < 0.5f;
+        bool Open(int i) => w.Bridge[i] || (w.Height[i] > 0.05f && w.Wall[i] < 0.5f);
         int start = Sample(a), goal = Sample(b);
         if (!Open(start) || !Open(goal)) return false;
         var seen = new bool[n * n];
@@ -180,7 +180,8 @@ public static class GraphStage
             foreach (int j in new[] { x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, z > 0 ? i - n : -1,
                 z < n - 1 ? i + n : -1 })
             {
-                if (j < 0 || seen[j] || !Open(j) || MathF.Abs(w.Height[j] - w.Height[i]) > rise) continue;
+                if (j < 0 || seen[j] || !Open(j)) continue;
+                if (!w.Bridge[i] && !w.Bridge[j] && MathF.Abs(w.Height[j] - w.Height[i]) > rise) continue;
                 seen[j] = true;
                 queue.Enqueue(j);
             }

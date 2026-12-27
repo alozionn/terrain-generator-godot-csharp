@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "id": "realm",
+  // A whole country in one map, for a world map to travel on: snowy mountains in the north-west, a river from them
+  // through a lake to the sea in the south-east, a wood in the west and autumn country in the south.
+  "falloff": { "kind": "none", "landHeight": 2.0 },
+  "stamps": [
+    { "type": "cove", "at": [1.08, 1.0], "radius": 150, "height": 26 },
+    { "type": "cove", "at": [1.12, 0.72], "radius": 100, "height": 26 },
+    { "type": "cove", "at": [0.8, 1.14], "radius": 100, "height": 26 },
+    { "type": "cove", "at": [0.49, 0.44], "radius": 30, "height": 4 },
+    { "type": "cove", "at": [0.45, 0.1], "radius": 20, "height": 4 },
+    { "type": "mountain", "at": [0.1, 0.11], "radius": 58, "height": 40 },
+    { "type": "mountain", "at": [0.17, 0.18], "radius": 40, "height": 24 },
+    { "type": "mountain", "at": [0.05, 0.2], "radius": 44, "height": 26 },
+    { "type": "mountain", "at": [0.28, 0.05], "radius": 46, "height": 33 },
+    { "type": "mountain", "at": [0.35, 0.0], "radius": 34, "height": 20 },
+    { "type": "mountain", "at": [0.03, 0.34], "radius": 48, "height": 32 },
+    { "type": "mountain", "at": [0.12, 0.4], "radius": 26, "height": 13 },
+    { "type": "mountain", "at": [0.25, 0.23], "radius": 32, "height": 20 },
+    { "type": "hill", "at": [0.98, 0.06], "radius": 70, "height": 13 },
+    { "type": "hill", "at": [0.68, 0.33], "radius": 32, "height": 8 },
+    { "type": "hill", "at": [0.03, 0.78], "radius": 55, "height": 9 },
+    { "type": "hill", "at": [0.37, 0.8], "radius": 30, "height": 7 }
+  ],
+  "detail": { "amplitude": 1.3, "frequency": 0.024, "octaves": 5, "warp": 14 },
+  "erosion": { "strength": 7, "gullyWeight": 0.5, "frequency": 0.035, "octaves": 5, "gain": 0.5, "detail": 1.5,
+               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 3 },
+  "rivers": [
+    { "id": "river", "points": [[0.45, 0.1], [0.43, 0.2], [0.47, 0.3], [0.49, 0.44], [0.54, 0.6], [0.66, 0.68], [0.76, 0.82], [0.86, 0.96]],
+      "width": 10, "depth": 2.8, "bank": 6, "wander": 5,
+      "bridge": { "scene": "res://assets/props/bridge.glb", "cells": [7, 2], "fit": false, "elevation": 0.08 } }
+  ],
+  "surround": { "reach": 900, "spacing": 8, "hills": 20, "frequency": 0.005, "blend": 160, "foliage": ["realm_far"], "foliageReach": 150, "canopy": 5 },
+  "graph": {
+    "note": "One place per level, on roads that meet at a crossroads. Their floors stay within a metre of each other: ground far from every road takes the mean, and a big step to it shows as a cliff.",
+    "orient": "fixed",
+    "maxGrade": 0.16,
+    "walls": { "height": 2.2, "width": 16, "ragged": 5, "noise": 0.6, "floorDetail": 0.7, "openDecor": 0.5 },
+    "places": [
+      { "id": "harbour", "role": "entrance", "note": "On the river's mouth.", "at": [0.665, 0.83], "jitter": 0, "radius": 13, "height": 2.4,
+        "placements": [
+          { "id": "house_a", "scene": "res://assets/buildings/shelter.glb", "offset": [-7, -6], "cells": [3, 3], "rotation": 30 },
+          { "id": "house_b", "scene": "res://assets/buildings/shelter.glb", "offset": [-9, 3], "cells": [3, 3], "rotation": 100 },
+          { "id": "house_c", "scene": "res://assets/buildings/shelter.glb", "offset": [0, -10], "cells": [3, 3], "rotation": 340 }
+        ] },
+      { "id": "crossroads", "role": "clearing", "at": [0.42, 0.63], "jitter": 0, "radius": 8, "height": 2.8 },
+      { "id": "coast", "role": "landmark", "at": [0.83, 0.53], "jitter": 0, "radius": 10, "height": 2.6 },
+      { "id": "wood", "role": "landmark", "at": [0.17, 0.6], "jitter": 0, "radius": 11, "height": 3.2, "biome": "realm_wood" },
+      { "id": "hollow", "role": "landmark", "at": [0.77, 0.17], "jitter": 0, "radius": 10, "height": 3.4, "biome": "realm_wood" },
+      { "id": "pass", "role": "exit", "note": "Under the peaks.", "at": [0.3, 0.38], "jitter": 0, "radius": 9, "height": 3.8 },
+      { "id": "ember", "role": "landmark", "at": [0.2, 0.88], "jitter": 0, "radius": 11, "height": 3, "biome": "realm_autumn" }
+    ],
+    "paths": [
+      { "from": "harbour", "to": "crossroads", "width": 9, "road": 3.4, "wander": 0.12 },
+      { "from": "harbour", "to": "coast", "width": 9, "road": 3.4, "wander": 0.1 },
+      { "from": "coast", "to": "hollow", "width": 9, "road": 3.4, "wander": 0.12 },
+      { "from": "crossroads", "to": "wood", "width": 9, "road": 3.4, "wander": 0.14 },
+      { "from": "crossroads", "to": "pass", "width": 9, "road": 3.4, "wander": 0.12 },
+      { "from": "crossroads", "to": "ember", "width": 9, "road": 3.4, "wander": 0.14 },
+      { "from": "pass", "to": "hollow", "note": "The high road, over the river.", "width": 9, "road": 3.4, "wander": 0.08 }
+    ]
+  }
+}
