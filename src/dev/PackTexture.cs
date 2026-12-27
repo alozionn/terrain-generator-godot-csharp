@@ -18,9 +18,17 @@ public partial class PackTexture : Node
     public override void _Ready()
     {
         string recipes = Arg("--recipes");
+        int paint = 0;
+        if ((recipes != "" && !FileAccess.FileExists(recipes))
+            || (Arg("--paint") != "" && !int.TryParse(Arg("--paint"), CultureInfo.InvariantCulture, out paint)))
+        {
+            GD.PushError($"[Pack] no recipe file '{recipes}', or --paint is not a whole number");
+            GetTree().Quit(1);
+            return;
+        }
         bool packed = recipes == ""
             ? Pack(Arg("--color"), Arg("--height"), Arg("--normal"), Arg("--roughness"),
-                new Recipe("", Arg("--out"), int.Parse("0" + Arg("--paint"), CultureInfo.InvariantCulture)))
+                new Recipe("", Arg("--out"), paint))
             : LevelJson.Deserialize<List<Recipe>>(FileAccess.GetFileAsString(recipes)).All(r =>
             {
                 string from = $"{Arg("--sources")}/{r.Source}_";

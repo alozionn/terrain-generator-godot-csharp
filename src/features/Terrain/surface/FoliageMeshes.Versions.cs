@@ -209,7 +209,7 @@ internal static partial class FoliageMeshes
             m.SetShaderParameter("draw_window", window);
             m.SetShaderParameter("version_top_down", VersionTopDown);
             // WHY: the full version's cards morph into the light version's over the last metres before it takes over
-            if (morphTo > 0 && leaf) m.SetShaderParameter("card_morph",
+            if (morphTo > 0 && IsCard(src) && def.FarCards < 1f) m.SetShaderParameter("card_morph",
                 new Vector3(morphTo * 0.7f, morphTo, CardGrow(def)));
             if (src != null)
             {

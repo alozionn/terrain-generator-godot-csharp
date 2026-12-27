@@ -33,6 +33,7 @@ internal sealed class GroundTextures
     public float[] StrataShade { get; private set; } = new float[MaxTextures];
     public float MipBias { get; private set; }
     public float NormalStrength { get; private set; } = 1f;
+    public float CliffSharpness { get; private set; } = 4f;
     public float FarScale { get; private set; }
     public Vector2 FarBlend { get; private set; }
     /// <summary>Height-blend softness per texture, padded to <see cref="MaxTextures"/>: the shader blends a pixel with
@@ -56,7 +57,9 @@ internal sealed class GroundTextures
         var t = new GroundTextures 
         {
             MipBias = set.MipBias, NormalStrength = set.NormalStrength,
-            FarScale = set.FarScale, FarBlend = new Vector2(set.FarBlend[0], set.FarBlend[1]),
+            CliffSharpness = set.CliffSharpness, FarScale = set.FarScale,
+            // WHY: smoothstep between equal edges is undefined
+            FarBlend = set.FarBlend is [var from, var to] && to > from ? new Vector2(from, to) : new Vector2(30, 90),
         };
         Array.Fill(t.BlendDepths, set.BlendDepth);
         if (set.Textures.Count > MaxTextures)

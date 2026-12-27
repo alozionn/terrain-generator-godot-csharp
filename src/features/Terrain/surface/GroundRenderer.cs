@@ -38,6 +38,7 @@ internal sealed class GroundRenderer
         _material.SetShaderParameter("texture_count", textures.Count);
         _material.SetShaderParameter("detail_bias", textures.MipBias);
         _material.SetShaderParameter("normal_strength", textures.NormalStrength);
+        _material.SetShaderParameter("tri_sharpness", textures.CliffSharpness);
         _material.SetShaderParameter("far_scale", textures.FarScale);
         _material.SetShaderParameter("far_blend", textures.FarBlend);
         _material.SetShaderParameter("blend_depth", textures.BlendDepths);

@@ -33,7 +33,7 @@ uniform float detail_bias : hint_range(0.0, 6.0) = 0.0; // mip bias: keeps a tex
 // over to a larger copy of itself (uv_scale x far_scale), all of it by far_blend.y. 0 = off.
 uniform float far_scale : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 far_blend = vec2(30.0, 90.0);
-uniform float tri_sharpness : hint_range(1.0, 16.0) = 10.0; // steep ground: higher shows one projection at a time, not a smear of three
+uniform float tri_sharpness : hint_range(1.0, 16.0) = 4.0; // steep ground: higher shows one projection at a time, not a smear of three
 group_uniforms cover;
 uniform vec2 cover_fade = vec2(25.0, 140.0); // metres where cover goes from cover_near to full
 uniform float cover_near : hint_range(0.0, 1.0) = 0.3;

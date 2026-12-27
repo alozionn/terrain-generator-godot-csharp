@@ -6,6 +6,7 @@
   // one flat colour there
   "blendDepth": 0.12,
   "normalStrength": 0.8,
+  "cliffSharpness": 10,
   "farScale": 0.2,
   "farBlend": [30, 90],
   "textures": [
