@@ -35,6 +35,8 @@ public partial class DemoRoot
         };
         AddChild(land);
         land.Generated += OnGenerated;
+        // WHY: new land can open or close the map, so what the text said is written anew
+        land.Generated += () => _worldText.Text = "";
         AddChild(_worldMap = new WorldMap { Name = "WorldMap", Terrain = land });
         _worldMap.Entered += Visit;
         foreach (var (action, key) in new[] { ("ui_left", Key.A), ("ui_right", Key.D), ("ui_up", Key.W), ("ui_down", Key.S) })
@@ -73,7 +75,7 @@ public partial class DemoRoot
 
     void Visit(WorldNodeDefinition node)
     {
-        // WHY: set at once, so a second press during the fade doesn't enter twice
+        if (_visiting != null || _fade.Modulate.A > 0f) return;
         _visiting = node;
         Fade(node.Name, EnterLevel);
     }

@@ -22,6 +22,7 @@ public partial class DemoRoot
 
     async Task PlayWorld()
     {
+        Need(DirAccess.MakeDirRecursiveAbsolute(_tourPath) == Error.Ok, $"can't make the folder {_tourPath}");
         await Frames(30);
         Need(OnWorldMap, "the world map did not open");
         await Shot("map_start");
@@ -122,6 +123,7 @@ public partial class DemoRoot
     async Task Shot(string name)
     {
         await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
-        GetViewport().GetTexture().GetImage().SavePng($"{_tourPath}/{name}.png");
+        var saved = GetViewport().GetTexture().GetImage().SavePng($"{_tourPath}/{name}.png");
+        Need(saved == Error.Ok, $"could not save {name}.png: {saved}");
     }
 }

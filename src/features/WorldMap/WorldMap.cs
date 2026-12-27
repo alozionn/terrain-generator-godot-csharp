@@ -28,6 +28,8 @@ public partial class WorldMap : Node3D
     readonly Dictionary<string, WorldMarker> _markers = [];
     // WHY: corners still to walk to after a click, the next one first
     readonly Queue<Plane2> _way = new();
+    // WHY: kept when the land doesn't fit the map, so the next seed is tried; null while Open itself makes the land
+    (WorldMapDefinition Map, WorldProgress Progress)? _asked;
     WorldMapDefinition _map;
     WorldJourney _journey;
     WorldGround _ground;
@@ -49,8 +51,8 @@ public partial class WorldMap : Node3D
 
     void Reopen()
     {
-        // WHY: another seed or level under an open map moves or removes its places; Open clears _map before it generates
-        if (_map is { } map) Open(map, _journey.Progress);
+        // WHY: another seed or level under an open map moves or removes its places
+        if (_asked is { } asked) Open(asked.Map, asked.Progress);
     }
 
     /// <summary>Shows the map's level, generated on the first visit, with the journey as it stands.</summary>
@@ -60,6 +62,7 @@ public partial class WorldMap : Node3D
         Clear();
         if (Terrain.Level?.Id == map.Level) Terrain.Resume();
         else Terrain.LoadLevel($"{Terrain.DataRoot}/levels/{map.Level}.json");
+        _asked = (map, progress);
         _ground = Terrain.World == null ? null : new WorldGround(Terrain.World, Terrain.Placements);
         var plan = Terrain.World?.Plan;
         var issues = WorldJourney.Check(map, plan, _ground);
@@ -97,7 +100,7 @@ public partial class WorldMap : Node3D
         _markers.Clear();
         _way.Clear();
         _velocity = default;
-        (_map, _journey, _ground, _figure, Near) = (null, null, null, null, null);
+        (_asked, _map, _journey, _ground, _figure, Near) = (null, null, null, null, null, null);
     }
 
     /// <summary>Walks to a point of the map, or as near as one can get on foot.</summary>
@@ -131,14 +134,15 @@ public partial class WorldMap : Node3D
         if (held != default) _way.Clear();
         var next = _way.Count > 0 ? Follow(dt) : Steer(held, dt);
         _walked += Plane2.Distance(_at, next);
-        bool moved = next != _at;
+        var stride = next - _at;
+        bool moved = stride != default;
         _at = next;
         // WHY: a hop per step, so the piece reads as walking and not as sliding
         var foot = _ground.Stand(_at).ToGodot() + Vector3.Up * (moved ? Mathf.Abs(Mathf.Sin(_walked * 0.7f)) * 0.6f : 0f);
         foot.Y = Mathf.Lerp(_figure.Position.Y, foot.Y, 1f - Mathf.Exp(-20f * dt));
         _figure.Position = foot;
         if (!moved) return;
-        _figure.Rotation = new Vector3(0, Mathf.LerpAngle(_figure.Rotation.Y, Mathf.Atan2(-_velocity.X, -_velocity.Y),
+        _figure.Rotation = new Vector3(0, Mathf.LerpAngle(_figure.Rotation.Y, Mathf.Atan2(-stride.X, -stride.Y),
             1f - Mathf.Exp(-12f * dt)), 0);
         (_journey.Progress.At[0], _journey.Progress.At[1]) = (_at.X, _at.Y);
         var near = _journey.At(_at);
