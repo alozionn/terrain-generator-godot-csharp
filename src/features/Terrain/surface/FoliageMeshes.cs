@@ -124,6 +124,7 @@ internal static partial class FoliageMeshes
             if (n is MeshInstance3D { Mesh: { } m })
             {
                 if (colors is { Count: > 0 }) m = Recoloured(m, colors);
+                if (def.Crown > 0) m = WithCrown(def, m);
                 if (Windows(def, versionScale) is { } windows)
                 {
                     // WHY: versions of the same mesh by camera distance: the full model, a light one (fewer, bigger

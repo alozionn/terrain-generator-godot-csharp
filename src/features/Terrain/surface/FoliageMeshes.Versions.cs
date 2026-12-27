@@ -39,10 +39,12 @@ internal static partial class FoliageMeshes
         {
             var arrays = source.SurfaceGetArrays(s);
             var material = source.SurfaceGetMaterial(s);
+            // WHY: that far off the cards are solid themselves, and the lumps would only add a draw per chunk
+            if (woodShare == 0f && material?.ResourceName == CrownMaterial) continue;
             var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
             var indices = arrays[(int)Mesh.ArrayType.Index].VariantType == Variant.Type.Nil
                 ? Enumerable.Range(0, verts.Length).ToArray() : arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
-            if (IsLeaf(material as BaseMaterial3D) && def.FarCards < 1f)
+            if (IsCard(material as BaseMaterial3D) && def.FarCards < 1f)
             {
                 var (centres, keptCard, cardGrow) = Cards(def, verts, indices, s);
                 var grow = cardGrow;
@@ -57,20 +59,13 @@ internal static partial class FoliageMeshes
             else
             {
                 // WHY: the coarsest import LOD that keeps woodShare of the wood: close up, coarser ones turn a trunk
-                // into a cone (the server keeps each LOD's index bytes)
+                // into a cone
                 int full = indices.Length;
-                var surface = RenderingServer.MeshGetSurface(source.GetRid(), s);
-                if (surface.TryGetValue("lods", out var lods))
-                    foreach (var entry in lods.AsGodotArray())
-                    {
-                        var bytes = entry.AsGodotDictionary()["index_data"].AsByteArray();
-                        int width = verts.Length <= 65535 ? 2 : 4;
-                        var lod = new int[bytes.Length / width];
-                        for (int i = 0; i < lod.Length; i++)
-                            lod[i] = width == 2 ? BitConverter.ToUInt16(bytes, i * 2)
-                                : (int)BitConverter.ToUInt32(bytes, i * 4);
-                        if (lod.Length >= Math.Max(90, full * woodShare) && lod.Length < indices.Length) indices = lod;
-                    }
+                foreach (var entry in ImportLods(source, s))
+                {
+                    var lod = entry.Value.AsInt32Array();
+                    if (lod.Length >= Math.Max(90, full * woodShare) && lod.Length < indices.Length) indices = lod;
+                }
             }
             if (indices.Length == 0) continue;
             arrays[(int)Mesh.ArrayType.Index] = indices;
@@ -78,6 +73,25 @@ internal static partial class FoliageMeshes
             far.SurfaceSetMaterial(far.GetSurfaceCount() - 1, material);
         }
         return far;
+    }
+
+    /// <summary>The LODs Godot made on import, as AddSurfaceFromArrays takes them: edge length to indices.</summary>
+    static Godot.Collections.Dictionary ImportLods(Mesh source, int surface)
+    {
+        var result = new Godot.Collections.Dictionary();
+        var data = RenderingServer.MeshGetSurface(source.GetRid(), surface);
+        if (!data.TryGetValue("lods", out var lods)) return result;
+        // WHY: the server keeps each LOD's index bytes, two a vertex index for meshes it can count that way
+        int width = data["vertex_count"].AsInt32() <= 65535 ? 2 : 4;
+        foreach (var entry in lods.AsGodotArray())
+        {
+            var bytes = entry.AsGodotDictionary()["index_data"].AsByteArray();
+            var indices = new int[bytes.Length / width];
+            for (int i = 0; i < indices.Length; i++)
+                indices[i] = width == 2 ? BitConverter.ToUInt16(bytes, i * 2) : (int)BitConverter.ToUInt32(bytes, i * 4);
+            result[entry.AsGodotDictionary()["edge_length"]] = indices;
+        }
+        return result;
     }
 
     /// <summary>
@@ -132,7 +146,7 @@ internal static partial class FoliageMeshes
             var arrays = source.SurfaceGetArrays(s);
             var material = source.SurfaceGetMaterial(s);
             ulong format = (ulong)(Mesh.ArrayFormat)0;
-            if (IsLeaf(material as BaseMaterial3D) && def.FarCards < 1f)
+            if (IsCard(material as BaseMaterial3D) && def.FarCards < 1f)
             {
                 var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                 var indices = arrays[(int)Mesh.ArrayType.Index].VariantType == Variant.Type.Nil
@@ -152,6 +166,9 @@ internal static partial class FoliageMeshes
         }
         return mesh;
     }
+
+    /// <summary>Leaves made of loose cards, which the light version thins; not the solid lumps of a crown.</summary>
+    static bool IsCard(BaseMaterial3D src) => IsLeaf(src) && src.ResourceName != CrownMaterial;
 
     static bool IsLeaf(BaseMaterial3D src)
     {
@@ -209,7 +226,8 @@ internal static partial class FoliageMeshes
             m.SetShaderParameter("flutter", leaf ? def.Wind * 0.12f : 0f);
             // WHY: stiff (tree-sized) models sway at about half the speed of grass
             m.SetShaderParameter("sway_speed", 1f - 0.55f * def.Stiffness);
-            m.SetShaderParameter("leaf_normals", leaf ? def.LeafNormals : 0f);
+            // WHY: a crown's own normals already round each lump; bending them to one centre would flatten the lumps again
+            m.SetShaderParameter("leaf_normals", leaf ? def.Crown > 0 ? 0.15f : def.LeafNormals : 0f);
             m.SetShaderParameter("canopy_height", height * 0.6f);
             if (def.Recolor.Length == 2 && (name.Contains("lea") || name.Contains("grass")))
             {
