@@ -45,6 +45,9 @@ layout(push_constant, std430) uniform Push { ivec2 tile0; int level; int pad; } 
 #define COVER_NEAR    P.v[11].z
 #define COVER_FAR     P.v[11].w
 #define DAB           P.v[12].x
+#define COMB          P.v[12].y
+#define TUFTS         P.v[12].z
+#define DOWNWIND      P.v[12].w    // radians
 
 #define TAU 6.28318530718
 
@@ -143,6 +146,7 @@ void main() {
 	vec2 centre = clump_centre(pos, clump, cid);
 	vec3 hk = rnd3(cid, 8u); // clump height, facing, light
 	float from_centre = clamp(length(pos - centre) / (clump * 0.75), 0.0, 1.0);
+	vec2 outward = from_centre * normalize(pos - centre + vec2(1e-4, 0.0));
 	pos = mix(pos, centre, 0.3);
 
 	// Blades of this grid alive at x times half its reach: 4 / 3x² - 1/3 of them, which with the coarser grids makes the
@@ -177,7 +181,8 @@ void main() {
 
 	bool is_tall = hc.x < fm.g;
 	float h = is_tall ? fm.b * 2.0 : HEIGHT;
-	h *= mix(0.7, 1.3, hk.x) * (1.0 - 0.3 * from_centre) * mix(0.8, 1.2, hb.y);
+	float tuft = mix(mix(0.7, 1.3, hk.x), 0.65 + 0.4 * hk.x + 0.9 * smoothstep(0.75, 1.0, hk.x), TUFTS);
+	h *= tuft * (1.0 - 0.3 * from_centre) * mix(0.8, 1.2, hb.y);
 	h *= mix(0.65, 1.35, fm.a); // mounds stand proud of the creases between them
 	h *= mix(0.4, 1.0, thick); // shorter toward the edge of a lawn, so it ends in tufts, not on a cut
 
@@ -198,6 +203,9 @@ void main() {
 
 	float yaw = hb.x * TAU, clump_yaw = hk.y * TAU;
 	vec2 fd = mix(vec2(cos(yaw), sin(yaw)), vec2(cos(clump_yaw), sin(clump_yaw)), 0.5);
+	// WHY: every tuft its own way read as winding snakes; around one direction for the whole field it is a combed lawn
+	float combed = DOWNWIND + (hk.y - 0.5) * 1.8;
+	fd = mix(fd, vec2(cos(combed), sin(combed)) + outward * 0.8 + vec2(cos(yaw), sin(yaw)) * 0.3, COMB);
 	fd = length(fd) > 1e-3 ? normalize(fd) : vec2(1.0, 0.0);
 	vec3 n = normalize(vec3(ground_h(pos - vec2(SAMPLE, 0.0)) - ground_h(pos + vec2(SAMPLE, 0.0)), 2.0 * SAMPLE,
 		ground_h(pos - vec2(0.0, SAMPLE)) - ground_h(pos + vec2(0.0, SAMPLE))));

@@ -7,8 +7,8 @@
   "farScale": 0.2,
   "farBlend": [30, 90],
   "textures": [
-    { "id": "grass",  "albedoHeight": "res://assets/textures/ground/brushed_grass_alb_ht.png",  "normalRoughness": "res://assets/textures/ground/brushed_grass_nrm_rgh.png",
-      "procedural": ["#88b54f"], "uvScale": 0.3,  "hexTiling": 0.5 },
+    { "id": "grass",  "albedoHeight": "res://assets/textures/ground/strokes_grass_alb_ht.png",  "normalRoughness": "res://assets/textures/ground/strokes_grass_nrm_rgh.png",
+      "procedural": ["#88b54f"], "uvScale": 0.26, "hexTiling": 0.5, "hexTurn": 25 },
     { "id": "rock",   "albedoHeight": "res://assets/textures/ground/brushed_rock_alb_ht.png",   "normalRoughness": "res://assets/textures/ground/brushed_rock_nrm_rgh.png",
       "procedural": ["#9d94ae"], "uvScale": 0.09, "blendDepth": 0.4 },
     { "id": "sand",   "albedoHeight": "res://assets/textures/ground/brushed_sand_alb_ht.png",   "normalRoughness": "res://assets/textures/ground/brushed_sand_nrm_rgh.png",

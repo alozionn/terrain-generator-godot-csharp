@@ -18,6 +18,8 @@ uniform float grown_height = 0.85;  // metres that growth stops at: a lawn thick
 uniform float view_top_down = 0.6;
 uniform vec2 mesh_morph = vec2(8.0, 14.0); // the curve straightens into the light mesh's over this distance
 uniform vec2 calm = vec2(100.0, 190.0);    // tips fade to the ground's colour before the last blades go
+uniform float lawn_height = 0.3;     // the blades' usual height: those of a big tuft are wider as they are higher
+uniform float tufts : hint_range(0.0, 1.0) = 0.0; // how much tufts differ in size
 uniform float lean = 0.2;            // how far a tip leans its own way, x height: little, so the wind alone gives a field its direction
 uniform float sway = 0.15;           // tip sway, x height, in a normal wind
 uniform float root_shade : hint_range(0.0, 1.0) = 0.28;
@@ -53,6 +55,7 @@ void vertex() {
 	float grown = smoothstep(0.0, 1.0, clamp((INSTANCE_CUSTOM.y - de) / (0.2 * INSTANCE_CUSTOM.y), 0.0, 1.0));
 	float widen = clamp(de / near_distance, 1.0, max_widen);
 	float w = blade_width * widen * mix(0.8, 1.2, fract(INSTANCE_CUSTOM.w * 7.0)) * grown;
+	w *= mix(1.0, clamp(sqrt(INSTANCE_CUSTOM.x / lawn_height), 0.75, 1.2), tufts);
 	float patch_height = field_height(root.xz);
 	float h = max(INSTANCE_CUSTOM.x, min(INSTANCE_CUSTOM.x * pow(widen, grow_power), grown_height));
 	h *= sqrt(grown) * (1.0 + patch_height);
