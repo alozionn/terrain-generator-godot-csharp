@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "deepwood",
+  // glade under a closed wood: moss down to the water instead of sand, so a brook reads as a brook and not a beach
+  "textures": "brushed",
+  "blend": 0.3,
+  "bands": [
+    { "name": "seabed", "from": -100, "color": "#3d5a73", "tex": "seabed" },
+    { "name": "shore",  "from": -0.7, "color": "#6d6a4c", "tex": "litter", "tint": "#a8a888" },
+    { "name": "bank",   "from": 0.15, "color": "#6f8f45", "tex": "grass", "tint": "#a6cc80" },
+    { "name": "grass",  "from": 1.0,  "color": "#86c255", "tex": "grass", "tint": "#c6f29a" },
+    { "name": "meadow", "from": 3.4,  "color": "#5f9f3d", "tex": "grass", "tint": "#bce890" },
+    { "name": "hill",   "from": 7.0,  "color": "#8b9a58", "tex": "grass", "tint": "#b4de8c" },
+    { "name": "rock",   "from": 15.0, "color": "#8d8a84", "tex": "rock" }
+  ],
+  "cliff": { "tex": "rock", "tint": "#b0b89a", "slopeStart": 46, "slopeFull": 60 },
+  "macro": { "amount": 0.14, "frequency": 0.02 },
+  "erosion": { "crestRock": 1.0, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.6, "shade": 0.14 },
+  "path": { "tex": "dirt", "tint": "#ffe9c0", "border": "rock", "borderWidth": 0.6, "amount": 0.95, "playable": 1, "ragged": 0.7, "fade": 3.2,
+            "verge": "litter", "vergeWidth": 1.4, "vergeAmount": 0.8, "vergeTint": "#b8d490",
+            "edgeBands": ["grass", "meadow", "hill"] },
+  // blades on grassy ground, gathered in drifts; quiet ground between
+  "grass": { "height": 0.36, "tipLight": 1.28, "clusters": { "frequency": 0.045, "threshold": -0.05, "softness": 0.15 },
+             "playableDensity": 0, "playablePaint": 0.3, "playableFade": 4 }
+}

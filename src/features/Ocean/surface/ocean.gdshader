@@ -55,6 +55,14 @@ uniform float roughness : hint_range(0.01, 1.0, 0.01) = 0.12;
 uniform float variance_roughness : hint_range(0.0, 4.0, 0.01) = 1.0;
 uniform float specular_strength : hint_range(0.0, 4.0, 0.01) = 1.0;
 uniform float horizon_min : hint_range(0.0, 0.3, 0.005) = 0.03;
+uniform float horizon_softness : hint_range(0.005, 0.3, 0.005) = 0.09;
+// Reflected rays that dip below the horizon hit other waves, not the sky: the share of the reflection they lose.
+uniform float wave_blur : hint_range(0.0, 1.0, 0.01) = 0.4; // and how blurred the rest gets, bounced off a rough wave
+uniform float wave_occlusion : hint_range(0.0, 1.0, 0.01) = 0.3;
+// Micro ripples: the ripple cascade again, turned and micro_scale times smaller, so the water close by isn't smooth.
+uniform float micro_strength : hint_range(0.0, 1.0, 0.01) = 0.25;
+uniform float micro_scale : hint_range(1.5, 10.0, 0.1) = 4.3;
+uniform float micro_distance : hint_range(1.0, 200.0, 1.0) = 45.0;
 
 group_uniforms distance;
 uniform float bicubic_distance : hint_range(0.0, 300.0, 1.0) = 60.0;
@@ -62,11 +70,16 @@ uniform float normal_fade_floor : hint_range(0.0, 1.0, 0.01) = 0.12;
 uniform float normal_fade_range : hint_range(10.0, 3000.0, 5.0) = 220.0;
 uniform float chop_fade : hint_range(50.0, 4000.0, 10.0) = 600.0;
 uniform float ripple_fade : hint_range(10.0, 1000.0, 5.0) = 120.0;
+// The far sea melts into the sky over this angle under the horizon (degrees), only beyond horizon_haze_start metres, and over
+// the last quarter of the camera's far distance. 0: neither.
+uniform float horizon_haze : hint_range(0.0, 3.0, 0.05) = 0.5;
+uniform float horizon_haze_start : hint_range(100.0, 8000.0, 50.0) = 1500.0;
 
 group_uniforms scattering;
-uniform vec3 sss_color : source_color = vec3(0.08, 0.22, 0.24);
-uniform float sss_crest : hint_range(0.0, 10.0, 0.01) = 2.0;
-uniform float sss_view : hint_range(0.0, 4.0, 0.01) = 0.4;
+uniform vec3 sss_color : source_color = vec3(0.102, 0.298, 0.345);
+uniform float sss_crest : hint_range(0.0, 10.0, 0.01) = 4.5;
+uniform float sss_focus : hint_range(1.0, 8.0, 0.1) = 2.0; // how narrowly the crest glow gathers around the sun
+uniform float sss_view : hint_range(0.0, 4.0, 0.01) = 0.28;
 uniform float sss_sun : hint_range(0.0, 2.0, 0.01) = 0.1;
 uniform float sss_bubbles : hint_range(0.0, 2.0, 0.01) = 0.35;
 uniform vec3 bubble_color : source_color = vec3(0.6, 0.66, 0.66);
@@ -81,19 +94,21 @@ uniform float foam_detail_tile : hint_range(1.0, 100.0, 0.1) = 14.0;
 uniform float foam_detail_stretch : hint_range(1.0, 6.0, 0.05) = 2.2;
 uniform float foam_detail_blur : hint_range(0.0, 4.0, 0.05) = 1.2;
 uniform float foam_detail_mix : hint_range(0.0, 1.0, 0.01) = 0.35;
-uniform float foam_age_softness : hint_range(0.01, 1.0, 0.01) = 0.35;
+uniform float foam_age_softness : hint_range(0.01, 1.0, 0.01) = 0.22;
 uniform float foam_age_start : hint_range(0.0, 0.99, 0.01) = 0.6;
-uniform float foam_tail_blur : hint_range(0.0, 4.0, 0.05) = 2.0;
+uniform float foam_tail_blur : hint_range(0.0, 4.0, 0.05) = 1.0;
 uniform float foam_tail_opacity : hint_range(0.0, 1.0, 0.01) = 0.6;
 uniform float foam_softness : hint_range(0.01, 1.0, 0.01) = 0.3;
 uniform float foam_max_cover : hint_range(0.0, 1.0, 0.01) = 0.6;
 uniform float foam_dense_shade : hint_range(0.0, 1.0, 0.01) = 0.45;
 uniform float foam_trail_opacity : hint_range(0.0, 1.0, 0.01) = 0.7;
-uniform float foam_veil : hint_range(0.0, 1.0, 0.01) = 0.25;
+uniform float foam_veil : hint_range(0.0, 1.0, 0.01) = 0.1;
 uniform float foam_hex_rotation : hint_range(0.0, 180.0, 1.0) = 180.0;
 uniform float foam_hex_density : hint_range(0.25, 4.0, 0.05) = 1.0;
 uniform float foam_hex_contrast : hint_range(1.0, 8.0, 0.1) = 3.0;
 uniform float foam_far_opacity : hint_range(0.0, 1.0, 0.01) = 0.35;
+uniform float foam_far_break : hint_range(0.0, 1.0, 0.01) = 1.0;
+uniform float foam_far_scale : hint_range(0.05, 1.0, 0.01) = 0.3;
 uniform float foam_lod_start : hint_range(0.0, 1000.0, 5.0) = 120.0;
 uniform float foam_lod_end : hint_range(0.0, 2000.0, 5.0) = 220.0;
 uniform float foam_fade_range : hint_range(10.0, 3000.0, 5.0) = 400.0;
@@ -205,6 +220,13 @@ void fragment() {
 		1.0 - smoothstep(0.25 * chop_fade, chop_fade, dist),
 		1.0 - smoothstep(0.25 * ripple_fade, ripple_fade, dist));
 	vec2 slope = s0.xy * calmed.x + s1.xy * calmed.y + s2.xy * calmed.z;
+	float micro = micro_strength * wave_calm.z * (1.0 - smoothstep(0.3 * micro_distance, micro_distance, dist));
+	if (micro > 0.001) {
+		mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+		float repeat = micro_scale / patch_sizes.z;
+		vec2 fine = textureGrad(slope_2, turn * v_grid * repeat, turn * grid_dx * repeat, turn * grid_dy * repeat).xy;
+		slope += (fine * turn) * micro; // fine * turn: the slope turned back (transpose)
+	}
 	vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 	// LEAN variance with un-calmed strengths, only beyond the bicubic range (up close it makes dark blotches).
 	float variance = (1.0 - b) * variance_roughness * dot(strength * strength,
@@ -272,7 +294,9 @@ void fragment() {
 	vec2 relief = foam.relief * foam_relief * b;
 	normal = normalize(normal - vec3(relief.x, 0.0, relief.y) * foam.coverage);
 	vec3 view_world = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-	normal = horizon_clamp(normal, view_world, horizon_min);
+	float dip;
+	normal = horizon_lift(normal, view_world, horizon_min, horizon_softness, dip);
+	float sky_seen = 1.0 - wave_occlusion * smoothstep(0.0, 0.6, dip);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);
 
 	// Colour: the body stays dark; sky reflection, fog and sun do the colouring.
@@ -291,17 +315,25 @@ void fragment() {
 
 	float r2 = roughness * roughness;
 	float alpha = sqrt(r2 * r2 + variance);
-	float fresnel = fresnel_rough(clamp(dot(NORMAL, VIEW), 0.0, 1.0), alpha);
+	float fresnel = fresnel_rough(clamp(dot(NORMAL, VIEW), 0.0, 1.0), alpha) * sky_seen;
 	vec3 refracted = textureLod(screen_tex, refracted_uv, 0.0).rgb * (1.0 + caustic);
 	// Foam takes light: a little darker in the troughs, lit in light() with wrapped diffuse.
 	vec3 foam_albedo = foam_color * mix(0.85, 1.0, clamp(v_height / 1.5 + 0.5, 0.0, 1.0));
 	ALBEDO = mix(scatter * (1.0 - transmittance) * (1.0 - fresnel), foam_albedo, foam.coverage);
 	EMISSION = refracted * transmittance * lagoon_tint * (1.0 - fresnel) * (1.0 - foam.coverage);
-	ROUGHNESS = mix(sqrt(alpha), foam_roughness, foam.coverage);
-	SPECULAR = 0.354 * (1.0 - smoothstep(0.0, 0.4, foam.coverage)); // f0 = 0.16 * 0.354^2 = 0.02
+	ROUGHNESS = mix(max(sqrt(alpha), wave_blur * smoothstep(0.0, 0.25, dip)), foam_roughness, foam.coverage);
+	// f0 = 0.16 * 0.354^2 = 0.02. The engine scales the whole sky reflection by f0 / 0.02 below that, hence the root.
+	SPECULAR = 0.354 * sqrt(sky_seen) * (1.0 - smoothstep(0.0, 0.4, foam.coverage));
 	// Soft edge against anything solid: along the view ray (crests seen against the sky stay opaque), and vertically
 	// where something solid is behind, so a gentle beach gets a wide soft waterline instead of the mesh's sawtooth.
 	ALPHA = smoothstep(0.0, shore_fade_distance, shore_depth) * mix(1.0, smoothstep(0.0, shore_fade_distance, above), solid * step(0.0, above));
+	// view_world points at the camera, so its height is the angle under the horizon.
+	float below = degrees(asin(clamp(view_world.y, -1.0, 1.0)));
+	ALPHA *= mix(1.0, smoothstep(0.0, max(horizon_haze, 1e-3), below), smoothstep(horizon_haze_start, 2.0 * horizon_haze_start, dist));
+	// Seen from high up the sea ends at the camera's far plane, well under the horizon: it fades out just before that too,
+	// where only sky is behind it (a sea bed or a sunken flank must not show through).
+	float far_plane = -view_position(vec2(0.5), 0.0, INV_PROJECTION_MATRIX).z;
+	ALPHA *= 1.0 - smoothstep(0.75, 0.98, -VERTEX.z / far_plane) * step(1e-3, horizon_haze) * step(raw_depth, 0.0);
 	v_foam = foam.coverage;
 	v_white = foam.white;
 	v_bubbles = max(milk, foam.coverage);
@@ -328,7 +360,7 @@ void light() {
 
 	// Atlas scattering. k1: sun through tall crests; k2: body seen face-on; k3: body facing the sun; k4: light
 	// bouncing around bubbles in milky water and foam. Thin foam (veil, not lace) lets a little through as well.
-	float k1 = sss_crest * max(v_height, 0.0) * 0.6 * pow(clamp(dot(LIGHT, -VIEW), 0.0, 1.0), 4.0)
+	float k1 = sss_crest * max(v_height, 0.0) * 0.6 * pow(clamp(dot(LIGHT, -VIEW), 0.0, 1.0), sss_focus)
 		* pow(clamp(0.5 - 0.5 * dot(LIGHT, NORMAL), 0.0, 1.0), 3.0);
 	float k2 = sss_view * pow(clamp(dot(VIEW, NORMAL), 0.0, 1.0), 2.0);
 	float k3 = sss_sun * n_dot_l;

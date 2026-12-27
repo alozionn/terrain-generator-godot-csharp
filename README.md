@@ -95,7 +95,7 @@ The demo's sky is the volumetric one from `godot_tech/sky` (https://github.com/a
   - The wheel sets the speed.
 - **Options panel.** F1 has a Sky group: on or off, preset, cloud style, cloud map, sun elevation and yaw, coverage, cloud type, storm towers, density, cirrus, cirrocumulus, wind, planet (off by default), time-lapse (sky time ×0–300, to see the clouds move), light shafts, cloud shadows, cloud stretch (along the wind), march steps, the fly toggle and the current height.
 
-Cost at 1080p (sky passes, GPU): about 0.14 ms at the board camera, 1.0–1.2 ms when the view is mostly sky. `--shot` prints each pass's time; `--flicker path.png` measures temporal noise (see `DESIGN.md`).
+Cost at 1080p (sky passes, GPU): about 0.14 ms at the board camera, 1.0–1.2 ms when the view is mostly sky. `--shot` prints each pass's time; `--flicker path.png` measures temporal noise (see `DESIGN.md`). `--pop dir` measures pop-in: it holds the picture still while every distance switch sees the camera a step farther back, at distances along the view, prints how much changes and saves before/after crops of the worst spots (`--poprange near,far`, `--popstep m`, `--popstations n`; use `--sky off`).
 
 ## Tree and bush look
 
@@ -136,6 +136,20 @@ godot --headless --path . res://src/dev/pack_texture.tscn -- --recipes tools/gro
 ```
 
 One texture without a recipe: `--color c.jpg --height h.jpg --normal n.jpg --roughness r.jpg [--paint 6] --out res://assets/textures/ground/name`.
+
+## Forest level and world map
+
+```bash
+godot --path . -- --level res://data/levels/deepwood.json
+godot --path . -- --world realm
+godot --path . --resolution 1920x1080 -- --world realm --tour C:/temp/tour
+```
+
+- **`deepwood`**: a forest level instead of an island: wood to every edge, a brook, wooded hills beyond the map.
+- **`--world realm`**: a world map drawn on a level (`data/worlds/realm.json` on `data/levels/realm.json`). Walk anywhere with WASD, the arrows, a stick or a click; stand at a place and press Enter (or click it) to go into its level; clearing it opens others. `--tour dir` plays it to the end through real input, saves a frame of every stop and exits 1 if a step fails.
+- **Land without a coast** (`"surround"` in a layout), **rivers** (`"rivers"`, with a bridge where a road crosses): DESIGN.md, "Rivers and the land beyond".
+- **A level's sea**: `"ocean": "calm"` in a level names `data/ocean_calm.json`; empty keeps the scene's. Read by the demo only; a level with no ground below 0 hides the ocean.
+- **In a game**: add a `WorldMap` node (`src/features/WorldMap/`) at the origin of a `Terrain` of its own, call `Open(definition, progress)`, load the level on `Entered` into the other `Terrain`, and `Open` again on the way back. `WorldProgress` (where you stand, what is cleared) belongs in the game's save. `Figure` swaps the plain game piece for a model. `Terrain.Suspend()` and `Resume()` put a generated level away and bring it back at once, so the map doesn't load twice.
 
 ## Third-party assets
 
@@ -210,5 +224,5 @@ What they added to the tech:
 - Level `"instances"`: foliage meshes placed by hand (position, scale, yaw, tilt, sink, footprint), added before the species, so they draw, sway and cast baked shadows like scattered foliage and the species keep clear of them.
 - Lighting `"grade"` (glow, saturation, contrast, exposure), `"sky": { "ground" }` (the light bounced up from the ground; without it shade goes blue) and `"sky": { "clouds" }`, a painted sky (`src/features/Terrain/surface/sky_painted.gdshader`: flat-shaded cumulus and wisps over the gradient).
 - Foliage sets `woods_green`, `woods_ember` (the wood on a graph's walls), `trail_dressing` (stepping stones, pebbles, flowers along roads; beach clutter), `hollow_meadow` (fits any climate), `hollow_pines` and `hollow_autumn` (fit none: they grow only where a place pins them); palettes `glade` and `ember`; lighting `hollow_day` and `ember_dusk`; recoloured pack trees (`lush_*`, `ember_*`, `gold_*`, `flame_*`) in `meshes.json`.
-- Foliage mesh `"lightBeyond"` / `"solidBeyond"` / `"farCards"`: distance versions for leaf-card models, switched per instance. Past `lightBeyond` a tree draws a third of its leaf cards, each enlarged, and the coarsest import LOD of its wood; past `solidBeyond` those cards draw solid, with no alpha test. The woods' trees use 65 m and 90 m (morphing into the light version over the last 20 m), measured shorter when looking down (`VersionTopDown` 0.7) so an orbit camera tilting up keeps the trees in front detailed; the hand-placed `hero_flame_*` keep their full model to 110 m and have no solid version. The solid version reads as boxes wherever it is noticeable; a better far version (impostors) is the open work. Full detail everywhere cost about 0.2 ms more at the `ember_crescent` board camera (one shot, 1.90 against 1.67 ms). Lighting `"grade": { "ssao": false }` switches SSAO off for a preset. Cost and what is left: DESIGN.md, "Performance budget".
+- Foliage mesh `"lightBeyond"` / `"farCards"`: distance versions for leaf-card models. Past `lightBeyond` metres a tree loses leaf cards one by one, those left growing to cover for them, down to the share `farCards` (default 0.25); by three times that distance its cards have turned solid, which saves the alpha test. All of it is gradual and per instance, measured shorter when looking down (`VersionTopDown` 0.7) so an orbit camera tilting up keeps the trees in front detailed. Trees use 45 m, bushes 30, the hand-placed `hero_flame_*` 80; a tree drawn at half size wants about a third of that. `solidBeyond` is gone (take it out of your own mesh sets). Lighting `"grade": { "ssao": false }` switches SSAO off for a preset. Cost and what is left: DESIGN.md, "Performance budget".
 - `assets/skies/sky_mellow.png` is copied from the local asset folder; its source and licence are not recorded.

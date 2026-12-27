@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "realm",
+  // A world map: the level it is drawn on (its layout graph gives the places and the roads), where you start, and the
+  // level behind each place. A level opens once the places it needs are cleared; places without one are waypoints.
+  "level": "realm",
+  "start": "harbour",
+  "nodes": [
+    { "place": "harbour", "name": "Harbour Village", "level": "harbour_village" },
+    { "place": "wood", "name": "Deepwood", "level": "deepwood", "needs": ["harbour"] },
+    { "place": "coast", "name": "Coast Road", "level": "coast_road", "needs": ["harbour"] },
+    { "place": "hollow", "name": "Foxglove Hollow", "level": "hollow", "needs": ["coast"] },
+    { "place": "ember", "name": "Ember Crescent", "level": "ember_crescent", "needs": ["wood"] },
+    { "place": "pass", "name": "The Islet", "level": "islet", "needs": ["hollow", "ember"] }
+  ]
+}

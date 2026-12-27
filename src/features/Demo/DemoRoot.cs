@@ -15,6 +15,8 @@ public partial class DemoRoot : Node3D
     [Export] public float Pitch { get; set; } = 48f;
     [Export] public float Zoom { get; set; } = 0.75f;
     [Export] public bool Grid { get; set; } = true;
+    /// <summary>A world map (data/worlds) to start on, as --world does; empty starts on the terrain's level.</summary>
+    [Export] public string World { get; set; } = "";
 
     Terrain _terrain;
     Camera3D _camera;
@@ -89,6 +91,8 @@ public partial class DemoRoot : Node3D
         if (Arg("--lighting") is { } lighting) _terrain.SetLighting(lighting);
         SetupSky(Arg);
         BuildPanel();
+        if ((Arg("--world") ?? World) is { Length: > 0 } world) StartWorld(world);
+        if ((_tourPath = Arg("--tour")) != null) Tour();
     }
 
     void SetGrass(string mode)
@@ -172,11 +176,12 @@ public partial class DemoRoot : Node3D
             return;
         }
         // WHY: WASD moves the focus across the ground
-        var pan = Scripted ? Vector2.Zero : new Vector2(
+        var pan = Scripted || OnWorldMap ? Vector2.Zero : new Vector2(
             (Input.IsKeyPressed(Key.D) ? 1 : 0) - (Input.IsKeyPressed(Key.A) ? 1 : 0),
             (Input.IsKeyPressed(Key.S) ? 1 : 0) - (Input.IsKeyPressed(Key.W) ? 1 : 0));
         if (pan != Vector2.Zero) _viewId = "free";
         RefreshPanel(delta);
+        StepWorld(delta);
         if (pan != Vector2.Zero)
         {
             var basis = Basis.FromEuler(new Vector3(0, Mathf.DegToRad(_yaw), 0));

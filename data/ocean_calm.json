@@ -1,0 +1,14 @@
+{
+  // still inland water: brooks and lakes barely ripple, with no surf or spray at their banks
+  "cascades": [
+    { "windSpeed": 4, "heightScale": 0.06, "choppiness": 0.3 },
+    { "windSpeed": 4, "heightScale": 0.12, "choppiness": 0.4 },
+    { "heightScale": 0.35 }
+  ],
+  "foam": { "bias": -0.5, "weightSwell": 0, "weightChop": 0 },
+  "spray": { "amount": 0 },
+  "surface": {
+    "absorption_distance": 3,
+    "depth_scale": 3
+  }
+}

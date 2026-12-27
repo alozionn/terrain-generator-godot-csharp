@@ -1,0 +1,12 @@
+{
+  // a world map's sea: open-water swell and surf on the coast, small enough for a land drawn at about half size
+  "cascades": [
+    { "windSpeed": 9, "heightScale": 0.55 },
+    { "windSpeed": 7, "heightScale": 0.6 },
+    {}
+  ],
+  "surface": {
+    "absorption_distance": 5,
+    "depth_scale": 4
+  }
+}

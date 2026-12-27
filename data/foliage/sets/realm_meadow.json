@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "realm_meadow",
+  // Open country on a world map: meadows with a grove here and there.
+  "climate": { "temperature": [0.38, 1.0], "moisture": [0.0, 0.6] },
+  "ground": { "bands": ["grass", "meadow", "hill"], "tint": "#f6ffe4" },
+  "species": [
+    { "id": "groves", "meshes": ["small_lime", "small_green"], "density": 9, "spacing": 3, "footprint": 1.1,
+      "bands": ["grass", "meadow", "hill"], "height": [0.9, 16], "maxSlope": 30,
+      "scale": [0.4, 0.65], "tilt": 3, "tintJitter": 0.08, "clusters": { "frequency": 0.035, "threshold": 0.18, "softness": 0.08 } },
+    { "id": "bushes", "meshes": ["calm_bush"], "density": 1.2, "spacing": 4, "footprint": 0.8,
+      "bands": ["grass", "meadow", "hill"], "height": [0.9, 16], "maxSlope": 30,
+      "scale": [0.6, 1.0], "tintJitter": 0.08, "clusters": { "frequency": 0.035, "threshold": 0.05, "softness": 0.15 } }
+  ]
+}
