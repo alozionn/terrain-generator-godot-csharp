@@ -52,7 +52,7 @@ tools/perf_check.ps1                                               # every level
 
 `<godot>` is the path in `local.settings.json`. All flags are in the README. Deviations from the godot layer: the
 terrain is a tech piece with no save or session, so there is no `--fresh`/`--slot`; `--shots` and `--perf` over a
-level's views are this repo's agent checks, and `--world realm --tour dir` plays the world map (90 s, run it by hand
+level's views are this repo's agent checks, and `--world realm --tour dir` plays the world map (about 2 min, run it by hand
 after a change to it: `standards.json` lists no tours). **No
 analytics keys** (general §4): the terrain has no commands or events. Generating a level is a node call
 (`Terrain.Apply`, `Reroll`, `SetPalette`, `SetLighting`) that a game makes from its own command, and the game logs that

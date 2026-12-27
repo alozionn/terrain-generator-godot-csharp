@@ -3,9 +3,9 @@
   "id": "harbour_village",
   "seed": 1234,
   "layout": "twin_peaks",
-  "palette": "meadow_flat",
+  "palette": "meadow_brushed",
   "size": 200,
-  "sampleSpacing": 1.0,
+  "sampleSpacing": 0.5,
   "cellSize": 2.0,
   "zones": [
     // the board follows the land: levelled gently, outline wandering, cells buildable where flat enough

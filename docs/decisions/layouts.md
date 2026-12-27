@@ -11,8 +11,8 @@ between levels, as a general piece here rather than in mushrook-3d.
   as before.
 - `WorldData`: `Rivers`, `Bridge`, `Surround`, and `Origin` / `Hole` for the ring itself.
 - `Terrain.Suspend()` / `Resume()`: put a generated level away and bring it back without generating.
-- `src/features/WorldMap/`: `WorldMap.Open(definition, progress)`, `Close`, `Select`, `TravelTo`, events `Entered` and
-  `Arrived`; `WorldProgress` is plain data for the game's save. Definitions in `data/worlds/`.
+- `src/features/WorldMap/`: `WorldMap.Open(definition, progress)`, `Close`, `WalkTo(point)`, `Enter()`, `Near`, `Traveller`,
+  event `Entered`; `WorldProgress` (`At`: [x, z] in metres, `Cleared`) is plain data for the game's save. Definitions in `data/worlds/`.
 
 **Decisions**
 
@@ -22,8 +22,21 @@ between levels, as a general piece here rather than in mushrook-3d.
   The price is the map's memory while a level is on.
 - Rivers lie at sea level, so the existing ocean fills them and they cost nothing new. Streams above the sea would need
   a water surface of their own.
+- **Free movement** (asked for after the first version moved along the roads only): roads are scenery. Water, steep
+  ground and buildings stop the traveller, bridges cross. A level is entered by standing at its place; a locked place can
+  be reached but not entered, so the lock is on the level and never on the land.
+- The walk search is our own A* over the height samples and not Godot's `AStarGrid2D`: it lives in `Core/`, where tests
+  check without the engine that every place of a world map can be reached on foot.
+- The sea is the shared ocean with a preset of its own (`data/ocean_realm.json`: swell and surf). The river is the same
+  surface and stays calm because it is shallow and sheltered.
+- A click ray that meets the height map exactly on a sample can slip between its triangles, and markers stand on
+  samples; `WorldMap` tries again a pixel over.
+- Both levels use the brushed ground, relief, blade grass and fuller crowns. `brushed_snow` is the brushed set with snow
+  in the place of dry grass, as a set holds eight textures; `painted_snow` went with it.
 - World map trees are the same models at half size with their own entries in `meshes.json` (`small_*`): they switch to
   the light versions nearer and keep fewer cards. That took the board view from 5.3 to 3.2 ms of GPU.
+- GPU at 1080p with the new look, other programs running: `realm` 2.6 board, 3.2 far, 3.1 mountains, 4.8 harbour (low,
+  over grass and water); `deepwood` 2.3 to 3.0.
 
 **Open**
 

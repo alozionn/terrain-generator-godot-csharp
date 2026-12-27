@@ -62,7 +62,8 @@ public partial class DemoRoot
         _worldText.AddThemeFontSizeOverride("font_size", 26);
         _worldText.AddThemeConstantOverride("outline_size", 8);
         _worldText.AddThemeColorOverride("font_outline_color", new Color("2a1c12"));
-        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        // WHY: the land goes on under the row of buttons, and a click on it is a walk
+        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         bar.AddChild(buttons);
         buttons.AddChild(_clear = new Button { Text = "Clear the level" });
         buttons.AddChild(_back = new Button { Text = "Leave it for now" });

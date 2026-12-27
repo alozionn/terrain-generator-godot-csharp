@@ -2,7 +2,7 @@
   "version": 1,
   "id": "realm",
   // glade for a whole country: sand on its coast, green lowland, bare rock, and snow on the peaks
-  "textures": "painted_snow",
+  "textures": "brushed_snow",
   "blend": 0.3,
   "bands": [
     { "name": "seabed", "from": -100, "color": "#3d5a73", "tex": "seabed" },
@@ -19,5 +19,8 @@
   "erosion": { "crestRock": 1.0, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.6, "shade": 0.14 },
   "path": { "tex": "dirt", "tint": "#ffe9c0", "border": "rock", "borderWidth": 0.6, "amount": 0.95, "playable": 1, "ragged": 0.7, "fade": 3.2,
             "verge": "litter", "vergeWidth": 1.4, "vergeAmount": 0.8, "vergeTint": "#b8d490",
-            "edgeBands": ["grass", "meadow", "hill"] }
+            "edgeBands": ["grass", "meadow", "hill"] },
+  // blades on grassy ground, gathered in drifts; quiet ground between
+  "grass": { "height": 0.3, "tipLight": 1.28, "clusters": { "frequency": 0.045, "threshold": -0.05, "softness": 0.15 },
+             "playableDensity": 0, "playablePaint": 0.3, "playableFade": 4 }
 }

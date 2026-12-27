@@ -98,14 +98,11 @@ public class SceneryTests
             {
                 float edge = w.HeightAt(ring.Origin + x * ring.SampleSpacing, ring.Origin + z * ring.SampleSpacing);
                 float d = ring.H(x, z) - edge;
-                above = MathF.Max(above, d);
-                // WHY: the sea bed may drop in a cliff at the edge; only on land would the step show
-                if (edge > 0f) gap = MathF.Max(gap, -d);
+                (gap, above) = (MathF.Max(gap, -d), MathF.Max(above, d));
             }
-        // WHY: it may lie under the map's edge, by what the ground falls within one coarse step, but never over it
+        // WHY: it may lie under the map's edge, by what the ground bends within one coarse step, but never over it
         await Assert.That(above).IsLessThan(0.01f);
-        // WHY: a mountainside at the edge falls up to two metres per metre
-        await Assert.That(gap).IsLessThan(ring.SampleSpacing * 2f);
+        await Assert.That(gap).IsLessThan(ring.SampleSpacing);
     }
 
     [Test]

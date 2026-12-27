@@ -59,7 +59,7 @@ Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `t3d`, `t3d_lite`, `t3d
 
 ## What it does
 
-- Generator: island shape (round, or square with rounded corners: `"shape": "square", "corner"`), stamps, detail, erosion (runevision-style filter: gullies, crests and a ridge map), playable zones (rounded corners, wandering blend edges) with height windows, bands, climate (temperature and moisture), Voronoi regions, a biome per region, rule checks (zone windows, touches-sea, zones and placements on the map). Optional layout graphs (prototype): authored places, paths, loops and pockets laid out per seed into open floors, wooded walls, roads, boards, pinned biomes and set pieces.
+- Generator: island shape (round, or square with rounded corners: `"shape": "square", "corner"`), stamps, detail, relief (slope-damped hills and ridges), erosion (runevision-style filter: gullies, crests and a ridge map), playable zones (rounded corners, wandering blend edges) with height windows, bands, climate (temperature and moisture), Voronoi regions, a biome per region, rule checks (zone windows, touches-sea, zones and placements on the map). Optional layout graphs (prototype): authored places, paths, loops and pockets laid out per seed into open floors, wooded walls, roads, boards, pinned biomes and set pieces.
 - Biomes: regional foliage sets (meadow, forest, pinewood, heath) chosen per region by climate, interleaving across borders; each tints its ground and lays patches of its own texture (dirt, leaf litter, dry grass). A global set (rocks, stones) grows everywhere.
 - Ground: own renderer, up to 8 height-blended textures per palette, cliffs by slope and erosion crests (projected from all three axes on steep ground), scree in erosion creases, tints, macro variation, grass cover colour that fades in with distance. About 0.30 ms GPU at 1080p over an empty sky (Terrain3D was 0.53–0.73 ms).
 - Foliage: generated blade grass in two layers (tall grass that holds to about 200 m, short grass that comes in as the camera gets close), flower beds, pack models with wind. Thinning keeps a share of instances far out and grows the survivors so coverage holds; thinning is measured shorter when looking down. Grass thins toward the board along a wandering edge but keeps its size, so the board and its surroundings read as one field.
@@ -117,7 +117,8 @@ The photo-scanned ground textures clash with the stylized foliage up close: twig
 
 - `meadow`: `textures.json`, the ambientCG photo textures.
 - `meadow_soft`: `soft.json`, the same textures sampled 4 mip levels down (`mipBias`) with a weaker normal map: their colour variation stays, the photographic detail goes.
-- `meadow_flat`: `flat.json`, near-solid colours like a low-poly kit, crisp edges between them (`blendDepth`) except rock and scree, which fade softly into the ground round them (their own `blendDepth`), and stone layers on steep rock (`strata`). Dirt (roads and dirt patches) is a handpainted texture at its painted scale (a 2 m repeat), hex-tiled (`hexTiling`) so the repeat doesn't show. The main levels use it, with the Kenney foliage.
+- `meadow_flat`: `flat.json`, near-solid colours like a low-poly kit (the main levels' ground until `meadow_brushed`), crisp edges between them (`blendDepth`) except rock and scree, which fade softly into the ground round them (their own `blendDepth`), and stone layers on steep rock (`strata`). Dirt (roads and dirt patches) is a handpainted texture at its painted scale (a 2 m repeat), hex-tiled (`hexTiling`) so the repeat doesn't show.
+- `meadow_brushed`: `brushed.json`, Poly Haven scans filtered into brush strokes and pulled to `flat.json`'s colours: grain, cracks and relief in the same palette, so it sits with low-poly models. The main levels use it, with the Kenney foliage. From the board camera each texture hands over to a copy of itself five times larger (`farScale`, over `farBlend` metres), or a 3 m repeat would shrink into one flat colour there.
 - `meadow_painted`: `painted.json`, handpainted textures from one pack (grass, stone slabs for rock and, smaller, for scree, sand with rocks under water, dirt for roads and beaches, grass-and-dirt for forest floors, a second grass for heath), each near its painted scale and hex-tiled where it covers wide areas; the seabed turns only 15° (`hexTurn`) so its ripples keep one direction. The pack's own sand (orange dune ripples) read as desert, and hex-tiled as fur, so beaches are its dirt. The pack has no cliff rock, so cliffs are stone slabs. Roads are dirt with the same slabs showing here and there along their sides (the palette's `border`), fading over 3.6 m (`fade`) into grass-and-dirt (`verge`) and then grass, with rubble, rocks and grass tufts along them on `coast_road` (`kenney_roadside`, which the other palettes get too). Stones, verge and clutter keep to the grassy bands (`edgeBands`), so a road down to the beach just runs out onto the sand. About 0.09 ms more ground GPU than `meadow_flat` (0.44 vs 0.35 ms at the overview camera).
 
 ```bash
@@ -125,6 +126,16 @@ godot --path . -- --palette meadow_soft
 ```
 
 P cycles the palettes in the demo.
+
+### Ground textures
+
+`src/dev/pack_texture.tscn` packs a scan's colour, height, normal and roughness maps into the two images a set names. The brushed set is described by `tools/ground_recipes.json` (source, brush radius, target colour, contrast, how much of the scan's own hues to keep). To remake it, download each source's 1k JPGs from `https://polyhaven.com/a/<source>` as `<source>_color.jpg`, `_height.jpg`, `_normal.jpg` (OpenGL) and `_rough.jpg` into one folder, then:
+
+```bash
+godot --headless --path . res://src/dev/pack_texture.tscn -- --recipes tools/ground_recipes.json --sources C:/temp/scans
+```
+
+One texture without a recipe: `--color c.jpg --height h.jpg --normal n.jpg --roughness r.jpg [--paint 6] --out res://assets/textures/ground/name`.
 
 ## Forest level and world map
 
@@ -135,7 +146,7 @@ godot --path . --resolution 1920x1080 -- --world realm --tour C:/temp/tour
 ```
 
 - **`deepwood`**: a forest level instead of an island: wood to every edge, a brook, wooded hills beyond the map.
-- **`--world realm`**: a world map drawn on a level (`data/worlds/realm.json` on `data/levels/realm.json`). Pick a place with the mouse or the direction keys, travel the roads to it, go into its level; clearing it opens others. `--tour dir` plays it to the end through real input, saves a frame of every stop and exits 1 if a step fails.
+- **`--world realm`**: a world map drawn on a level (`data/worlds/realm.json` on `data/levels/realm.json`). Walk anywhere with WASD, the arrows, a stick or a click; stand at a place and press Enter (or click it) to go into its level; clearing it opens others. `--tour dir` plays it to the end through real input, saves a frame of every stop and exits 1 if a step fails.
 - **Land without a coast** (`"surround"` in a layout), **rivers** (`"rivers"`, with a bridge where a road crosses): DESIGN.md, "Rivers and the land beyond".
 - **A level's sea**: `"ocean": "calm"` in a level names `data/ocean_calm.json`; empty keeps the scene's. Read by the demo only; a level with no ground below 0 hides the ocean.
 - **In a game**: add a `WorldMap` node (`src/features/WorldMap/`) at the origin of a `Terrain` of its own, call `Open(definition, progress)`, load the level on `Entered` into the other `Terrain`, and `Open` again on the way back. `WorldProgress` (where you stand, what is cleared) belongs in the game's save. `Figure` swaps the plain game piece for a model. `Terrain.Suspend()` and `Resume()` put a generated level away and bring it back at once, so the map doesn't load twice.
@@ -143,7 +154,7 @@ godot --path . --resolution 1920x1080 -- --world realm --tour C:/temp/tour
 ## Third-party assets
 
 - `assets/nature/`: Quaternius Stylized Nature MegaKit, free Standard version, CC0 (`assets/nature/LICENSE.txt`). 36 of its 68 models are used so far.
-- `assets/textures/ground/`: ambientCG Ground037, Rock023, Ground103, ScatteredLeaves009 and Ground109, CC0 (packed with `src/dev/pack_texture.tscn`); the `handpainted_*` textures (dirt, grass 01 and 02, grass and dirt, sand, sand and rocks, stones 02) are from a "Stylized Grass and Dirt" pack, resized to 512² (source and licence not recorded yet).
+- `assets/textures/ground/`: ambientCG Ground037, Rock023, Ground103, ScatteredLeaves009 and Ground109, CC0 (packed with `src/dev/pack_texture.tscn`); the `brushed_*` textures are Poly Haven scans (https://polyhaven.com), CC0, listed in `asset_licenses.txt`; the `handpainted_*` textures (dirt, grass 01 and 02, grass and dirt, sand, sand and rocks, stones 02) are from a "Stylized Grass and Dirt" pack, resized to 512² (source and licence not recorded yet).
 - `assets/skies/`: Poly Haven "evening road 01" (CC0) and Screaming Brain Studios "Cloudy Skyboxes" 07 and 03 (CC0), copied from Tech_ocean; see `assets/skies/README.md`.
 - `assets/buildings/`: Mushrook's shelter model.
 - `assets/trees/`: generated by `tools/blender/make_tree.py` (Blender 5.2, headless): `blender -b --factory-startup --python tools/blender/make_tree.py -- --out assets/trees/round_tree_1.gltf --seed 1`.

@@ -15,7 +15,7 @@ public static class SurroundStage
     const float SeaBed = -25f;
 
     /// <summary>Metres above and below the water that a coast is flattened over.</summary>
-    const float Beach = 5f;
+    const float Beach = 3f;
 
     /// <returns>Null for a layout without land beyond its map.</returns>
     public static WorldData? Run(WorldData map, SurroundDefinition? def, PaletteDefinition palette, uint seed)
@@ -39,7 +39,9 @@ public static class SurroundStage
                 float dx = MathF.Max(MathF.Max(-px, px - map.Size), 0f), dz = MathF.Max(MathF.Max(-pz, pz - map.Size), 0f);
                 float off = MathF.Sqrt(dx * dx + dz * dz);
                 bool under = x > ring.Hole.From && x < ring.Hole.To && z > ring.Hole.From && z < ring.Hole.To;
-                float edge = Lowest(map, px, pz, spacing);
+                // WHY: farther out it takes a longer stretch of the edge, or every bump of it would run on as a furrow
+                float edge = 0f;
+                for (int tap = -2; tap <= 2; tap++) edge += Edge(map, px + tap * off * 0.3f, pz + tap * off * 0.3f, spacing) / 5f;
                 // WHY: past the map a coast wanders on instead of running out square to its edge
                 float sway = off * 1.2f * noise.Fbm(px * 0.012f + 57f, pz * 0.012f, 3);
                 float land = map.Sample(map.LandMask, px + sway, pz + sway);
@@ -54,22 +56,30 @@ public static class SurroundStage
                 float high = Maths.Lerp(edge, Maths.Lerp(SeaBed, hill, land), t) + crowns * land;
                 // WHY: ground close to the water flattens into a beach, away from the edge it has to match
                 float beach = MathF.Min(1f, MathF.Abs(high) / Beach);
-                ring.Height[i] = under ? edge - Tuck : high * Maths.Lerp(1f, beach, Maths.SmoothStep(0f, 30f, off));
+                ring.Height[i] = under ? edge - Tuck : high * Maths.Lerp(1f, beach, Maths.SmoothStep(0f, 80f, off));
             }
         BandStage.Run(ring, palette);
         return ring;
     }
 
     /// <summary>
-    /// Lowest ground of the map within a step of its nearest point: the coarse edge must not stand above the fine one.
+    /// The map's nearest edge height, lowered by as much as a straight line to the next coarse sample would stand above
+    /// the map's finer edge.
     /// </summary>
-    static float Lowest(WorldData map, float px, float pz, float spacing)
+    static float Edge(WorldData map, float px, float pz, float spacing)
     {
-        float cx = Math.Clamp(px, 0f, map.Size), cz = Math.Clamp(pz, 0f, map.Size), low = map.HeightAt(cx, cz);
-        for (float z = MathF.Max(0f, cz - spacing); z <= MathF.Min(map.Size, cz + spacing); z += map.SampleSpacing)
-            for (float x = MathF.Max(0f, cx - spacing); x <= MathF.Min(map.Size, cx + spacing); x += map.SampleSpacing)
-                low = MathF.Min(low, map.HeightAt(x, z));
-        return low;
+        float cx = Math.Clamp(px, 0f, map.Size), cz = Math.Clamp(pz, 0f, map.Size), here = map.HeightAt(cx, cz), over = 0f;
+        var (ax, az) = px <= 0f || px >= map.Size ? (0f, 1f) : (1f, 0f);
+        foreach (float way in new[] { -spacing, spacing })
+        {
+            float next = map.HeightAt(cx + ax * way, cz + az * way);
+            for (float t = 0f; t <= spacing; t += map.SampleSpacing * 0.5f)
+            {
+                float part = t / spacing * way;
+                over = MathF.Max(over, Maths.Lerp(here, next, t / spacing) - map.HeightAt(cx + ax * part, cz + az * part));
+            }
+        }
+        return here - over;
     }
 
     /// <summary>

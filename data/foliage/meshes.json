@@ -136,11 +136,11 @@
 
     // Composed levels (hollow, ember_crescent): the Quaternius pack again, in the colours of its own preview shots.
     // Leaf textures are white masks, so "recolor" (root to tip) is the whole leaf colour: lush greens, autumn oranges.
-    { "id": "lush_1", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#1c6424", "#5cb82e"] },
-    { "id": "lush_2", "scene": "res://assets/nature/CommonTree_2.gltf", "wind": 0.15, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#17552a", "#3f9a3c"] },
-    { "id": "lush_3", "scene": "res://assets/nature/CommonTree_3.gltf", "wind": 0.15, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#1c6424", "#5cb82e"] },
-    { "id": "lush_4", "scene": "res://assets/nature/CommonTree_4.gltf", "wind": 0.15, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#17552a", "#3f9a3c"] },
-    { "id": "lush_5", "scene": "res://assets/nature/CommonTree_5.gltf", "wind": 0.15, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#1c6424", "#5cb82e"] },
+    { "id": "lush_1", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#1c6424", "#5cb82e"] },
+    { "id": "lush_2", "scene": "res://assets/nature/CommonTree_2.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#17552a", "#3f9a3c"] },
+    { "id": "lush_3", "scene": "res://assets/nature/CommonTree_3.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#1c6424", "#5cb82e"] },
+    { "id": "lush_4", "scene": "res://assets/nature/CommonTree_4.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#17552a", "#3f9a3c"] },
+    { "id": "lush_5", "scene": "res://assets/nature/CommonTree_5.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#1c6424", "#5cb82e"] },
     { "id": "ember_1", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c2401c", "#f9a02c"] },
     { "id": "ember_2", "scene": "res://assets/nature/CommonTree_2.gltf", "wind": 0.15, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c2401c", "#f9a02c"] },
     { "id": "ember_3", "scene": "res://assets/nature/CommonTree_3.gltf", "wind": 0.15, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c2401c", "#f9a02c"] },
@@ -165,9 +165,9 @@
     { "id": "dead_5", "scene": "res://assets/nature/DeadTree_5.gltf", "range": 400, "bakedShadow": true, "shadowDensity": 0.35, "dapple": 1.0, "canopy": [4.2, 4.8, 10.0] },
     // Calm look, for a board of smooth painted buildings: canopies lit as one dome (leafNormals 1) from a cool shade to
     // a bright crown, bushes the same, rocks tinted like the buildings' stones. Only the two trees with one round crown.
-    { "id": "calm_1", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "leafNormals": 1, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0d5040", "#62b52c"] },
-    { "id": "calm_2", "scene": "res://assets/nature/CommonTree_2.gltf", "wind": 0.15, "stiffness": 0.9, "leafNormals": 1, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0c4a42", "#369548"] },
-    { "id": "calm_bush", "scene": "res://assets/nature/Bush_Common.gltf", "wind": 0.06, "leafNormals": 1, "range": 250, "lightBeyond": 35, "solidBeyond": 60, "bakedShadow": true, "shadowDensity": 1.4, "recolor": ["#0e5a40", "#4fae38"] },
+    { "id": "calm_1", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "leafNormals": 1, "crown": 0.6, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0d5040", "#62b52c"] },
+    { "id": "calm_2", "scene": "res://assets/nature/CommonTree_2.gltf", "wind": 0.15, "stiffness": 0.9, "leafNormals": 1, "crown": 0.6, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0c4a42", "#369548"] },
+    { "id": "calm_bush", "scene": "res://assets/nature/Bush_Common.gltf", "wind": 0.06, "leafNormals": 1, "crown": 0.6, "range": 250, "lightBeyond": 35, "solidBeyond": 60, "bakedShadow": true, "shadowDensity": 1.4, "recolor": ["#0e5a40", "#4fae38"] },
     { "id": "calm_rock_1", "scene": "res://assets/nature/Rock_Medium_1.gltf", "colors": "calm", "range": 300 },
     { "id": "calm_rock_2", "scene": "res://assets/nature/Rock_Medium_2.gltf", "colors": "calm", "range": 300 },
     { "id": "calm_rock_3", "scene": "res://assets/nature/Rock_Medium_3.gltf", "colors": "calm", "range": 300 },
@@ -211,13 +211,13 @@
       "bladeThin": [8, 20], "bladeMin": 0.4, "thin": [14, 34], "range": 40, "castShadows": false },
     // trees at about half size for a world map, where thousands stand in view: they turn light and solid nearer, and keep
     // fewer cards then, as each covers fewer pixels
-    { "id": "small_lime", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "leafNormals": 1, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0d5040", "#62b52c"] },
-    { "id": "small_green", "scene": "res://assets/nature/CommonTree_2.gltf", "wind": 0.15, "stiffness": 0.9, "leafNormals": 1, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0c4a42", "#369548"] },
+    { "id": "small_lime", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "leafNormals": 1, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0d5040", "#62b52c"] },
+    { "id": "small_green", "scene": "res://assets/nature/CommonTree_2.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "leafNormals": 1, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0c4a42", "#369548"] },
     { "id": "small_pine_1", "scene": "res://assets/nature/Pine_1.gltf", "wind": 0.12, "stiffness": 0.9, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 1.0 },
     { "id": "small_pine_2", "scene": "res://assets/nature/Pine_2.gltf", "wind": 0.12, "stiffness": 0.9, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "small_ember_1", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c2401c", "#f9a02c"] },
-    { "id": "small_ember_3", "scene": "res://assets/nature/CommonTree_3.gltf", "wind": 0.15, "stiffness": 0.9, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c2401c", "#f9a02c"] },
-    { "id": "small_gold", "scene": "res://assets/nature/CommonTree_3.gltf", "wind": 0.15, "stiffness": 0.9, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c26c16", "#f0b02a"] },
+    { "id": "small_ember_1", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c2401c", "#f9a02c"] },
+    { "id": "small_ember_3", "scene": "res://assets/nature/CommonTree_3.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c2401c", "#f9a02c"] },
+    { "id": "small_gold", "scene": "res://assets/nature/CommonTree_3.gltf", "wind": 0.15, "stiffness": 0.9, "crown": 0.6, "range": 700, "lightBeyond": 30, "solidBeyond": 45, "farCards": 0.14, "bakedShadow": true, "shadowDensity": 0.7, "recolor": ["#c26c16", "#f0b02a"] },
     { "id": "grass_ember", "scene": "procedural:grass", "color": "#f08a2a", "rootColor": "#9a3418",
       "blades": 16, "bladeHeight": [0.4, 0.8], "bladeWidth": 0.05, "radius": 0.36,
       "bladeThin": [14, 36], "bladeMin": 0.35, "thin": [55, 150], "thinMin": 0.3, "compensate": 0.8, "range": 210, "castShadows": false },

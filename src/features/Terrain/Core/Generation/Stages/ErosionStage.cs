@@ -48,17 +48,24 @@ public static class ErosionStage
             // WHY: the slope one unit of this octave's stripes makes, in metres per metre, for the flow-direction
             // feedback
             float gullySlope = MathF.Tau * freq * amp * scale;
-            for (int z = 0; z < n; z++)
+            float f = freq, a = amp;
+            Parallel.For(0, n, Row);
+            total += amp;
+            amp *= e.Gain;
+            freq *= e.Lacunarity;
+
+            void Row(int z)
+            {
                 for (int x = 0; x < n; x++)
                 {
                     int i = z * n + x;
                     float len = MathF.Sqrt(gx[i] * gx[i] + gz[i] * gz[i]);
-                    if (len < 1e-6f) { offset[i] += fade[i] * amp; mask[i] = 0; continue; }
+                    if (len < 1e-6f) { offset[i] += fade[i] * a; mask[i] = 0; continue; }
                     // WHY: across the flow: stripes vary along this, so they run downhill
                     float ax = -gz[i] / len, az = gx[i] / len;
-                    var (c, sn) = Phacelle(x * w.SampleSpacing, z * w.SampleSpacing, ax, az, freq, e.CellScale, s);
+                    var (c, sn) = Phacelle(x * w.SampleSpacing, z * w.SampleSpacing, ax, az, f, e.CellScale, s);
                     float g = fade[i] + (c - fade[i]) * mask[i];
-                    offset[i] += g * amp;
+                    offset[i] += g * a;
                     fade[i] = g;
                     mask[i] = PowInv(mask[i], e.Detail) * EaseOut(MathF.Abs(sn));
                     // WHY: d/d(across) of cos(phase) is -sin: the gully slope points across the flow, by the sign only
@@ -66,9 +73,7 @@ public static class ErosionStage
                     gx[i] += ax * push;
                     gz[i] += az * push;
                 }
-            total += amp;
-            amp *= e.Gain;
-            freq *= e.Lacunarity;
+            }
         }
 
         // WHY: the raw pattern, relative to the starting fade target so ground with no gullies keeps its height. Crests

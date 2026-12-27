@@ -37,7 +37,7 @@ public partial class WorldMap : Node3D
 
     /// <summary>The place the traveller stands at, whose level can be entered if it isn't locked; null out on the land.</summary>
     public WorldNodeDefinition Near { get; private set; }
-    public bool Walking => _velocity.LengthSquared() > 1f;
+    public bool Walking => _way.Count > 0 || _velocity != default;
     /// <summary>Where the traveller is now, in world space.</summary>
     public Vector3 Traveller => _figure?.GlobalPosition ?? GlobalPosition;
     public bool IsOpen => _map != null;
@@ -127,10 +127,9 @@ public partial class WorldMap : Node3D
     {
         if (_map == null) return;
         float dt = (float)delta;
-        var wanted = Wanted(dt);
-        _velocity = Plane2.Lerp(_velocity, wanted, 1f - MathF.Exp(-14f * dt));
-        if (wanted == default && !Walking) _velocity = default;
-        var next = _ground.Step(_at, _velocity, _velocity.Length() * dt);
+        var held = Held();
+        if (held != default) _way.Clear();
+        var next = _way.Count > 0 ? Follow(dt) : Steer(held, dt);
         _walked += Plane2.Distance(_at, next);
         bool moved = next != _at;
         _at = next;
@@ -138,11 +137,7 @@ public partial class WorldMap : Node3D
         var foot = _ground.Stand(_at).ToGodot() + Vector3.Up * (moved ? Mathf.Abs(Mathf.Sin(_walked * 0.7f)) * 0.6f : 0f);
         foot.Y = Mathf.Lerp(_figure.Position.Y, foot.Y, 1f - Mathf.Exp(-20f * dt));
         _figure.Position = foot;
-        if (!moved)
-        {
-            _way.Clear();
-            return;
-        }
+        if (!moved) return;
         _figure.Rotation = new Vector3(0, Mathf.LerpAngle(_figure.Rotation.Y, Mathf.Atan2(-_velocity.X, -_velocity.Y),
             1f - Mathf.Exp(-12f * dt)), 0);
         (_journey.Progress.At[0], _journey.Progress.At[1]) = (_at.X, _at.Y);
@@ -152,19 +147,38 @@ public partial class WorldMap : Node3D
         ShowMarkers();
     }
 
-    /// <summary>The velocity asked for: the held direction, else on along the clicked way.</summary>
-    Plane2 Wanted(float dt)
+    /// <summary>The velocity asked for by the held direction, seen from the camera.</summary>
+    Plane2 Held()
     {
         var held = Input.GetVector(WalkActions[0], WalkActions[1], WalkActions[2], WalkActions[3]);
-        if (held != Vector2.Zero && GetViewport().GetCamera3D() is { } camera)
+        if (held == Vector2.Zero || GetViewport().GetCamera3D() is not { } camera) return default;
+        var turned = held.Rotated(-camera.GlobalRotation.Y);
+        return new Plane2(turned.X, turned.Y) * Speed;
+    }
+
+    /// <summary>On in the held direction, or gliding to a stop.</summary>
+    Plane2 Steer(Plane2 held, float dt)
+    {
+        _velocity = Plane2.Lerp(_velocity, held, 1f - MathF.Exp(-14f * dt));
+        if (held == default && _velocity.LengthSquared() < 1f) _velocity = default;
+        return _ground.Step(_at, _velocity, _velocity.Length() * dt);
+    }
+
+    /// <summary>On along the clicked way, from corner to corner.</summary>
+    Plane2 Follow(float dt)
+    {
+        // WHY: exactly on its lines, which are known to be free; momentum would swing it off them into a wall
+        var at = _at;
+        float left = Speed * dt;
+        while (left > 0f && _way.TryPeek(out var corner))
         {
-            _way.Clear();
-            var turned = held.Rotated(-camera.GlobalRotation.Y);
-            return new Plane2(turned.X, turned.Y) * Speed;
+            float far = Plane2.Distance(at, corner);
+            if (far > 1e-4f) _velocity = (corner - at) / far * Speed;
+            at = far <= left ? _way.Dequeue() : at + (corner - at) * (left / far);
+            left -= far;
         }
-        // WHY: a corner counts as reached within a step of it, or a fast traveller would circle it
-        while (_way.TryPeek(out var corner) && Plane2.Distance(corner, _at) <= MathF.Max(0.8f, Speed * dt)) _way.Dequeue();
-        return _way.TryPeek(out var to) ? Plane2.Normalize(to - _at) * Speed : default;
+        if (_way.Count == 0) _velocity = default;
+        return at;
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -173,7 +187,8 @@ public partial class WorldMap : Node3D
         if (e.IsActionPressed("ui_accept")) Enter();
         else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
-            if (Under(click.Position) is not { } point) return;
+            // WHY: a ray through a corner of the height map can slip between its triangles; one a pixel over then hits
+            if ((Under(click.Position) ?? Under(click.Position + Vector2.One)) is not { } point) return;
             var to = ToLocal(point);
             // WHY: clicking the place one already stands at goes in, so the mouse alone is enough
             if (Near == null || _journey.At(new(to.X, to.Z)) != Near || !Enter()) WalkTo(point);

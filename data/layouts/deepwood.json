@@ -10,6 +10,7 @@
     { "type": "hill", "at": [0.08, 0.85], "radius": 45, "height": 6 }
   ],
   "detail": { "amplitude": 1.2, "frequency": 0.03, "octaves": 5, "warp": 12 },
+  "relief": { "height": 6, "frequency": 0.024, "octaves": 4, "damping": 2, "ridges": 0.8, "lowland": 0.3, "uplands": [5, 14] },
   "erosion": { "strength": 3, "gullyWeight": 0.5, "frequency": 0.05, "octaves": 4, "gain": 0.5, "detail": 1.5,
                "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 2.5 },
   "rivers": [

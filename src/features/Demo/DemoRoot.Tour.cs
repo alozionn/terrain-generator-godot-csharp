@@ -30,10 +30,10 @@ public partial class DemoRoot
         // WHY: the frame that made the land lasts seconds, and a timer started in it would be over at once
         await Frames(5);
         Need(start != null && _worldMap.Near?.Place == start, "the map lost its places when its land was made anew");
-        await Hold("ui_up", 2.5f);
+        await Hold("ui_down", 1.5f);
         Need(_worldMap.Near == null, "holding a direction does not walk off");
         await Shot("on_the_land");
-        await Hold("ui_down", 15f);
+        await Hold("ui_down", 6f);
         Need(_worldMap.Traveller.Y > 0f, "walked into the sea");
         await Shot("at_the_shore");
         while (_world.Nodes.Find(n => _worldMap.State(n.Place) == WorldNodeState.Open) is { } next)

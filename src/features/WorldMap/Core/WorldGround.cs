@@ -6,7 +6,7 @@ namespace Terrain;
 public sealed class WorldGround
 {
     /// <summary>Metres of rise per metre that still can be climbed.</summary>
-    const float Climb = 0.95f;
+    const float Climb = 1.1f;
     /// <summary>Metres above the sea where the dry land starts, so the feet stay out of the surf.</summary>
     const float Dry = 0.25f;
     /// <summary>Metres kept from the map's edge.</summary>
@@ -30,14 +30,19 @@ public sealed class WorldGround
         foreach (var p in placements.Where(p => p.Elevation == null))
         {
             var centre = new Vector2(p.Cell[0] + p.Cells[0] * 0.5f, p.Cell[1] + p.Cells[1] * 0.5f) * w.CellSize;
-            Block(centre, MathF.Max(p.Cells[0], p.Cells[1]) * 0.5f * w.CellSize);
+            Block(centre, new Vector2(p.Cells[0], p.Cells[1]) * 0.5f * w.CellSize, p.Rotation * MathF.PI / 180f);
         }
     }
 
-    void Block(Vector2 centre, float radius)
+    void Block(Vector2 centre, Vector2 half, float turn)
     {
+        // WHY: a turn about y runs the other way round seen as x and z
+        var unturn = Matrix3x2.CreateRotation(turn);
         for (int i = 0; i < _open.Length; i++)
-            if (Vector2.DistanceSquared(Metres(i), centre) < radius * radius) _open[i] = false;
+        {
+            var from = Vector2.Abs(Vector2.Transform(Metres(i) - centre, unturn));
+            if (from.X < half.X && from.Y < half.Y) _open[i] = false;
+        }
     }
 
     Vector2 Metres(int i) => new Vector2(i % _world.Samples, i / _world.Samples) * _world.SampleSpacing;
