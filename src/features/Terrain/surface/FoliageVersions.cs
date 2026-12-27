@@ -11,20 +11,26 @@ internal sealed partial class FoliageVersions : Node3D
     // WHY: Godot's visibility ranges can't do this: they measure to a chunk's centre and know nothing of the distance being
     // shortened looking down, so with the slack that needs a wood drew twice the triangles it showed
     readonly List<(GeometryInstance3D node, Aabb origins, Vector2 window)> _chunks = [];
-    // WHY: metres of slack, so a camera that moves after this node has run is still covered
+    // WHY: metres, for rounding, and for the demo's --pop, which moves the shader's eye but not the camera
     const float Slack = 2f;
     Vector3 _eye = Vector3.Inf;
-
-    // WHY: after the camera has moved, and also while the game is paused, as a camera may still fly then
-    public FoliageVersions() => (ProcessPriority, ProcessMode) = (1000, ProcessModeEnum.Always);
 
     /// <param name="origins">Bounds of the instances' origins.</param>
     public void Add(GeometryInstance3D node, Aabb origins, Vector2 window) => _chunks.Add((node, origins, window));
 
-    public override void _Process(double delta)
+    // WHY: at the draw, not in _Process: tweens and deferred calls may still move the camera after that, and a cut would
+    // draw one frame with the old place's versions
+    public override void _EnterTree() => RenderingServer.FramePreDraw += Update;
+
+    public override void _ExitTree() => RenderingServer.FramePreDraw -= Update;
+
+    void Update()
     {
-        if (GetViewport().GetCamera3D() is not { } camera || camera.GlobalPosition == _eye) return;
-        _eye = camera.GlobalPosition;
+        if (GetViewport().GetCamera3D() is not { } camera) return;
+        // WHY: with the camera's offsets and interpolation, as the shader's CAMERA_POSITION_WORLD has them
+        var at = camera.GetCameraTransform().Origin;
+        if (at == _eye) return;
+        _eye = at;
         var eye = GlobalTransform.AffineInverse() * _eye;
         foreach (var (node, origins, window) in _chunks)
         {
