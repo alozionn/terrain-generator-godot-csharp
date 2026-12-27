@@ -317,6 +317,8 @@ public sealed class PaletteDefinition
     public string Textures { get; set; } = "textures";
     /// <summary>How layout graph roads are painted.</summary>
     public PathPaintDefinition Path { get; set; } = new();
+    /// <summary>Blades of grass on the ground; null leaves grass to the foliage sets' clumps.</summary>
+    public GrassDefinition Grass { get; set; }
 }
 
 /// <summary>Roads from a layout graph: a ground texture laid along them, its edge broken up by noise.</summary>

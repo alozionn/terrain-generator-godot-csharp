@@ -86,7 +86,7 @@ public partial class DemoRoot
             Parameter.Enum("level", "Level", "", 0, DataIds("levels"), () => _terrain.Level?.Id ?? "", LoadLevelById),
             Parameter.Enum("view", "Camera", "", 1, views, () => views.Contains(_viewId) ? _viewId : "free",
                 id => { if (id != "free") GoToView(_views.FindIndex(v => v.id == id)); }),
-            Parameter.Enum("grass", "Grass", "", 2, ["clumps", "GPU field", "none"], () => GrassMode,
+            Parameter.Enum("grass", "Grass", "", 2, ["blades", "clumps"], () => GrassMode,
                 v => { if (v != GrassMode) SetGrass(v); }),
             Parameter.Enum("palette", "Palette", "", 3, DataIds("palettes"), () => _terrain.Level?.Palette ?? "",
                 _terrain.SetPalette),

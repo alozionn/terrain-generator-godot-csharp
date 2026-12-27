@@ -13,6 +13,7 @@
   // flat-coloured kits: a mesh with "colors" takes these colours by material name (Kenney ships teal leaves, salmon
   // bark and ice-blue stone; these match the island instead)
   "colorSchemes": {
+    "calm": { "Rocks": "#f4eaff" },
     "kenney": { "leafsGreen": "#5b9a38", "leafsDark": "#3d7337", "leafsFall": "#d98b2b", "woodBark": "#7a5337",
                 "woodBarkDark": "#5c4231", "woodBirch": "#e6dccb", "woodInner": "#c9a06a", "stone": "#a8a49b",
                 "dirt": "#8a6a48", "grass": "#78ad45" }
@@ -82,22 +83,22 @@
 
     // Kenney Nature Kit (CC0), assets/kenney_nature/: flat-coloured low-poly, about 1/6 of real size (trees 1.2-1.9 m),
     // so the kenney_* sets scale them up. Leaves are told from bark by material name (leafs*, wood*).
-    { "id": "k_oak", "scene": "res://assets/kenney_nature/tree_oak.glb", "colors": "kenney", "wind": 0.15, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "k_default", "scene": "res://assets/kenney_nature/tree_default.glb", "colors": "kenney", "wind": 0.15, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_oak", "scene": "res://assets/kenney_nature/tree_oak.glb", "colors": "kenney", "wind": 0.4, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_default", "scene": "res://assets/kenney_nature/tree_default.glb", "colors": "kenney", "wind": 0.4, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
     { "id": "k_detailed", "scene": "res://assets/kenney_nature/tree_detailed.glb", "colors": "kenney", "wind": 0.15, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "k_fat", "scene": "res://assets/kenney_nature/tree_fat.glb", "colors": "kenney", "wind": 0.15, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_fat", "scene": "res://assets/kenney_nature/tree_fat.glb", "colors": "kenney", "wind": 0.4, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
     { "id": "k_plateau", "scene": "res://assets/kenney_nature/tree_plateau.glb", "colors": "kenney", "wind": 0.15, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
     { "id": "k_thin", "scene": "res://assets/kenney_nature/tree_thin.glb", "colors": "kenney", "wind": 0.15, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 0.8 },
-    { "id": "k_oak_fall", "scene": "res://assets/kenney_nature/tree_oak_fall.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 0.8 },
-    { "id": "k_fat_fall", "scene": "res://assets/kenney_nature/tree_fat_fall.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 0.8 },
-    { "id": "k_default_fall", "scene": "res://assets/kenney_nature/tree_default_fall.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 0.8 },
-    { "id": "k_pine_round_a", "scene": "res://assets/kenney_nature/tree_pineRoundA.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "k_pine_round_b", "scene": "res://assets/kenney_nature/tree_pineRoundB.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "k_pine_round_c", "scene": "res://assets/kenney_nature/tree_pineRoundC.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "k_pine_tall_a", "scene": "res://assets/kenney_nature/tree_pineTallA.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "k_pine_tall_b", "scene": "res://assets/kenney_nature/tree_pineTallB.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "k_pine_a", "scene": "res://assets/kenney_nature/tree_pineDefaultA.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
-    { "id": "k_pine_b", "scene": "res://assets/kenney_nature/tree_pineDefaultB.glb", "colors": "kenney", "wind": 0.12, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_oak_fall", "scene": "res://assets/kenney_nature/tree_oak_fall.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 0.8 },
+    { "id": "k_fat_fall", "scene": "res://assets/kenney_nature/tree_fat_fall.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 0.8 },
+    { "id": "k_default_fall", "scene": "res://assets/kenney_nature/tree_default_fall.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 0.8 },
+    { "id": "k_pine_round_a", "scene": "res://assets/kenney_nature/tree_pineRoundA.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_pine_round_b", "scene": "res://assets/kenney_nature/tree_pineRoundB.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_pine_round_c", "scene": "res://assets/kenney_nature/tree_pineRoundC.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_pine_tall_a", "scene": "res://assets/kenney_nature/tree_pineTallA.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_pine_tall_b", "scene": "res://assets/kenney_nature/tree_pineTallB.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_pine_a", "scene": "res://assets/kenney_nature/tree_pineDefaultA.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
+    { "id": "k_pine_b", "scene": "res://assets/kenney_nature/tree_pineDefaultB.glb", "colors": "kenney", "wind": 0.32, "stiffness": 0.9, "leafNormals": 0, "range": 450, "bakedShadow": true, "shadowDensity": 1.0 },
     { "id": "k_stump", "scene": "res://assets/kenney_nature/stump_old.glb", "colors": "kenney", "range": 200 },
     { "id": "k_stump_round", "scene": "res://assets/kenney_nature/stump_round.glb", "colors": "kenney", "range": 200 },
     { "id": "k_log", "scene": "res://assets/kenney_nature/log.glb", "colors": "kenney", "range": 200 },
@@ -162,6 +163,14 @@
     { "id": "twisted_green_4", "scene": "res://assets/nature/TwistedTree_4.gltf", "wind": 0.12, "stiffness": 0.9, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#236e28", "#78c83e"] },
     { "id": "dead_4", "scene": "res://assets/nature/DeadTree_4.gltf", "range": 400, "bakedShadow": true, "shadowDensity": 0.35, "dapple": 1.0, "canopy": [4.0, 3.7, 7.7] },
     { "id": "dead_5", "scene": "res://assets/nature/DeadTree_5.gltf", "range": 400, "bakedShadow": true, "shadowDensity": 0.35, "dapple": 1.0, "canopy": [4.2, 4.8, 10.0] },
+    // Calm look, for a board of smooth painted buildings: canopies lit as one dome (leafNormals 1) from a cool shade to
+    // a bright crown, bushes the same, rocks tinted like the buildings' stones. Only the two trees with one round crown.
+    { "id": "calm_1", "scene": "res://assets/nature/CommonTree_1.gltf", "wind": 0.15, "stiffness": 0.9, "leafNormals": 1, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0d5040", "#62b52c"] },
+    { "id": "calm_2", "scene": "res://assets/nature/CommonTree_2.gltf", "wind": 0.15, "stiffness": 0.9, "leafNormals": 1, "range": 450, "lightBeyond": 65, "solidBeyond": 90, "bakedShadow": true, "shadowDensity": 0.8, "recolor": ["#0c4a42", "#369548"] },
+    { "id": "calm_bush", "scene": "res://assets/nature/Bush_Common.gltf", "wind": 0.06, "leafNormals": 1, "range": 250, "lightBeyond": 35, "solidBeyond": 60, "bakedShadow": true, "shadowDensity": 1.4, "recolor": ["#0e5a40", "#4fae38"] },
+    { "id": "calm_rock_1", "scene": "res://assets/nature/Rock_Medium_1.gltf", "colors": "calm", "range": 300 },
+    { "id": "calm_rock_2", "scene": "res://assets/nature/Rock_Medium_2.gltf", "colors": "calm", "range": 300 },
+    { "id": "calm_rock_3", "scene": "res://assets/nature/Rock_Medium_3.gltf", "colors": "calm", "range": 300 },
     { "id": "bush_lush", "scene": "res://assets/nature/Bush_Common.gltf", "wind": 0.06, "range": 250, "lightBeyond": 35, "solidBeyond": 60, "bakedShadow": true, "shadowDensity": 1.4, "recolor": ["#1f6426", "#62b838"] },
     { "id": "bush_lush_flowers", "scene": "res://assets/nature/Bush_Common_Flowers.gltf", "wind": 0.06, "range": 250, "lightBeyond": 35, "solidBeyond": 60, "bakedShadow": true, "shadowDensity": 1.4, "recolor": ["#1f6426", "#62b838"] },
     { "id": "bush_ember", "scene": "res://assets/nature/Bush_Common.gltf", "wind": 0.06, "range": 250, "lightBeyond": 35, "solidBeyond": 60, "bakedShadow": true, "shadowDensity": 1.2, "recolor": ["#b23a1c", "#f08a2c"] },

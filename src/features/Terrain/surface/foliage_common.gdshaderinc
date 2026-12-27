@@ -65,20 +65,27 @@ vec3 foliage_to_local(vec3 push, mat4 model) {
 
 
 // World-space wind push of a point at height factor h (0 root .. 1 top), in metres of sway: the gust that is rolling
-// over its root (field.gdshaderinc) bends it downwind.
-vec3 foliage_wind(vec3 world, vec3 origin, float h, float sway, float time) {
+// over its root (field.gdshaderinc) bends it downwind, at the same moment as the grass around it. pace: how fast it
+// springs (1 = grass, about half for a tree).
+vec3 foliage_wind(vec3 origin, float h, float sway, float time, float pace) {
 	vec2 dir = normalize(wind_direction);
-	float bend = sway * (0.3 + 0.7 * field_gust(origin.xz, time)) * h * h;
+	float gust = field_gust(origin.xz, time);
+	// springs back against the wind between gusts, each plant in its own time
+	float spring = sin(time * pace * wind_speed * 1.2 + dot(origin.xz, vec2(0.37, 0.61))) * (0.07 + 0.1 * gust);
+	float bend = sway * sqrt(field_force()) * (0.3 + 0.7 * gust + spring) * h * h;
 	return vec3(dir.x, 0.0, dir.y) * bend;
 }
 
 // A grass blade's bend at height h (0 root .. 1 tip), world space: a steady lean in calm air, deeper where a gust is
-// passing, plus a quick flutter of its own (seed 0..1 sets its phase). Tips also dip as they bend. gust returns the
+// passing, plus a slow ripple of its own (seed 0..1 sets its phase). rise: metres of this point above the root; strength: the tip's push in a
+// full gust as a share of its height. The blade turns over without stretching, however hard it blows. gust returns the
 // gust there, for shading: bent blades show their lighter backs, so a gust passing reads as a bright wave.
-vec3 grass_bend(vec3 world, float h, float strength, float seed, float time, out float gust) {
+vec3 grass_bend(vec3 world, float rise, float h, float strength, float seed, float time, out float gust) {
 	vec2 dir = normalize(wind_direction);
 	gust = field_gust(world.xz, time);
-	float flutter = sin(time * wind_speed * 2.6 + world.x * 1.7 + world.z * 1.1 + seed * 6.2832);
-	float bend = strength * (0.2 + gust * 1.1 + flutter * 0.12) * h * h;
-	return vec3(dir.x * bend, -0.35 * bend * bend, dir.y * bend);
+	// the ripple runs downwind too, neighbours nearly in step
+	float flutter = sin(time * wind_speed * 1.5 - dot(world.xz, dir) * 0.9 + seed * 1.5);
+	float bend = strength * field_force() * (0.25 + gust * 0.75 + flutter * (0.04 + 0.05 * gust)) * h;
+	float upright = 1.0 / sqrt(1.0 + bend * bend);
+	return rise * vec3(dir.x * bend * upright, upright - 1.0, dir.y * bend * upright);
 }

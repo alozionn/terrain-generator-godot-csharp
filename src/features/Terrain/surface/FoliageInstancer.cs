@@ -58,7 +58,10 @@ internal sealed class FoliageInstancer
         }
     }
 
-    public void Build(FoliageResult foliage, string[] hidden = null)
+    /// <summary>A foliage mesh as the instances draw it (full detail, coloured, swaying), or null.</summary>
+    public Mesh Mesh(string id) => _meshes.TryGetValue(id, out var mesh) ? mesh.lods[0] : null;
+
+    public void Build(FoliageResult foliage, string[] hidden = null, ICollection<string> replaced = null)
     {
         _root?.QueueFree();
         _root = new Node3D { Name = "Foliage" };
@@ -67,7 +70,8 @@ internal sealed class FoliageInstancer
 
         foreach (var (meshId, list) in foliage.ByMesh)
         {
-            if (list.Count == 0 || (hidden != null && Array.Exists(hidden, meshId.StartsWith))) continue;
+            if (list.Count == 0 || replaced?.Contains(meshId) == true) continue;
+            if (hidden != null && Array.Exists(hidden, meshId.StartsWith)) continue;
             if (!_meshes.TryGetValue(meshId, out var mesh))
             {
                 GD.PushError($"[Terrain] foliage mesh '{meshId}' is not in meshes.json");

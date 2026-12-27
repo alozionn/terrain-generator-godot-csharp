@@ -1,7 +1,7 @@
 param([double]$budget = 1.4, [string]$extra = "", [string]$godot = "D:\Programming\GameDev\engines\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe")
 # Frame cost of every level at its board camera (the level's view "board"), against a
 # budget in ms of GPU + CPU render time at 1080p. 1.4 ms is about 700 fps. Prints each level's views; exits 1 if any
-# board camera is over.  tools/perf_check.ps1 [-budget 1.4] [-extra "--gpugrass"]
+# board camera is over.  tools/perf_check.ps1 [-budget 1.4] [-extra "--clumps"]
 Set-Location (Split-Path $PSScriptRoot)
 $failed = 0
 foreach ($level in Get-ChildItem data/levels/*.json) {

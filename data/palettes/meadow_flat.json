@@ -20,5 +20,9 @@
   // beaches on the mountain)
   "erosion": { "crestRock": 1.2, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.75, "shade": 0.18 },
   // layout graph roads (levels without a graph have none)
-  "path": { "tex": "dirt", "amount": 0.9, "playable": 1 }
+  "path": { "tex": "dirt", "amount": 0.9, "playable": 1 },
+  // blades on grassy ground, in the ground's own colour; the kit's dark tufts would sit in it like weeds;
+  // the board stays clear, and around it grass gathers in drifts with quiet ground between
+  "grass": { "height": 0.36, "tipLight": 1.28, "clusters": { "frequency": 0.045, "threshold": 0.0, "softness": 0.12 },
+             "playableDensity": 0, "playablePaint": 0.3, "playableFade": 4, "replaces": ["k_grass", "k_grass_large"] }
 }

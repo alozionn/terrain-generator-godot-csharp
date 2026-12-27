@@ -335,8 +335,6 @@ dotnet_diagnostic.ARCH025.severity = suggestion
 dotnet_diagnostic.ARCH025.severity = suggestion
 [src/features/Demo/ui/ParameterPanel.cs]
 dotnet_diagnostic.ARCH025.severity = suggestion
-[src/features/GpuGrass/GpuGrass.cs]
-dotnet_diagnostic.ARCH025.severity = suggestion
 [src/features/Terrain/Core/Debug/StageImages.cs]
 dotnet_diagnostic.ARCH025.severity = suggestion
 [src/features/Terrain/Core/Foliage/BiomeStage.cs]

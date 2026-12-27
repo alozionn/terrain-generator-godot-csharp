@@ -16,7 +16,7 @@ uniform vec3 head_color : source_color = vec3(0.95, 0.82, 0.3);
 uniform float root_ao : hint_range(0.0, 1.0) = 0.35;
 uniform float backlight : hint_range(0.0, 1.0) = 0.35;
 group_uniforms blade_wind;
-uniform float wind_strength = 0.18; // metres of tip sway
+uniform float wind_strength = 0.15; // tip sway, x height, in a normal wind
 uniform float gust_sheen : hint_range(0.0, 0.5) = 0.18; // how much paler tips turn while a gust bends them
 group_uniforms shading;
 uniform float up_normal : hint_range(0.0, 1.0) = 0.85; // bend normals toward the sky so clumps read as soft masses
@@ -57,8 +57,8 @@ void vertex() {
 
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float gust;
-	vec3 push = grass_bend(world, v_height, wind_strength, foliage_hash(origin.xz), TIME, gust);
-	VERTEX += foliage_to_local(push * size, MODEL_MATRIX);
+	vec3 push = grass_bend(world, world.y - origin.y, v_height, wind_strength, foliage_hash(origin.xz), TIME, gust);
+	VERTEX += foliage_to_local(push, MODEL_MATRIX);
 	v_gust = gust;
 
 	vec3 local_up = normalize((vec4(0.0, 1.0, 0.0, 0.0) * MODEL_MATRIX).xyz);

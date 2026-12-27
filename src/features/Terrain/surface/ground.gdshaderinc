@@ -33,7 +33,7 @@ group_uniforms cover;
 uniform vec2 cover_fade = vec2(25.0, 140.0); // metres where cover goes from cover_near to full
 uniform float cover_near : hint_range(0.0, 1.0) = 0.3;
 uniform float cover_far : hint_range(0.0, 1.0) = 0.85;
-uniform float carpet_sheen : hint_range(0.0, 0.5) = 0.12; // how much a gust brightens the far carpet
+uniform float carpet_sheen : hint_range(0.0, 0.5) = 0.08; // how much a gust brightens the far carpet
 uniform float carpet_grain : hint_range(0.0, 0.3) = 0.08; // ± brightness of its fine streaks
 group_uniforms;
 
