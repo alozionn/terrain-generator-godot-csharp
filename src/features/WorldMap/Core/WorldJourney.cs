@@ -2,17 +2,18 @@ using System.Numerics;
 
 namespace Terrain;
 
-/// <summary>
-/// The rules of travelling a world map: which places are open, and the way to them over the layout graph's roads.
-/// </summary>
+/// <summary>The rules of a world map: which places are open, and which one the traveller stands at.</summary>
 public sealed class WorldJourney(WorldMapDefinition map, GraphPlan plan, WorldProgress progress)
 {
+    /// <summary>Metres from a place's middle where its level can be entered.</summary>
+    public const float Doorstep = 9f;
+
     public WorldProgress Progress { get; } = progress;
 
     /// <summary>What keeps a definition from working on this map; empty when it does.</summary>
-    public static List<string> Check(WorldMapDefinition map, GraphPlan? plan)
+    public static List<string> Check(WorldMapDefinition map, GraphPlan? plan, WorldGround? ground)
     {
-        if (plan == null) return [$"world '{map.Id}': level '{map.Level}' has no layout graph to travel"];
+        if (plan == null || ground == null) return [$"world '{map.Id}': level '{map.Level}' has no layout graph for its places"];
         var issues = new List<string>();
         foreach (var node in map.Nodes)
         {
@@ -22,12 +23,15 @@ public sealed class WorldJourney(WorldMapDefinition map, GraphPlan plan, WorldPr
         }
         if (!map.Nodes.Exists(n => n.Place == map.Start)) issues.Add($"world '{map.Id}': starts at '{map.Start}', which has no level");
         if (issues.Count > 0) return issues;
-        // WHY: clears whatever can be reached until nothing new opens: what is left can never be played
-        var journey = new WorldJourney(map, plan, new WorldProgress { At = map.Start });
-        while (map.Nodes.Find(n => journey.State(n) == WorldNodeState.Open && journey.Route(n.Place) != null) is { } next)
-            journey.Progress.Cleared.Add(next.Place);
+        var start = plan.Place(map.Start).Centre;
+        foreach (var node in map.Nodes)
+            if (Vector2.Distance(ground.Way(start, plan.Place(node.Place).Centre)[^1], plan.Place(node.Place).Centre) > Doorstep)
+                issues.Add($"world '{map.Id}': no way on foot to '{node.Place}'");
+        // WHY: clears whatever is open until nothing new opens: what is left can never be played
+        var journey = new WorldJourney(map, plan, new WorldProgress());
+        while (map.Nodes.Find(n => journey.State(n) == WorldNodeState.Open) is { } next) journey.Progress.Cleared.Add(next.Place);
         issues.AddRange(map.Nodes.Where(n => journey.State(n) != WorldNodeState.Cleared)
-            .Select(n => $"world '{map.Id}': '{n.Place}' can never be reached"));
+            .Select(n => $"world '{map.Id}': '{n.Place}' never opens"));
         return issues;
     }
 
@@ -35,66 +39,13 @@ public sealed class WorldJourney(WorldMapDefinition map, GraphPlan plan, WorldPr
         Progress.Cleared.Contains(node.Place) ? WorldNodeState.Cleared
             : node.Needs.TrueForAll(Progress.Cleared.Contains) ? WorldNodeState.Open : WorldNodeState.Locked;
 
-    /// <summary>
-    /// The shortest way over the roads from where the traveller stands, as metres on the map; a locked place blocks it.
-    /// Null when there is none.
-    /// </summary>
-    public List<Vector2>? Route(string to)
+    /// <summary>The place whose doorstep this point is on, or null.</summary>
+    public WorldNodeDefinition? At(Vector2 point)
     {
-        if (plan.Place(Progress.At) is not { } start || plan.Place(to) == null || Shut(to)) return null;
-        var distance = new Dictionary<string, float> { [start.Id] = 0f };
-        var came = new Dictionary<string, PlannedPath>();
-        var open = new PriorityQueue<string, float>([(start.Id, 0f)]);
-        while (open.TryDequeue(out var here, out float walked))
-        {
-            if (here == to) return Join(came, start.Id, to);
-            if (walked > distance[here]) continue;
-            foreach (var path in plan.Paths)
-            {
-                if (path.Spur || (path.From != here && path.To != here)) continue;
-                string next = path.From == here ? path.To : path.From;
-                float total = walked + path.Length;
-                if (Shut(next) || total >= distance.GetValueOrDefault(next, float.MaxValue)) continue;
-                distance[next] = total;
-                came[next] = path;
-                open.Enqueue(next, total);
-            }
-        }
-        return null;
-    }
-
-    bool Shut(string place) => map.Nodes.Find(n => n.Place == place) is { } node && State(node) == WorldNodeState.Locked;
-
-    static List<Vector2> Join(Dictionary<string, PlannedPath> came, string from, string to)
-    {
-        var way = new List<Vector2>();
-        for (string here = to; here != from;)
-        {
-            var path = came[here];
-            // WHY: collected backwards, from the far end
-            way.AddRange(path.To == here ? path.Points.AsEnumerable().Reverse() : path.Points);
-            here = path.To == here ? path.From : path.To;
-        }
-        way.Reverse();
-        return way;
-    }
-
-    /// <summary>
-    /// The place to pick next when a direction is pressed: near and in line with it. Null when nothing lies that way.
-    /// </summary>
-    /// <param name="spots">Places as they lie on the screen.</param>
-    public static string? Toward(Vector2 from, Vector2 direction, IEnumerable<(string Place, Vector2 At)> spots)
-    {
-        string? best = null;
-        float least = float.MaxValue;
-        foreach (var (place, at) in spots)
-        {
-            var d = at - from;
-            float ahead = Vector2.Dot(d, direction), aside = MathF.Abs(d.X * direction.Y - d.Y * direction.X);
-            // WHY: a sixty degree cone each way; being off to the side counts double, so a line of places is followed
-            if (ahead <= 1f || aside > ahead * 1.75f || ahead + aside * 2f >= least) continue;
-            (best, least) = (place, ahead + aside * 2f);
-        }
-        return best;
+        WorldNodeDefinition? nearest = null;
+        float least = Doorstep;
+        foreach (var node in map.Nodes)
+            if (Vector2.Distance(plan.Place(node.Place).Centre, point) is var d && d <= least) (nearest, least) = (node, d);
+        return nearest;
     }
 }

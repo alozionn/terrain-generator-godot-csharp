@@ -13,6 +13,8 @@ public static class RiverStage
     const float BankRun = 2.6f;
     /// <summary>Metres of bank under a road, which runs out level to the bridge on an embankment.</summary>
     const float Abutment = 1.5f;
+    /// <summary>Metres a bridge model's deck rises to its middle (tools/blender/make_bridge.py).</summary>
+    const float Hump = 0.5f;
 
     /// <summary>
     /// A road over the river: where, the road's direction, half its width, and how much longer its way over is than square.
@@ -111,19 +113,23 @@ public static class RiverStage
     static PlacementDefinition Bridge(WorldData w, RiverDefinition river, PlacementDefinition model, Ford ford, string id)
     {
         int sx = model.Cells[0], sz = model.Cells[1];
-        float reach = (river.Width * 0.5f + Abutment) * ford.Slant;
+        float reach = (river.Width * 0.5f + Abutment) * ford.Slant, half = sx * 0.5f * w.CellSize;
+        Vector2 a = ford.At + ford.Along * (reach + 1f), b = ford.At - ford.Along * (reach + 1f);
+        float level = (w.HeightAt(a.X, a.Y) + w.HeightAt(b.X, b.Y)) * 0.5f + (model.Elevation ?? 0f);
         for (int z = 0; z < w.Samples; z++)
             for (int x = 0; x < w.Samples; x++)
             {
                 var (along, side) = Beside(ford, new Vector2(x, z) * w.SampleSpacing);
-                if (along <= reach + w.SampleSpacing && side <= ford.Half) w.Bridge[w.Index(x, z)] = true;
+                if (along > reach + w.SampleSpacing || side > ford.Half) continue;
+                int i = w.Index(x, z);
+                w.Bridge[i] = true;
+                w.Deck[i] = MathF.Max(w.Height[i], level + Hump * MathF.Max(0f, 1f - along * along / (half * half)));
             }
-        Vector2 a = ford.At + ford.Along * (reach + 1f), b = ford.At - ford.Along * (reach + 1f);
         return new PlacementDefinition
         {
             Id = id, Scene = model.Scene, Cells = [sx, sz], Fit = model.Fit, Fill = model.Fill, Water = model.Water, Decor = true,
             Cell = [(int)MathF.Round(ford.At.X / w.CellSize - sx * 0.5f), (int)MathF.Round(ford.At.Y / w.CellSize - sz * 0.5f)],
-            Elevation = (w.HeightAt(a.X, a.Y) + w.HeightAt(b.X, b.Y)) * 0.5f + (model.Elevation ?? 0f),
+            Elevation = level,
             Rotation = MathF.Atan2(-ford.Along.Y, ford.Along.X) * 180f / MathF.PI,
         };
     }

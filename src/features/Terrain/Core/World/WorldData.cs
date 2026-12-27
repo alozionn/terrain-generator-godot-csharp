@@ -28,6 +28,7 @@ public sealed class WorldData
         Path = new float[samples * samples];
         RoadEdge = new float[samples * samples];
         Bridge = new bool[samples * samples];
+        Deck = new float[samples * samples];
         Array.Fill(RoadEdge, float.MaxValue);
     }
 
@@ -71,6 +72,8 @@ public sealed class WorldData
     public IReadOnlyList<(RiverDefinition River, List<System.Numerics.Vector2> Course)> Rivers { get; set; } = [];
     /// <summary>Samples a bridge carries a road over.</summary>
     public bool[] Bridge { get; }
+    /// <summary>Height of the bridge's deck, metres, where <see cref="Bridge"/> says there is one.</summary>
+    public float[] Deck { get; }
     /// <summary>Metres from the map's corner to this world's, along x and z: below 0 for the land beyond the map.</summary>
     public float Origin { get; init; }
     /// <summary>First and last sample, along x and z, of the square another world fills; nothing is drawn inside it.</summary>

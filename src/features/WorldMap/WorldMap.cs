@@ -1,48 +1,47 @@
 using Godot;
+using Plane2 = System.Numerics.Vector2;
 
 namespace Terrain;
 
 /// <summary>
-/// Markers on a level's places and a traveller that walks its roads. On <see cref="Entered"/> the game loads that level, and
-/// calls <see cref="Open"/> on the way back; the camera is the game's too (follow <see cref="Traveller"/>).
+/// A traveller that walks a level freely, and markers on the places with a level behind them. On <see cref="Entered"/> the
+/// game loads that level, and calls <see cref="Open"/> on the way back; the camera is the game's (follow <see cref="Traveller"/>).
 /// </summary>
 [GlobalClass]
 public partial class WorldMap : Node3D
 {
-    /// <summary>Pixels round a marker's foot that the mouse picks it in.</summary>
-    const float PickRadius = 60f;
-
     /// <summary>
     /// The terrain the map is drawn on; this node belongs at its origin. One of its own, next to the one the levels load
     /// into, so coming back to the map takes no time.
     /// </summary>
     [Export] public Terrain Terrain { get; set; }
     /// <summary>Metres a second.</summary>
-    [Export] public float Speed { get; set; } = 32f;
+    [Export] public float Speed { get; set; } = 26f;
     /// <summary>Optional: the figure that travels, its feet at the origin, facing -z. Null uses a plain game piece.</summary>
     [Export] public PackedScene Figure { get; set; }
+    /// <summary>Input actions to walk left, right, up and down the screen.</summary>
+    [Export] public string[] WalkActions { get; set; } = ["ui_left", "ui_right", "ui_up", "ui_down"];
 
-    /// <summary>Raised when the traveller has come to a level and goes in.</summary>
+    /// <summary>Raised when the player goes into a level that is open or cleared.</summary>
     public event Action<WorldNodeDefinition> Entered;
-    /// <summary>Raised when the traveller comes to rest at a place.</summary>
-    public event Action<string> Arrived;
 
     readonly Dictionary<string, WorldMarker> _markers = [];
+    // WHY: corners still to walk to after a click, the next one first
+    readonly Queue<Plane2> _way = new();
     WorldMapDefinition _map;
     WorldJourney _journey;
-    WorldTrail _trail;
+    WorldGround _ground;
     Node3D _figure;
-    TrailDots _dots;
+    Plane2 _at, _velocity;
     float _walked;
-    string _to;
 
-    /// <summary>The marker the player has picked; the traveller's own place at first.</summary>
-    public string Selected { get; private set; } = "";
-    public bool Travelling => _trail != null;
+    /// <summary>The place the traveller stands at, whose level can be entered if it isn't locked; null out on the land.</summary>
+    public WorldNodeDefinition Near { get; private set; }
+    public bool Walking => _velocity.LengthSquared() > 1f;
     /// <summary>Where the traveller is now, in world space.</summary>
     public Vector3 Traveller => _figure?.GlobalPosition ?? GlobalPosition;
-    public WorldNodeDefinition Node(string place) => _map?.Nodes.Find(n => n.Place == place);
-    public WorldNodeState State(string place) => Node(place) is { } node ? _journey.State(node) : WorldNodeState.Open;
+    public bool IsOpen => _map != null;
+    public WorldNodeState State(string place) => _journey.State(_map.Nodes.Find(n => n.Place == place));
 
     public override void _Ready() => Terrain.Generated += Reopen;
 
@@ -61,22 +60,27 @@ public partial class WorldMap : Node3D
         Clear();
         if (Terrain.Level?.Id == map.Level) Terrain.Resume();
         else Terrain.LoadLevel($"{Terrain.DataRoot}/levels/{map.Level}.json");
-        var issues = WorldJourney.Check(map, Terrain.World?.Plan);
+        _ground = Terrain.World == null ? null : new WorldGround(Terrain.World, Terrain.Placements);
+        var plan = Terrain.World?.Plan;
+        var issues = WorldJourney.Check(map, plan, _ground);
         foreach (var issue in issues) GD.PushError($"[WorldMap] {issue}");
         if (issues.Count > 0) return false;
-        var plan = Terrain.World.Plan;
-        if (plan.Place(progress.At) == null) progress.At = map.Start;
         (_map, _journey) = (map, new WorldJourney(map, plan, progress));
         foreach (var node in map.Nodes)
         {
-            var marker = new WorldMarker { Name = $"Marker_{node.Place}", Title = node.Name, Position = Ground(node.Place) };
+            var marker = new WorldMarker
+            {
+                Name = $"Marker_{node.Place}", Title = node.Name, Position = _ground.Stand(plan.Place(node.Place).Centre).ToGodot(),
+            };
             AddChild(marker);
             _markers[node.Place] = marker;
         }
-        AddChild(_dots = new TrailDots { Name = "Trail" });
         AddChild(_figure = Figure?.Instantiate<Node3D>() ?? GamePiece.Build());
-        _figure.Position = Ground(progress.At);
-        Select(progress.At);
+        _at = progress.At is [var x, var z] && _ground.Walkable(new(x, z)) ? new(x, z) : plan.Place(map.Start).Centre;
+        _figure.Position = _ground.Stand(_at).ToGodot();
+        progress.At = [_at.X, _at.Y];
+        Near = _journey.At(_at);
+        ShowMarkers();
         return true;
     }
 
@@ -91,106 +95,102 @@ public partial class WorldMap : Node3D
     {
         foreach (var child in GetChildren()) child.QueueFree();
         _markers.Clear();
-        (_map, _journey, _trail, _figure, _dots) = (null, null, null, null, null);
+        _way.Clear();
+        _velocity = default;
+        (_map, _journey, _ground, _figure, Near) = (null, null, null, null, null);
     }
 
-    /// <summary>Picks a place and shows the way there.</summary>
-    public void Select(string place)
+    /// <summary>Walks to a point of the map, or as near as one can get on foot.</summary>
+    public void WalkTo(Vector3 point)
     {
-        if (_map == null || Travelling) return;
-        Selected = place;
-        Refresh();
-        _dots.Show(_journey.Route(place) is { } way ? new WorldTrail(Terrain.World, way) : null);
+        if (_map == null) return;
+        var to = ToLocal(point);
+        _way.Clear();
+        foreach (var corner in _ground.Way(_at, new(to.X, to.Z)).Skip(1)) _way.Enqueue(corner);
     }
 
-    /// <summary>Sets off for a place, or goes into its level when the traveller stands there.</summary>
-    /// <returns>False when the way is closed.</returns>
-    public bool TravelTo(string place)
+    /// <summary>Goes into the level of the place the traveller stands at.</summary>
+    /// <returns>False out on the land, or when the level is locked.</returns>
+    public bool Enter()
     {
-        if (_map == null || Travelling) return false;
-        Select(place);
-        if (place == _journey.Progress.At)
-        {
-            if (Node(place) is { } node) Entered?.Invoke(node);
-            return true;
-        }
-        if (_journey.Route(place) is not { } way) return false;
-        (_trail, _walked, _to) = (new WorldTrail(Terrain.World, way), 0f, place);
+        if (Near == null || _journey.State(Near) == WorldNodeState.Locked) return false;
+        Entered?.Invoke(Near);
         return true;
     }
 
-    void Refresh()
+    void ShowMarkers()
     {
-        foreach (var node in _map.Nodes) _markers[node.Place].Show(_journey.State(node), node.Place == Selected);
+        foreach (var node in _map.Nodes) _markers[node.Place].Show(_journey.State(node), node == Near);
     }
 
     public override void _Process(double delta)
     {
-        if (_trail == null) return;
-        _walked += Speed * (float)delta;
-        var at = _trail.At(_walked).ToGodot();
-        var ahead = _trail.At(_walked + 3f).ToGodot() - at;
+        if (_map == null) return;
+        float dt = (float)delta;
+        var wanted = Wanted(dt);
+        _velocity = Plane2.Lerp(_velocity, wanted, 1f - MathF.Exp(-14f * dt));
+        if (wanted == default && !Walking) _velocity = default;
+        var next = _ground.Step(_at, _velocity, _velocity.Length() * dt);
+        _walked += Plane2.Distance(_at, next);
+        bool moved = next != _at;
+        _at = next;
         // WHY: a hop per step, so the piece reads as walking and not as sliding
-        _figure.Position = at + Vector3.Up * Mathf.Abs(Mathf.Sin(_walked * 0.7f)) * 0.6f;
-        if (new Vector2(ahead.X, ahead.Z).LengthSquared() > 0.01f)
-            _figure.Rotation = new Vector3(0, Mathf.LerpAngle(_figure.Rotation.Y, Mathf.Atan2(-ahead.X, -ahead.Z),
-                1f - Mathf.Exp(-10f * (float)delta)), 0);
-        if (_walked < _trail.Length) return;
-        _figure.Position = _trail.At(_trail.Length).ToGodot();
-        _journey.Progress.At = _to;
-        _trail = null;
-        Select(_to);
-        Arrived?.Invoke(_to);
+        var foot = _ground.Stand(_at).ToGodot() + Vector3.Up * (moved ? Mathf.Abs(Mathf.Sin(_walked * 0.7f)) * 0.6f : 0f);
+        foot.Y = Mathf.Lerp(_figure.Position.Y, foot.Y, 1f - Mathf.Exp(-20f * dt));
+        _figure.Position = foot;
+        if (!moved)
+        {
+            _way.Clear();
+            return;
+        }
+        _figure.Rotation = new Vector3(0, Mathf.LerpAngle(_figure.Rotation.Y, Mathf.Atan2(-_velocity.X, -_velocity.Y),
+            1f - Mathf.Exp(-12f * dt)), 0);
+        (_journey.Progress.At[0], _journey.Progress.At[1]) = (_at.X, _at.Y);
+        var near = _journey.At(_at);
+        if (near == Near) return;
+        Near = near;
+        ShowMarkers();
+    }
+
+    /// <summary>The velocity asked for: the held direction, else on along the clicked way.</summary>
+    Plane2 Wanted(float dt)
+    {
+        var held = Input.GetVector(WalkActions[0], WalkActions[1], WalkActions[2], WalkActions[3]);
+        if (held != Vector2.Zero && GetViewport().GetCamera3D() is { } camera)
+        {
+            _way.Clear();
+            var turned = held.Rotated(-camera.GlobalRotation.Y);
+            return new Plane2(turned.X, turned.Y) * Speed;
+        }
+        // WHY: a corner counts as reached within a step of it, or a fast traveller would circle it
+        while (_way.TryPeek(out var corner) && Plane2.Distance(corner, _at) <= MathF.Max(0.8f, Speed * dt)) _way.Dequeue();
+        return _way.TryPeek(out var to) ? Plane2.Normalize(to - _at) * Speed : default;
     }
 
     public override void _UnhandledInput(InputEvent e)
     {
         if (_map == null || !IsVisibleInTree()) return;
-        if (Travelling)
+        if (e.IsActionPressed("ui_accept")) Enter();
+        else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
-            // WHY: pressing on hurries the traveller to the end instead of doing nothing
-            if (e.IsActionPressed("ui_accept") || e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-                _walked = _trail.Length;
-            return;
+            if (Under(click.Position) is not { } point) return;
+            var to = ToLocal(point);
+            // WHY: clicking the place one already stands at goes in, so the mouse alone is enough
+            if (Near == null || _journey.At(new(to.X, to.Z)) != Near || !Enter()) WalkTo(point);
         }
-        if (e.IsActionPressed("ui_accept")) TravelTo(Selected);
-        else if (Direction(e) is { } direction)
-        {
-            if (Next(direction) is { } next) Select(next);
-        }
-        else if (e is InputEventMouseMotion motion && Under(motion.Position) is { } hovered && hovered != Selected)
-            Select(hovered);
-        else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click
-            && Under(click.Position) is { } place) TravelTo(place);
         else return;
         GetViewport().SetInputAsHandled();
     }
 
-    static System.Numerics.Vector2? Direction(InputEvent e) =>
-        e.IsActionPressed("ui_left") ? new(-1, 0) : e.IsActionPressed("ui_right") ? new(1, 0)
-        : e.IsActionPressed("ui_up") ? new(0, -1) : e.IsActionPressed("ui_down") ? new(0, 1) : null;
-
-    string Next(System.Numerics.Vector2 direction)
+    /// <summary>The ground under a point of the screen, or null over the sky and the land beyond the map.</summary>
+    Vector3? Under(Vector2 mouse)
     {
-        var from = OnScreen(Selected);
-        return WorldJourney.Toward(new(from.X, from.Y), direction, _markers.Keys.Where(p => p != Selected)
-            .Select(p => (p, OnScreen(p))).Select(p => (p.p, new System.Numerics.Vector2(p.Item2.X, p.Item2.Y))));
+        var camera = GetViewport().GetCamera3D();
+        var from = camera.ProjectRayOrigin(mouse);
+        var ray = PhysicsRayQueryParameters3D.Create(from, from + camera.ProjectRayNormal(mouse) * camera.Far);
+        return GetWorld3D().DirectSpaceState.IntersectRay(ray) is { Count: > 0 } hit ? hit["position"].AsVector3() : null;
     }
 
-    string Under(Vector2 mouse) =>
-        _markers.Keys.Where(p => OnScreen(p).DistanceTo(mouse) < PickRadius).MinBy(p => OnScreen(p).DistanceTo(mouse));
-
-    /// <summary>A place's marker on the screen; far outside it when behind the camera.</summary>
-    public Vector2 OnScreen(string place)
-    {
-        var at = ToGlobal(Ground(place));
-        return GetViewport().GetCamera3D() is { } camera && !camera.IsPositionBehind(at) ? camera.UnprojectPosition(at)
-            : new Vector2(-1e5f, -1e5f);
-    }
-
-    Vector3 Ground(string place)
-    {
-        var at = Terrain.World.Plan.Place(place).Centre;
-        return new Vector3(at.X, Terrain.World.HeightAt(at.X, at.Y), at.Y);
-    }
+    /// <summary>A place's marker, in world space.</summary>
+    public Vector3 Spot(string place) => _markers[place].GlobalPosition;
 }

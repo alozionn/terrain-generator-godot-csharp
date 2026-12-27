@@ -25,40 +25,51 @@ public partial class DemoRoot
         await Frames(30);
         Need(OnWorldMap, "the world map did not open");
         await Shot("map_start");
-        string start = _worldMap.Selected;
-        _terrain.Reroll(_terrain.Level.Seed);
-        Need(_worldMap.Selected == start && _worldMap.Node(start) != null, "the map lost its places when its land was made anew");
-        foreach (string way in new[] { "ui_left", "ui_right", "ui_up", "ui_down" }) await Press(way);
-        Need(_worldMap.Selected != start, "the direction keys pick no other place");
+        string start = _worldMap.Near?.Place;
+        KeepCamera(() => _terrain.Reroll(_terrain.Level.Seed));
+        // WHY: the frame that made the land lasts seconds, and a timer started in it would be over at once
+        await Frames(5);
+        Need(start != null && _worldMap.Near?.Place == start, "the map lost its places when its land was made anew");
+        await Hold("ui_up", 2.5f);
+        Need(_worldMap.Near == null, "holding a direction does not walk off");
+        await Shot("on_the_land");
+        await Hold("ui_down", 15f);
+        Need(_worldMap.Traveller.Y > 0f, "walked into the sea");
+        await Shot("at_the_shore");
         while (_world.Nodes.Find(n => _worldMap.State(n.Place) == WorldNodeState.Open) is { } next)
         {
             if (_world.Nodes.Find(n => _worldMap.State(n.Place) == WorldNodeState.Locked) is { } locked)
             {
-                await Click(locked.Place);
-                Need(!_worldMap.Travelling, $"set off for '{locked.Place}', which is locked");
+                await WalkUp(locked);
+                await Press("ui_accept");
+                Need(OnWorldMap, $"went into '{locked.Place}', which is locked");
+                await Shot($"locked_{locked.Place}");
             }
-            await Travel(next);
+            await WalkUp(next);
             await PlayLevel(next);
         }
         Need(_progress.Cleared.Count == _world.Nodes.Count, "levels stayed locked to the end");
         await Shot("map_end");
     }
 
-    async Task Travel(WorldNodeDefinition node)
+    /// <summary>Zooms out until the place is in the picture and clicks it, again if the traveller stops short.</summary>
+    async Task WalkUp(WorldNodeDefinition node)
     {
-        if (_progress.At == node.Place) return;
-        await Click(node.Place);
-        Need(_worldMap.Travelling, $"clicking '{node.Place}' does not set off");
-        await Frames(40);
-        await Shot($"to_{node.Place}");
-        await Until(() => !_worldMap.Travelling, $"never came to '{node.Place}'");
-        Need(_progress.At == node.Place, $"came to '{_progress.At}' instead of '{node.Place}'");
-        await Frames(30);
+        var picture = GetViewport().GetVisibleRect().Grow(-60f);
+        for (int legs = 0; _worldMap.Near != node && legs < 4; legs++)
+        {
+            for (int i = 0; i < 20 && !picture.HasPoint(_camera.UnprojectPosition(_worldMap.Spot(node.Place))); i++)
+                Click(picture.GetCenter(), MouseButton.WheelDown);
+            Click(_camera.UnprojectPosition(_worldMap.Spot(node.Place)), MouseButton.Left);
+            await Frames(20);
+            if (legs == 0) await Shot($"to_{node.Place}");
+            await Until(() => !_worldMap.Walking, $"never stopped on the way to '{node.Place}'");
+        }
+        Need(_worldMap.Near == node, $"never came to '{node.Place}'");
     }
 
     async Task PlayLevel(WorldNodeDefinition node)
     {
-        if (_worldMap.Selected != node.Place) await Hover(node.Place);
         await Press("ui_accept");
         await Until(() => _terrain.Level.Id == node.Level && _fade.Modulate.A <= 0f, $"'{node.Level}' did not load");
         await Frames(30);
@@ -93,19 +104,19 @@ public partial class DemoRoot
         await Frames(2);
     }
 
-    async Task Hover(string place)
+    async Task Hold(string action, float seconds)
     {
-        GetViewport().PushInput(new InputEventMouseMotion { Position = _worldMap.OnScreen(place) }, inLocalCoords: true);
-        await Frames(2);
+        Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = true });
+        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        Input.ParseInputEvent(new InputEventAction { Action = action, Pressed = false });
+        await Frames(30);
     }
 
-    async Task Click(string place)
+    void Click(Vector2 at, MouseButton button)
     {
-        var at = _worldMap.OnScreen(place);
         foreach (bool pressed in new[] { true, false })
-            GetViewport().PushInput(new InputEventMouseButton { Position = at, ButtonIndex = MouseButton.Left, Pressed = pressed },
+            GetViewport().PushInput(new InputEventMouseButton { Position = at, ButtonIndex = button, Pressed = pressed },
                 inLocalCoords: true);
-        await Frames(2);
     }
 
     async Task Shot(string name)

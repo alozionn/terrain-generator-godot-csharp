@@ -31,7 +31,7 @@
       "width": 10, "depth": 2.8, "bank": 6, "wander": 5,
       "bridge": { "scene": "res://assets/props/bridge.glb", "cells": [7, 2], "fit": false, "elevation": 0.08 } }
   ],
-  "surround": { "reach": 900, "spacing": 8, "hills": 20, "frequency": 0.005, "blend": 160, "foliage": ["realm_far"], "foliageReach": 150, "canopy": 5 },
+  "surround": { "reach": 900, "spacing": 5, "hills": 20, "frequency": 0.005, "blend": 160, "foliage": ["realm_far"], "foliageReach": 150, "canopy": 5 },
   "graph": {
     "note": "One place per level, on roads that meet at a crossroads. Their floors stay within a metre of each other: ground far from every road takes the mean, and a big step to it shows as a cliff.",
     "orient": "fixed",

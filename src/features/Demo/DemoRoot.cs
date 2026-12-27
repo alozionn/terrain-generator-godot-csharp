@@ -174,7 +174,7 @@ public partial class DemoRoot : Node3D
             return;
         }
         // WHY: WASD moves the focus across the ground
-        var pan = Scripted ? Vector2.Zero : new Vector2(
+        var pan = Scripted || OnWorldMap ? Vector2.Zero : new Vector2(
             (Input.IsKeyPressed(Key.D) ? 1 : 0) - (Input.IsKeyPressed(Key.A) ? 1 : 0),
             (Input.IsKeyPressed(Key.S) ? 1 : 0) - (Input.IsKeyPressed(Key.W) ? 1 : 0));
         if (pan != Vector2.Zero) _viewId = "free";

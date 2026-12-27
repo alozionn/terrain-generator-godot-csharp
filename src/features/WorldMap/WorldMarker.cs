@@ -52,30 +52,6 @@ internal sealed partial class WorldMarker : Node3D
     }
 }
 
-/// <summary>Dots along the way to the picked place.</summary>
-internal sealed partial class TrailDots : MultiMeshInstance3D
-{
-    /// <summary>Metres between dots.</summary>
-    const int Gap = 5;
-
-    public void Show(WorldTrail trail)
-    {
-        var steps = trail == null ? [] : trail.Steps.Where((_, i) => i % Gap == 0).ToArray();
-        Multimesh = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, InstanceCount = steps.Length,
-            Mesh = new CylinderMesh { TopRadius = 0.75f, BottomRadius = 0.75f, Height = 0.3f, RadialSegments = 16, Rings = 1 },
-        };
-        for (int i = 0; i < steps.Length; i++)
-            Multimesh.SetInstanceTransform(i, new Transform3D(Basis.Identity, steps[i].ToGodot() + Vector3.Up * 0.25f));
-        MaterialOverride ??= new StandardMaterial3D
-        {
-            AlbedoColor = new Color("fff3c8"), EmissionEnabled = true, Emission = new Color("ffdf8a"), EmissionEnergyMultiplier = 0.5f,
-        };
-        CastShadow = ShadowCastingSetting.Off;
-    }
-}
-
 /// <summary>The stand-in traveller: a turned wooden game piece.</summary>
 internal static class GamePiece
 {

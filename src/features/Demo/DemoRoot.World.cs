@@ -3,12 +3,12 @@ using Godot;
 namespace Terrain;
 
 /// <summary>
-/// The demo's world map (<c>--world id</c>, data/worlds): travel to a place, go into its level behind a short fade, come
-/// back with it cleared or not.
+/// The demo's world map (<c>--world id</c>, data/worlds): walk to a place, go into its level behind a short fade, come back
+/// with it cleared or not.
 /// </summary>
 public partial class DemoRoot
 {
-    const string WorldHint = "Arrows or mouse: pick a place · Enter or click: travel, then enter the level · wheel zoom · RMB orbit";
+    const string WorldHint = "WASD, arrows, stick or click: walk anywhere · wheel zoom · RMB orbit";
 
     WorldMap _worldMap;
     // WHY: the terrain the levels load into; _terrain is whichever of it and the map's is on
@@ -16,7 +16,7 @@ public partial class DemoRoot
     WorldMapDefinition _world;
     // WHY: a game keeps this in its save; the demo starts a new journey every run
     readonly WorldProgress _progress = new();
-    WorldNodeDefinition _visiting;
+    WorldNodeDefinition _visiting, _shownNear;
     Label _worldText;
     Button _clear, _back;
     ColorRect _fade;
@@ -37,6 +37,8 @@ public partial class DemoRoot
         land.Generated += OnGenerated;
         AddChild(_worldMap = new WorldMap { Name = "WorldMap", Terrain = land });
         _worldMap.Entered += Visit;
+        foreach (var (action, key) in new[] { ("ui_left", Key.A), ("ui_right", Key.D), ("ui_up", Key.W), ("ui_down", Key.S) })
+            InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
         BuildWorldUi();
         // WHY: F1 brings the options back; they would lie over the map
         _panel.Hide();
@@ -100,9 +102,10 @@ public partial class DemoRoot
         ReadViews(_levelPath);
         _levels.Suspend();
         _terrain = _worldMap.Terrain;
+        _worldText.Text = "";
         if (!_worldMap.Open(_world, _progress)) return;
         GoToView(0);
-        _focus = _worldMap.Traveller;
+        (_focus, _distance) = (_worldMap.Traveller, 120f);
         UpdateCamera();
         // WHY: the camera list is the map level's
         if (_panel != null) CallDeferred(nameof(BuildPanel));
@@ -129,23 +132,26 @@ public partial class DemoRoot
             _worldText.Text = _visiting.Name;
             return;
         }
-        string place = _worldMap.Selected;
-        if (_worldMap.Node(place) == null)
+        if (!_worldMap.IsOpen)
         {
             _worldText.Text = "This world map can't be shown: the reasons are in the log";
             return;
         }
-        string state = _worldMap.State(place) switch
+        if (_shownNear != _worldMap.Near || _worldText.Text.Length == 0)
         {
-            WorldNodeState.Locked => "locked: needs " + string.Join(" and ",
-                _worldMap.Node(place).Needs.Where(n => !_progress.Cleared.Contains(n)).Select(n => _worldMap.Node(n).Name)),
-            WorldNodeState.Cleared => "cleared",
-            _ => "open",
-        };
-        _worldText.Text = _worldMap.Travelling ? $"To {_worldMap.Node(place).Name}…"
-            : $"{_worldMap.Node(place).Name} ({state})\n{WorldHint}";
-        if (!_worldMap.Travelling) return;
-        _focus = _focus.Lerp(_worldMap.Traveller, 1f - Mathf.Exp(-4f * (float)delta));
+            _shownNear = _worldMap.Near;
+            _worldText.Text = Doorstep(_shownNear) + WorldHint;
+        }
+        if (!_worldMap.Walking) return;
+        _focus = _focus.Lerp(_worldMap.Traveller, 1f - Mathf.Exp(-6f * (float)delta));
         UpdateCamera();
+    }
+
+    string Doorstep(WorldNodeDefinition near)
+    {
+        if (near == null) return "";
+        if (_worldMap.State(near.Place) != WorldNodeState.Locked) return $"{near.Name}: Enter or click to go in\n";
+        var missing = near.Needs.Where(n => !_progress.Cleared.Contains(n)).Select(n => _world.Nodes.Find(o => o.Place == n).Name);
+        return $"{near.Name} is locked: clear {string.Join(" and ", missing)} first\n";
     }
 }

@@ -1,6 +1,6 @@
 namespace Terrain;
 
-/// <summary>A world map (data/worlds/*.json): a level whose layout graph is travelled, with a level behind its places.</summary>
+/// <summary>A world map (data/worlds/*.json): a level to walk, with a level behind some of its layout graph's places.</summary>
 public sealed class WorldMapDefinition
 {
     public string Id { get; set; } = "";
@@ -24,8 +24,8 @@ public sealed class WorldNodeDefinition
 /// <summary>How far a journey has come. The game that shows the map keeps it, in its save.</summary>
 public sealed class WorldProgress
 {
-    /// <summary>The place the traveller stands at; empty before the first visit.</summary>
-    public string At { get; set; } = "";
+    /// <summary>Where the traveller stands, metres on the map (x, z); empty before the first visit.</summary>
+    public float[] At { get; set; } = [];
     public HashSet<string> Cleared { get; set; } = [];
 }
 

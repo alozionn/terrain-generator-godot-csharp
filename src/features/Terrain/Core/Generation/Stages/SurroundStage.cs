@@ -14,6 +14,9 @@ public static class SurroundStage
     /// <summary>Metres the sea past the map deepens to.</summary>
     const float SeaBed = -25f;
 
+    /// <summary>Metres above and below the water that a coast is flattened over.</summary>
+    const float Beach = 5f;
+
     /// <returns>Null for a layout without land beyond its map.</returns>
     public static WorldData? Run(WorldData map, SurroundDefinition? def, PaletteDefinition palette, uint seed)
     {
@@ -48,7 +51,10 @@ public static class SurroundStage
                 int i = ring.Index(x, z);
                 // WHY: where the map's edge is sea, the sea goes on
                 ring.LandMask[i] = land;
-                ring.Height[i] = under ? edge - Tuck : Maths.Lerp(edge, Maths.Lerp(SeaBed, hill, land), t) + crowns * land;
+                float high = Maths.Lerp(edge, Maths.Lerp(SeaBed, hill, land), t) + crowns * land;
+                // WHY: ground close to the water flattens into a beach, away from the edge it has to match
+                float beach = MathF.Min(1f, MathF.Abs(high) / Beach);
+                ring.Height[i] = under ? edge - Tuck : high * Maths.Lerp(1f, beach, Maths.SmoothStep(0f, 30f, off));
             }
         BandStage.Run(ring, palette);
         return ring;
