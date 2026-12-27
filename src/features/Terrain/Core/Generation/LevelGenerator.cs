@@ -31,7 +31,7 @@ public static class LevelGenerator
     public static GenerationResult Generate(LevelDefinition level, LayoutDefinition layout, PaletteDefinition palette,
         IReadOnlyList<FoliageSetDefinition> foliageSets = null)
     {
-        var problems = LevelJson.Check(level);
+        string[] problems = [.. LevelJson.Check(level), .. LevelJson.Check(layout)];
         if (problems.Length > 0) throw new ArgumentException("Level is not usable: " + string.Join("; ", problems));
 
         int samplesPerCell = (int)MathF.Round(level.CellSize / level.SampleSpacing);

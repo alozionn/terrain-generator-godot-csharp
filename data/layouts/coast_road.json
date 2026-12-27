@@ -5,7 +5,7 @@
                "landHeight": 1.2, "seaDepth": -6, "openSeaDepth": -30 },
   "stamps": [],
   "detail": { "amplitude": 1.0, "frequency": 0.03, "octaves": 4, "warp": 12 },
-  "relief": { "height": 8, "frequency": 0.022, "octaves": 3, "damping": 2, "ridges": 0.8, "lowland": 0.45, "uplands": [3, 8] },
+  "relief": { "height": 5, "frequency": 0.022, "octaves": 3, "damping": 2, "ridges": 0.8, "lowland": 0.5, "uplands": [5, 14] },
   "erosion": { "strength": 5, "frequency": 0.05, "gullyWeight": 0.5, "octaves": 4, "gain": 0.45, "detail": 1.5,
                "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 3 },
   "graph": {

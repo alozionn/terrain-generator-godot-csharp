@@ -13,7 +13,7 @@ public static class ReliefStage
 
     public static void Run(WorldData w, ReliefDefinition r, uint seed)
     {
-        if (r.Height <= 0 || r.Octaves <= 0) return;
+        if (r is not { Height: > 0 } || r.Octaves <= 0) return;
         var noise = new Noise(seed);
         var warp = new Noise(Seeds.Mix(seed + 1));
         Parallel.For(0, w.Samples, Row);

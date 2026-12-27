@@ -82,6 +82,16 @@ public class ReliefTests
     }
 
     [Test]
+    public async Task RangesThatCannotBeReadAreReported()
+    {
+        LayoutDefinition With(string relief) => LevelJson.Deserialize<LayoutDefinition>($$"""{ "relief": {{relief}} }""");
+        await Assert.That(LevelJson.Check(With("""{ "height": 5 }""")).Length).IsEqualTo(0);
+        await Assert.That(LevelJson.Check(With("null")).Length).IsEqualTo(0);
+        await Assert.That(LevelJson.Check(With("""{ "height": 5, "uplands": [3] }""")).Length).IsEqualTo(1);
+        await Assert.That(LevelJson.Check(With("""{ "height": 5, "uplands": [5, 5], "shore": [2, 1] }""")).Length).IsEqualTo(2);
+    }
+
+    [Test]
     public async Task OffByDefaultAndStablePerSeed()
     {
         var off = Ramp();
