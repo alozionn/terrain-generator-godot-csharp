@@ -10,7 +10,7 @@ render_mode cull_disabled;
 
 // Both hold their values times the coverage, so that smaller mips average only what is there.
 uniform sampler2D colours : filter_linear_mipmap, repeat_disable; // sRGB colour, coverage
-uniform sampler2D shapes : filter_linear_mipmap, repeat_disable; // normal across the picture (xy), depth, share of leaf
+uniform sampler2D shapes : filter_linear_mipmap, repeat_disable; // normal (foliage_pack), depth, share of leaf
 uniform float frames = 8.0; // pictures along each side
 uniform float frame_pixels = 160.0;
 uniform vec3 centre; // of the model, and the radius the pictures take in
@@ -71,7 +71,8 @@ void vertex() {
 	vec3 eye = CAMERA_POSITION_WORLD + eye_shift;
 	float dv = foliage_view_distance(origin, eye, version_top_down);
 	float keep = foliage_keep(foliage_distance(origin, eye), distance(origin, eye));
-	v_in = foliage_impostor(origin, dv);
+	float grow = foliage_grow(keep, origin);
+	v_in = min(foliage_impostor(origin, dv), dissolve ? grow : 1.0);
 
 	vec3 to = foliage_to_local(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(centre, 1.0)).xyz, MODEL_MATRIX);
 	to = normalize(vec3(to.x, max(to.y, 0.001), to.z));
@@ -93,7 +94,7 @@ void vertex() {
 
 	vec3 rest = centre + at;
 	v_height = rest.y / model_height;
-	VERTEX = rest * foliage_grow(keep, origin) * step(1e-4, v_in) * step(draw_window.x, dv);
+	VERTEX = rest * (dissolve ? 1.0 : grow) * foliage_spread(keep) * step(1e-4, v_in) * step(draw_window.x, dv);
 	float h = clamp(v_height, 0.0, 1.5);
 	VERTEX += foliage_to_local(foliage_wind(origin, h, sway, TIME, sway_speed), MODEL_MATRIX) * step(1e-4, v_in);
 	NORMAL = to;
@@ -116,8 +117,8 @@ void look(vec2 frame, vec2 uv, vec2 slope, float weight, inout vec4 colour, inou
 	vec4 s = textureGrad(shapes, at, dx, dy);
 	colour += c * weight;
 	leaf += s.a * weight;
-	vec2 across = c.a > 0.01 ? s.rg / c.a * 2.0 - 1.0 : vec2(0.0);
-	normal += frame_basis(frame_direction(frame)) * vec3(across, sqrt(max(1.0 - dot(across, across), 0.0))) * c.a * weight;
+	vec3 facing = foliage_unpack(c.a > 0.01 ? s.rg / c.a : vec2(0.5));
+	normal += frame_basis(frame_direction(frame)) * facing * c.a * weight;
 }
 
 void fragment() {

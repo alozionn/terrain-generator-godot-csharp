@@ -42,6 +42,7 @@ enabled=PackedStringArray("res://addons/debug_menu/plugin.cfg", "res://addons/te
 
 [rendering]
 
+textures/vram_compression/compress_with_gpu=false
 rendering_device/driver.windows="d3d12"
 lights_and_shadows/directional_shadow/size=2048
 environment/ssao/quality=0

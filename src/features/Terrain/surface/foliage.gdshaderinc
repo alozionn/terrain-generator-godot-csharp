@@ -37,7 +37,7 @@ uniform float version_top_down = 1.0;
 uniform float card_thin = 0.0;
 #ifdef FOLIAGE_BAKE
 // For a tree's impostor (FoliageImpostor): the model as it stands at bake_distance, still, and what to draw of it: 0
-// its colour, 1 its normal across the picture (xy) and its depth, 2 how much of it is leaf.
+// its colour, 1 its normal (foliage_pack) and its depth, 2 how much of it is leaf.
 uniform float bake_distance = 0.0;
 uniform float bake_radius = 1.0;
 uniform int bake_output = 0;
@@ -141,7 +141,7 @@ void fragment() {
 #ifdef FOLIAGE_BAKE
 	// the picture is stored as sRGB: undone here for what is no colour
 	if (bake_output == 1)
-		ALBEDO = pow((vec3(NORMAL.xy * 0.5 + 0.5, 0.5 + (VERTEX.z + 2.0 * bake_radius) * 0.5 / bake_radius) + 0.055) / 1.055, vec3(2.4));
+		ALBEDO = pow((vec3(foliage_pack(NORMAL), 0.5 + (VERTEX.z + 2.0 * bake_radius) * 0.5 / bake_radius) + 0.055) / 1.055, vec3(2.4));
 	if (bake_output == 2) ALBEDO = vec3(step(0.001, leaf_normals));
 #else
 	ROUGHNESS = roughness;

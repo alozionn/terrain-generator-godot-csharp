@@ -8,10 +8,11 @@ namespace Terrain;
 /// </summary>
 internal static class FoliageImpostor
 {
-    const int Frames = 8, FramePixels = 160;
+    const int Frames = 8;
     static readonly StringName ModelMeta = "impostor_model", DistanceMeta = "impostor_distance";
     static readonly string[] Shared =
-        ["version_top_down", "impostor_from", "fade", "sway_speed", "model_height", "receive_bake"];
+        ["version_top_down", "impostor_from", "fade", "thin", "thin_min", "compensate", "top_down", "dissolve", "sway_speed",
+            "model_height", "receive_bake"];
     static Shader _card, _bake;
 
     /// <summary>The card for a model version, blank until <see cref="Bake"/>, showing it as at <paramref name="like"/> metres.</summary>
@@ -34,7 +35,6 @@ internal static class FoliageImpostor
         }
         material.SetShaderParameter("draw_window", new Vector2(from, 1e9f));
         material.SetShaderParameter("frames", (float)Frames);
-        material.SetShaderParameter("frame_pixels", (float)FramePixels);
 
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
@@ -49,25 +49,25 @@ internal static class FoliageImpostor
         return card;
     }
 
-    /// <summary>Takes the card's pictures, once. Draws a frame for it, off screen, so call it while loading.</summary>
-    public static void Bake(Node host, Mesh card)
+    /// <summary>Takes the card's pictures, once, as sharp as the largest instance needs. Draws a frame: call it while loading.</summary>
+    public static void Bake(Node host, Mesh card, float largest)
     {
         if (!card.HasMeta(ModelMeta) || DisplayServer.GetName() == "headless") return;
         var model = (Mesh)card.GetMeta(ModelMeta);
         var material = (ShaderMaterial)card.SurfaceGetMaterial(0);
+        float like = card.GetMeta(DistanceMeta).AsSingle();
         var centre = model.GetAabb().GetCenter();
-        float radius = 0f;
-        for (int s = 0; s < model.GetSurfaceCount(); s++)
-            foreach (var v in model.SurfaceGetArrays(s)[(int)Mesh.ArrayType.Vertex].AsVector3Array())
-                radius = MathF.Max(radius, v.DistanceTo(centre));
-        // WHY: the cards left have grown past the model's own edge
-        radius *= 1.06f;
+        float radius = Reach(model, centre, like) * 1.02f;
+        // WHY: about a pixel for a pixel where the pictures take over, on a 1080 line screen with a 50 degree view
+        float across = 2f * radius * largest / material.GetShaderParameter("impostor_from").AsSingle() * 1158f;
+        int pixels = Math.Clamp((int)MathF.Ceiling(across / 32f) * 32, 64, 320);
+        material.SetShaderParameter("frame_pixels", (float)pixels);
         material.SetShaderParameter("centre", centre);
         material.SetShaderParameter("radius", radius);
         ((ArrayMesh)card).CustomAabb = new Aabb(centre - Vector3.One * radius, Vector3.One * radius * 2f);
         var views = new SubViewport[3];
         for (int output = 0; output < views.Length; output++)
-            host.AddChild(views[output] = Studio(Painted(model, output, card.GetMeta(DistanceMeta).AsSingle(), radius), centre, radius));
+            host.AddChild(views[output] = Studio(Painted(model, output, like, radius), centre, radius, pixels));
         // WHY: a draw in the middle of a frame doesn't send new nodes' places to the renderer first
         foreach (var node in views.SelectMany(v => v.GetChildren()).OfType<Node3D>()) node.ForceUpdateTransform();
         RenderingServer.ForceDraw(false);
@@ -79,21 +79,49 @@ internal static class FoliageImpostor
         byte[] shape = pictures[1].GetData(), leaf = pictures[2].GetData();
         // WHY: the normal and depth need three channels, and the coverage they share is already with the colour
         for (int i = 3; i < shape.Length; i += 4) shape[i] = leaf[i - 1];
-        int side = Frames * FramePixels;
+        int side = Frames * pixels;
         var shapes = Image.CreateFromData(side, side, false, Image.Format.Rgba8, shape);
         pictures[0].GenerateMipmaps();
         shapes.GenerateMipmaps();
+        // WHY: not the normals, which would show the blocks. Without the compressor in a build they stay as they are
+        pictures[0].Compress(Image.CompressMode.S3Tc);
         material.SetShaderParameter("colours", ImageTexture.CreateFromImage(pictures[0]));
         material.SetShaderParameter("shapes", ImageTexture.CreateFromImage(shapes));
     }
 
+    /// <summary>How far from its centre foliage.gdshaderinc draws the model at a distance, where the cards left have grown.</summary>
+    static float Reach(Mesh model, Vector3 centre, float like)
+    {
+        float reach = 0f;
+        for (int s = 0; s < model.GetSurfaceCount(); s++)
+        {
+            var arrays = model.SurfaceGetArrays(s);
+            var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            float thin = ((ShaderMaterial)model.SurfaceGetMaterial(s)).GetShaderParameter("card_thin").AsSingle();
+            var cards = thin > 0f ? arrays[(int)Mesh.ArrayType.Custom0].AsFloat32Array() : null;
+            float left = MathF.Min(thin / like, 1f);
+            foreach (int v in arrays[(int)Mesh.ArrayType.Index].AsInt32Array())
+            {
+                var at = verts[v];
+                if (cards != null)
+                {
+                    var middle = new Vector3(cards[v * 4], cards[v * 4 + 1], cards[v * 4 + 2]);
+                    float size = MathF.Pow(left, -0.4f) * Math.Clamp((1.2f * left - cards[v * 4 + 3]) / (0.2f * left), 0f, 1f);
+                    at = middle + (at - middle) * size;
+                }
+                reach = MathF.Max(reach, at.DistanceTo(centre));
+            }
+        }
+        return reach;
+    }
+
     // WHY: every direction in one frame: a grid of copies, each turned to show its side to one straight-on camera
-    static SubViewport Studio(Mesh model, Vector3 centre, float radius)
+    static SubViewport Studio(Mesh model, Vector3 centre, float radius, int pixels)
     {
         float width = Frames * 2f * radius;
         var view = new SubViewport
         {
-            Size = new Vector2I(Frames, Frames) * FramePixels,
+            Size = new Vector2I(Frames, Frames) * pixels,
             OwnWorld3D = true,
             TransparentBg = true,
             RenderTargetUpdateMode = SubViewport.UpdateMode.Once,

@@ -66,6 +66,19 @@ float foliage_dither(vec2 pixel) {
 	return fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 }
 
+// A direction as two numbers from 0 to 1 and back, evenly over the whole sphere, so that they can be averaged: in an
+// impostor's pictures leaves may face away from the camera too.
+// REF: Lambert azimuthal equal-area projection
+vec2 foliage_pack(vec3 n) {
+	return n.xy / sqrt(max(2.0 + 2.0 * n.z, 1e-4)) * 0.5 + 0.5;
+}
+
+vec3 foliage_unpack(vec2 packed) {
+	vec2 e = packed * 2.0 - 1.0;
+	float l = min(dot(e, e), 1.0);
+	return vec3(e * 2.0 * sqrt(1.0 - l), 1.0 - 2.0 * l);
+}
+
 // How much a survivor spreads out so the kept ones cover what the dropped ones did (not with dissolve: sizes hold).
 float foliage_spread(float keep) {
 	return dissolve ? 1.0 : pow(max(keep, 0.05), -0.5 * compensate);

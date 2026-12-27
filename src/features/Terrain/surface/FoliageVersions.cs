@@ -16,7 +16,12 @@ internal sealed partial class FoliageVersions : Node3D
     Vector3 _eye = Vector3.Inf;
 
     /// <param name="origins">Bounds of the instances' origins.</param>
-    public void Add(GeometryInstance3D node, Aabb origins, Vector2 window) => _chunks.Add((node, origins, window));
+    public void Add(GeometryInstance3D node, Aabb origins, Vector2 window)
+    {
+        _chunks.Add((node, origins, window));
+        // WHY: taking a tree's pictures draws a frame in the middle of a build; the chunks after it still need a look
+        _eye = Vector3.Inf;
+    }
 
     // WHY: at the draw, not in _Process: tweens and deferred calls may still move the camera after that, and a cut would
     // draw one frame with the old place's versions

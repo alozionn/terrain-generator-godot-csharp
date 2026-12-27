@@ -138,8 +138,9 @@ internal static partial class FoliageMeshes
         return (centre, rank);
     }
 
-    /// <summary>Leaves made of loose cards, which the light version thins; not the solid lumps of a crown.</summary>
-    static bool IsCard(BaseMaterial3D src) => IsLeaf(src) && src.ResourceName != CrownMaterial;
+    /// <summary>Leaves made of loose cut-out cards, which thin out; not a solid canopy, nor the lumps of a crown.</summary>
+    static bool IsCard(BaseMaterial3D src) => IsLeaf(src) && src.Transparency
+        is BaseMaterial3D.TransparencyEnum.AlphaScissor or BaseMaterial3D.TransparencyEnum.Alpha;
 
     static bool IsLeaf(BaseMaterial3D src)
     {
