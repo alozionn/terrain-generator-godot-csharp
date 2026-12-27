@@ -55,7 +55,7 @@ Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, 
 godot --path . res://src/dev/perf_probe.tscn -- --mode ground_foliage --view 94,98,30,38,30 --splits 2 --shadowdist 250
 ```
 
-Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `gpu_grass`, `t3d`, `t3d_lite`, `t3d_foliage`. GPU time only; no SSAO, decals or UI. `ground_foliage` prints instance counts per mesh; `--skip mesh,mesh` leaves meshes out to see what each costs; `--textures flat` uses the procedural colour set instead of the photo textures; `--shot path.png` saves the frame.
+Probe modes: `none`, `flat`, `ground`, `ground_foliage`, `t3d`, `t3d_lite`, `t3d_foliage`. GPU time only; no SSAO, decals or UI. `ground_foliage` prints instance counts per mesh; `--skip mesh,mesh` leaves meshes out to see what each costs; `--textures flat` uses the procedural colour set instead of the photo textures; `--shot path.png` saves the frame.
 
 ## What it does
 
