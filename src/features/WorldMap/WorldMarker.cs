@@ -28,6 +28,8 @@ internal sealed partial class WorldMarker : Node3D
             // WHY: its lift is in pixels, so it stays clear of the pennant from any distance
             Text = Title, Position = Vector3.Up * 13f, Offset = new Vector2(0, 34),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true,
+            // WHY: over the water (0) and its spray (1), which would else be drawn on top of it where they sort nearer
+            RenderPriority = 3, OutlineRenderPriority = 2,
             NoDepthTest = true, PixelSize = 0.0007f, FontSize = 44, OutlineSize = 14, OutlineModulate = new Color("2a1c12"),
         });
     }
