@@ -35,6 +35,7 @@ internal static class FoliageImpostor
         }
         material.SetShaderParameter("draw_window", new Vector2(from, 1e9f));
         material.SetShaderParameter("frames", (float)Frames);
+        material.SetShaderParameter("frame_pixels", 0f);
 
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
@@ -49,7 +50,7 @@ internal static class FoliageImpostor
         return card;
     }
 
-    /// <summary>Takes the card's pictures, unless it has them as sharp as the largest instance needs. Draws a frame: call it while loading.</summary>
+    /// <summary>Takes the card's pictures, unless it has them sharp enough for the largest instance. Draws a frame: for loading time.</summary>
     public static void Bake(Node host, Mesh card, float largest)
     {
         if (!card.HasMeta(ModelMeta) || DisplayServer.GetName() == "headless") return;
