@@ -23,7 +23,7 @@ public partial class Terrain : Node3D
 
     GroundTextures _textures;
     readonly Dictionary<string, GroundTextures> _textureSets = [];
-    GroundRenderer _ground;
+    GroundRenderer _ground, _beyond;
     FoliageInstancer _foliage;
     ZoneGrid _grid;
     FoliageMeshSetDefinition _meshes;
@@ -75,7 +75,7 @@ public partial class Terrain : Node3D
         set { field = value; _grid?.SetVisible(value); }
     } = true;
 
-    /// <summary>Raised after every successful generate.</summary>
+    /// <summary>Raised after every successful generate, and on <see cref="Resume"/>.</summary>
     public event Action Generated;
 
     public override void _Ready()
@@ -138,7 +138,7 @@ public partial class Terrain : Node3D
         var sun = new LawnLight(lighting.Sun.ToSun(), level.Seed, [.. Enumerable.Range(0, grows.Length).Where(i => grows[i])], board);
         float[] lift = palette.Grass == null ? [] : LawnPaint.Apply(World, Ground, Foliage, palette.Grass, sun);
         _ground.Build(World, Ground, _textures, Foliage);
-        _foliage.Build(Foliage, HiddenFoliage, grass == null ? null : GrassMaps.Replaced(grass, _meshes));
+        _foliage.Build(WithBeyond(level.Seed), HiddenFoliage, grass == null ? null : GrassMaps.Replaced(grass, _meshes));
         FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
         GrowGrass(grass, grass == null ? null : new GrassPaint(grows, _textures.AverageColours(), lift, board, grass, level.Seed));
         _grid ??= new ZoneGrid(this);
@@ -146,6 +146,7 @@ public partial class Terrain : Node3D
         _grid.SetVisible(ShowGrid);
         _placements ??= new Placements(this);
         _placements.Build(World, Placements);
+        (Visible, ProcessMode) = (true, ProcessModeEnum.Inherit);
         ApplyLighting();
 
         int regions = World.RegionBiome.Count(b => b >= 0);
@@ -163,6 +164,41 @@ public partial class Terrain : Node3D
         }
         foreach (var issue in Issues) GD.PushWarning($"[Terrain] {issue}");
         Generated?.Invoke();
+    }
+
+    /// <summary>
+    /// Takes the level out of the scene but keeps it, so another Terrain can show its own until <see cref="Resume"/>.
+    /// </summary>
+    public void Suspend() => (Visible, ProcessMode) = (false, ProcessModeEnum.Disabled);
+
+    /// <summary>Brings a suspended level back at once, with its light and what its shaders read.</summary>
+    public void Resume()
+    {
+        if (World == null) return;
+        (Visible, ProcessMode) = (true, ProcessModeEnum.Inherit);
+        ShareShadows();
+        FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), Level.Seed);
+        ApplyLighting();
+        Generated?.Invoke();
+    }
+
+    /// <summary>Draws the land beyond the map, if any; returns the map's plants with that land's added.</summary>
+    FoliageResult WithBeyond(uint seed)
+    {
+        _beyond?.Clear();
+        if (World.Surround is not { } ring) return Foliage;
+        var sets = Layout.Surround.Foliage.Select(id => Read<FoliageSetDefinition>($"{DataRoot}/foliage/sets/{id}.json"))
+            .Where(s => s != null).ToList();
+        var plants = SurroundStage.Plant(ring, Layout.Surround, sets, seed);
+        var paint = GroundMaps.Build(ring, Palette, _textures.Ids, seed);
+        SurroundStage.Match(ring, paint, World, Ground, (plants, Foliage));
+        _beyond ??= new GroundRenderer(this) { Collides = false };
+        _beyond.Build(ring, paint, _textures, plants);
+        // WHY: a list of its own: Foliage stays the map's plants, which a game edits and the shadow bake reads
+        var all = new FoliageResult();
+        foreach (var (mesh, list) in Foliage.ByMesh.Concat(plants.ByMesh))
+            all.ByMesh[mesh] = [.. all.ByMesh.GetValueOrDefault(mesh, []), .. list];
+        return all;
     }
 
     void GrowGrass(GrassDefinition def, GrassPaint paint)

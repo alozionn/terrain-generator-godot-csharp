@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "realm_day",
+  // hollow_day for a map of 400 m seen from high up: less fog, a sun high enough to light the valleys, a coarser bake
+  "sun": { "yaw": 300, "elevation": 42, "color": "#fff0d0", "energy": 1.9, "angularSize": 0 },
+  "sky": { "top": "#2f86e8", "horizon": "#bfe6f8", "ground": "#5a7040", "ambientEnergy": 0.7,
+           "clouds": { "cover": 0.44, "scale": 1.0, "wisps": 0.4, "color": "#ffffff", "shade": "#bcd0ee", "sunGlow": 0.3, "seed": 4 } },
+  "fog": { "color": "#cfe8e4", "density": 0.0007 },
+  "bake": { "texel": 0.5, "blur": 1, "strength": 0.9 },
+  "grade": { "ssao": false, "glow": 0.3, "glowThreshold": 1.1, "saturation": 1.12, "contrast": 1.03 }
+}

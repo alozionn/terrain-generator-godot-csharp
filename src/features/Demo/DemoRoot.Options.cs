@@ -81,9 +81,11 @@ public partial class DemoRoot
     List<Parameter> SceneOptions()
     {
         var views = _views.Select(v => v.id).Prepend("free").ToArray();
+        // WHY: the world map stands on a level of its own; another one is entered from its place
+        var levels = OnWorldMap ? [_world.Level] : DataIds("levels");
         return
         [
-            Parameter.Enum("level", "Level", "", 0, DataIds("levels"), () => _terrain.Level?.Id ?? "", LoadLevelById),
+            Parameter.Enum("level", "Level", "", 0, levels, () => _terrain.Level?.Id ?? "", LoadLevelById),
             Parameter.Enum("view", "Camera", "", 1, views, () => views.Contains(_viewId) ? _viewId : "free",
                 id => { if (id != "free") GoToView(_views.FindIndex(v => v.id == id)); }),
             Parameter.Enum("grass", "Grass", "", 2, ["blades", "clumps"], () => GrassMode,

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "realm_rocks",
+  // Rock breaking through on a world map's slopes and beaches, in every biome.
+  "species": [
+    { "id": "outcrops", "meshes": ["calm_rock_1", "calm_rock_2", "calm_rock_3"], "density": 0.5, "spacing": 7, "footprint": 1.6,
+      "height": [0.4, 40], "maxSlope": 50, "scale": [0.5, 1.5], "tilt": 10, "tintJitter": 0.05,
+      "alignToSlope": 0.3, "sink": [0.2, 0.45], "clusters": { "frequency": 0.04, "threshold": 0.05, "softness": 0.2 } }
+  ]
+}

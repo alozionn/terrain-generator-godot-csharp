@@ -50,11 +50,16 @@ public partial class Terrain
         if (_shadowTexture == null || _shadowTexture.GetWidth() != Shadows.Size)
             _shadowTexture = ImageTexture.CreateFromImage(_shadowImage);
         else _shadowTexture.Update(_shadowImage);
+        ShareShadows();
+    }
+
+    void ShareShadows()
+    {
         float extent = Shadows.Size * Shadows.Texel;
         RenderingServer.GlobalShaderParameterSet("terrain_shadow", _shadowTexture);
         RenderingServer.GlobalShaderParameterSet("terrain_shadow_rect",
             new Vector4(GlobalPosition.X, GlobalPosition.Z, 1f / extent, 1f / extent));
-        RenderingServer.GlobalShaderParameterSet("terrain_shadow_strength", Math.Clamp(bake.Strength, 0f, 1f));
+        RenderingServer.GlobalShaderParameterSet("terrain_shadow_strength", Math.Clamp(Lighting.Bake.Strength, 0f, 1f));
     }
 
     static byte[] ShadowBytes(ShadowMap map)
