@@ -8,6 +8,9 @@ namespace Terrain;
 /// </summary>
 internal static partial class FoliageMeshes
 {
+    /// <summary>Trees and bushes are gone at this many times their range.</summary>
+    public const float RangeFade = 1.2f;
+
     /// <summary>
     /// The camera distance bands [from, to) of a mesh's versions, from <see cref="FoliageMeshDefinition.LightBeyond"/>
     /// times <paramref name="versionScale"/>. Null for a mesh that draws one version at every distance.
@@ -208,8 +211,8 @@ internal static partial class FoliageMeshes
                 m.SetShaderParameter("tip_color", Hex.ToColor(def.Recolor[1]));
             }
             if (def.Fade) SetThinning(m, def);
-            // WHY: trees and bushes rise over the last stretch of their range, one by one, instead of a chunk at once
-            else m.SetShaderParameter("fade", new Vector2(def.Range * 0.75f, def.Range));
+            // WHY: all stand up to the range; past it they sink one by one, instead of a chunk at once
+            else m.SetShaderParameter("fade", new Vector2(def.Range, def.Range * RangeFade));
             // WHY: things that cast a baked shadow stand above it; ground cover sits in it
             m.SetShaderParameter("receive_bake", def.ReceiveBake && !def.BakedShadow);
             // WHY: without realtime shadows a canopy would be lit evenly through; darken its inside and underside

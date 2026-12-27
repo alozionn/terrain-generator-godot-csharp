@@ -120,7 +120,7 @@ internal sealed class FoliageInstancer
                     // centre, and must not cut instances that are still within reach of the camera
                     float end = mesh.ends[lod] + (lod == mesh.lods.Count - 1 ? chunk * 0.71f : 0f);
                     // WHY: a version's own band is FoliageVersions' to keep; the range only ends the mesh
-                    if (split) (begin, end) = (0f, mesh.def.Range + Reach(instances));
+                    if (split) (begin, end) = (0f, mesh.def.Range * FoliageMeshes.RangeFade + Reach(instances));
                     var node = new MultiMeshInstance3D
                     {
                         Multimesh = mm,
