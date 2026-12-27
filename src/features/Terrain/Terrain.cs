@@ -29,6 +29,7 @@ public partial class Terrain : Node3D
     FoliageMeshSetDefinition _meshes;
     Placements _placements;
     bool _reloadMeshes;
+    ShaderMaterial _shapeMaterial;
     // WHY: a layout handed to Apply instead of the level's file (the layout editor's unsaved one); rerolls keep it
     LayoutDefinition _layoutOverride;
 
@@ -72,8 +73,17 @@ public partial class Terrain : Node3D
     public bool ShowGrid
     {
         get;
-        set { field = value; _grid?.SetVisible(value); }
+        set { field = value; _grid?.SetVisible(value && !ShapeOnly); }
     } = true;
+
+    /// <summary>
+    /// Shows the land's shape alone: plain clay under a 1 m and 10 m grid, with nothing growing or standing on it.
+    /// </summary>
+    public bool ShapeOnly
+    {
+        get;
+        set { field = value; ShowShape(); }
+    }
 
     /// <summary>Raised after every successful generate, and on <see cref="Resume"/>.</summary>
     public event Action Generated;
@@ -143,9 +153,9 @@ public partial class Terrain : Node3D
         GrowGrass(grass, grass == null ? null : new GrassPaint(grows, _textures.AverageColours(), lift, board, grass, level.Seed));
         _grid ??= new ZoneGrid(this);
         _grid.Build(World, Zones);
-        _grid.SetVisible(ShowGrid);
         _placements ??= new Placements(this);
         _placements.Build(World, Placements);
+        ShowShape();
         (Visible, ProcessMode) = (true, ProcessModeEnum.Inherit);
         ApplyLighting();
 
@@ -164,6 +174,18 @@ public partial class Terrain : Node3D
         }
         foreach (var issue in Issues) GD.PushWarning($"[Terrain] {issue}");
         Generated?.Invoke();
+    }
+
+    void ShowShape()
+    {
+        if (World == null) return;
+        _shapeMaterial ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/features/Terrain/surface/ground_grid.gdshader") };
+        _ground.Cover(ShapeOnly ? _shapeMaterial : null);
+        _beyond?.Cover(ShapeOnly ? _shapeMaterial : null);
+        _foliage.Visible = !ShapeOnly;
+        _placements.Visible = !ShapeOnly;
+        Grass?.Visible = !ShapeOnly;
+        _grid.SetVisible(ShowGrid && !ShapeOnly);
     }
 
     /// <summary>

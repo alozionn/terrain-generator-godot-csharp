@@ -9,7 +9,7 @@ follows the shared standard vendored in `standards/` (`tools/check.ps1` fixes, b
 before main).
 
 - `src/features/Terrain/Core/` – no Godot types: level records + JSON, generator stages (climate, regions and erosion included), biome choice, ground maps, foliage placement, the decor shadow bake, review images. Its tests sit beside the code as `*Tests.cs` (run by `tests/Terrain.Tests`, kept out of the game build).
-- `src/features/Terrain/Terrain.cs` – the `Terrain` node: `Apply(level)`, `LoadLevel(path)`, `Reroll(seed)`, `SetPalette(id)`, `SetLighting(id)`, `RebakeShadows(area)`, `CellAt`, `CellCentre`, `ShowGrid`, `VersionScale`. The lighting preset, sky and decor shadow bake are in `Terrain.Lighting.cs` (same node). Point its `Sun` and `Environment` at the scene's light and environment and the level's lighting preset drives them.
+- `src/features/Terrain/Terrain.cs` – the `Terrain` node: `Apply(level)`, `LoadLevel(path)`, `Reroll(seed)`, `SetPalette(id)`, `SetLighting(id)`, `RebakeShadows(area)`, `CellAt`, `CellCentre`, `ShowGrid`, `ShapeOnly` (the bare land under a plain grid), `VersionScale`. The lighting preset, sky and decor shadow bake are in `Terrain.Lighting.cs` (same node). Point its `Sun` and `Environment` at the scene's light and environment and the level's lighting preset drives them.
 - `src/features/Terrain/surface/` – ground renderer and shader, ground textures, foliage instancer, foliage meshes and shaders (`grass.gdshader` for generated blades, `foliage.gdshader` and `foliage_cutout.gdshader` for pack models, all on `foliage_common.gdshaderinc`; `ground.gdshader` and `ground_flat.gdshader`; `terrain_shadow.gdshaderinc` is the baked shadow lookup), zone grid decals, placed buildings.
 - `data/` – levels, layouts, palettes, lighting presets, ground texture set, foliage meshes and sets (biomes). Everything a level is made of.
 - `assets/` – ground textures, Mushrook's shelter, the nature pack, generated trees (`assets/trees/`).
@@ -49,7 +49,7 @@ The layout editor: the layout graph over the ground the seed makes of it. Drag p
 godot --path . -- --shot C:/temp/shot.png --view 94,98,30,38,30
 ```
 
-Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nofoliage` (to review the ground paint), `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`.
+Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nofoliage` (to review the ground paint), `--shape` (the bare land under a plain grid, 1 m lines and a stronger one every 10 m; B in the demo), `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`.
 
 ```bash
 godot --path . res://src/dev/perf_probe.tscn -- --mode ground_foliage --view 94,98,30,38,30 --splits 2 --shadowdist 250

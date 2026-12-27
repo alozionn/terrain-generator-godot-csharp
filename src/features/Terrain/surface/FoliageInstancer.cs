@@ -58,6 +58,8 @@ internal sealed class FoliageInstancer
         }
     }
 
+    public bool Visible { set => _root.Visible = value; }
+
     /// <summary>A foliage mesh as the instances draw it (full detail, coloured, swaying), or null.</summary>
     public Mesh Mesh(string id) => _meshes.TryGetValue(id, out var mesh) ? mesh.lods[0] : null;
 

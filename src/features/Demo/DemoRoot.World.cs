@@ -32,6 +32,7 @@ public partial class DemoRoot
         {
             Name = "WorldTerrain", LevelPath = "", Sun = _levels.Sun, Environment = _levels.Environment, ShowGrid = false,
             HiddenFoliage = _levels.HiddenFoliage, BladeGrass = _levels.BladeGrass, VersionScale = _levels.VersionScale,
+            ShapeOnly = _levels.ShapeOnly,
         };
         AddChild(land);
         land.Generated += OnGenerated;
@@ -83,6 +84,7 @@ public partial class DemoRoot
     void EnterLevel()
     {
         _worldMap.Close();
+        _levels.ShapeOnly = _terrain.ShapeOnly;
         _terrain = _levels;
         _terrain.ShowGrid = false;
         LoadLevelById(_visiting.Level);
@@ -104,6 +106,7 @@ public partial class DemoRoot
         _levelPath = $"{_terrain.DataRoot}/levels/{_world.Level}.json";
         ReadViews(_levelPath);
         _levels.Suspend();
+        _worldMap.Terrain.ShapeOnly = _terrain.ShapeOnly;
         _terrain = _worldMap.Terrain;
         _worldText.Text = "";
         if (!_worldMap.Open(_world, _progress)) return;

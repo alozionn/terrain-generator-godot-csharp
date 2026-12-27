@@ -14,6 +14,8 @@ internal sealed class Placements
 
     public Placements(Node3D parent) => _parent = parent;
 
+    public bool Visible { set { foreach (var n in _nodes) n.Visible = value; } }
+
     public Node3D Node(string id) => _byId.GetValueOrDefault(id);
 
     public void Build(WorldData w, IReadOnlyList<PlacementDefinition> placements)

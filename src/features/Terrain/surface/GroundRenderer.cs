@@ -19,6 +19,12 @@ internal sealed class GroundRenderer
     /// <summary>Quads per chunk side.</summary>
     public int ChunkQuads { get; set; } = 64;
 
+    /// <summary>Another material over the whole ground until the next build; null for its own paint.</summary>
+    public void Cover(Material material)
+    {
+        foreach (var c in _chunks) c.MaterialOverride = material ?? _material;
+    }
+
     /// <summary>Off for ground nothing stands on (the land beyond the map).</summary>
     public bool Collides { get; init; } = true;
 
