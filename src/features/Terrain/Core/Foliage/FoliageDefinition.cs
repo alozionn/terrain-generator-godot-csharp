@@ -247,10 +247,8 @@ public sealed class FoliageMeshDefinition
     /// and dark.
     /// </summary>
     public string[] Recolor { get; set; } = [];
-    /// <summary>Authored cut-out scenes: metres past which leaf cards thin out one by one, solid by three times that. 0: never.</summary>
+    /// <summary>Authored scenes: metres past which leaf cards thin out; from 2.2 times that pictures replace the model. 0: never.</summary>
     public float LightBeyond { get; set; }
-    /// <summary>Least share of the leaf cards kept, however far; those left grow to cover for the rest.</summary>
-    public float FarCards { get; set; } = 0.25f;
     /// <summary>
     /// Authored scenes: a colour scheme from the mesh set; surfaces whose material it names get that flat colour.
     /// </summary>

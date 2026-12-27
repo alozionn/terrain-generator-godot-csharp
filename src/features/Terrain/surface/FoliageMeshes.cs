@@ -127,12 +127,14 @@ internal static partial class FoliageMeshes
                 if (def.Crown > 0) m = WithCrown(def, m);
                 if (Windows(def, versionScale) is { } windows)
                 {
-                    // WHY: versions of the same mesh by camera distance, each with fewer leaf cards and simpler wood. Each
+                    // WHY: versions of the same mesh by camera distance: the second with fewer leaf cards and simpler wood, the
+                    // last one card with pictures of it. Each
                     // draws only the instances inside its band (the shader collapses the others), so the switch is per
                     // instance, not per chunk
-                    var thin = new Vector2(def.LightBeyond * versionScale, def.FarCards);
-                    foreach (var window in windows)
-                        lods.Add(WithWind(def, Version(def, m, window.X, versionScale), window, thin, windows[2].X));
+                    float thin = def.LightBeyond * versionScale;
+                    foreach (var window in windows[..2])
+                        lods.Add(WithWind(def, Version(def, m, window.X, versionScale), window, thin));
+                    lods.Add(FoliageImpostor.Card(lods[^1], windows[2].X, thin * ImpostorFrom * 1.12f));
                 }
                 else lods.Add(def.Wind > 0 || def.Fade ? WithWind(def, m, new Vector2(0, 1e9f)) : m);
             }
