@@ -206,12 +206,36 @@ public sealed class LayoutDefinition
     public FalloffDefinition Falloff { get; set; } = new();
     public List<StampDefinition> Stamps { get; set; } = [];
     public DetailDefinition Detail { get; set; } = new();
+    /// <summary>Weathered hills and ridges over the authored shape; off unless a height is given.</summary>
+    public ReliefDefinition Relief { get; set; } = new();
     /// <summary>Gullies carved down slopes after the detail noise; off unless a strength is given.</summary>
     public ErosionDefinition Erosion { get; set; } = new();
     /// <summary>
     /// Authored flow (places, paths, pockets, walls), laid out anew per seed; null for a layout of stamps only.
     /// </summary>
     public GraphDefinition Graph { get; set; }
+}
+
+/// <summary>Hills and ridges (see ReliefStage): rolling on low ground, broken into spurs and crests on high ground.</summary>
+public sealed class ReliefDefinition
+{
+    /// <summary>Most it lifts high ground, metres; 0 switches it off.</summary>
+    public float Height { get; set; }
+    /// <summary>Largest hills per metre.</summary>
+    public float Frequency { get; set; } = 0.02f;
+    public int Octaves { get; set; } = 7;
+    /// <summary>How much steep ground loses its finer bumps; 0 is plain noise, rough everywhere.</summary>
+    public float Damping { get; set; } = 1f;
+    /// <summary>0..1: how much high ground is folded into ridges; low ground always rolls.</summary>
+    public float Ridges { get; set; } = 0.6f;
+    /// <summary>Share of the height low ground gets.</summary>
+    public float Lowland { get; set; } = 0.3f;
+    /// <summary>Ground heights between which low ground turns into high ground.</summary>
+    public float[] Uplands { get; set; } = [2f, 8f];
+    /// <summary>Ground heights between which it fades in from the sea.</summary>
+    public float[] Shore { get; set; } = [0.3f, 1.2f];
+    /// <summary>Metres its shapes are bent by.</summary>
+    public float Warp { get; set; } = 10f;
 }
 
 /// <summary>Erosion filter settings (see ErosionStage); names follow runevision's article.</summary>

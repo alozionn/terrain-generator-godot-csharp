@@ -95,4 +95,13 @@ public static class LevelJson
         }
         return issues.ToArray();
     }
+
+    public static string[] Check(LayoutDefinition layout)
+    {
+        var issues = new List<string>();
+        if (layout.Relief is not { Height: > 0 } relief) return [];
+        if (relief.Uplands is not [var low, var high] || high <= low) issues.Add("relief: uplands must be [low, high]");
+        if (relief.Shore is not [var from, var to] || to <= from) issues.Add("relief: shore must be [low, high]");
+        return [.. issues];
+    }
 }

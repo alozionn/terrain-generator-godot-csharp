@@ -5,8 +5,9 @@
                "landHeight": 1.2, "seaDepth": -6, "openSeaDepth": -30 },
   "stamps": [],
   "detail": { "amplitude": 1.0, "frequency": 0.03, "octaves": 4, "warp": 12 },
-  "erosion": { "strength": 3, "gullyWeight": 0.5, "frequency": 0.05, "octaves": 4, "gain": 0.5, "detail": 1.5,
-               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 2.0 },
+  "relief": { "height": 5, "frequency": 0.022, "octaves": 3, "damping": 2, "ridges": 0.8, "lowland": 0.5, "uplands": [5, 14] },
+  "erosion": { "strength": 5, "frequency": 0.05, "gullyWeight": 0.5, "octaves": 4, "gain": 0.45, "detail": 1.5,
+               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 3 },
   "graph": {
     "note": "A zone in the manner of PoE2's outdoor areas: you land on the south coast, walk up to a camp (the board), and leave by a pass in the north, either way round a wooded hill. Two side paths lead to a stone ring and a grove; two or three pockets branch off the main road. Each seed turns or mirrors the plan, moves the places, wanders the roads and picks the pockets; the ground between the paths rises into wooded walls.",
     "orient": "any",

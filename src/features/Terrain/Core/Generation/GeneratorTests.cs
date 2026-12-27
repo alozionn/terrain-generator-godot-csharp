@@ -20,7 +20,7 @@ public class GeneratorTests
         var result = LevelGenerator.Generate(level, layout, palette);
         await Assert.That(string.Join("\n", result.Issues)).IsEqualTo("");
         await Assert.That(result.World.Cells).IsEqualTo(100);
-        await Assert.That(result.World.Samples).IsEqualTo(201);
+        await Assert.That(result.World.Samples).IsEqualTo((int)(level.Size / level.SampleSpacing) + 1);
     }
 
     [Test]
