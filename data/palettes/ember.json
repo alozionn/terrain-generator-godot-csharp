@@ -19,5 +19,10 @@
   "erosion": { "crestRock": 1.0, "creaseSoften": 0.8, "crease": "scree", "creaseAmount": 0.6, "shade": 0.14 },
   "path": { "tex": "dirt", "tint": "#f4f0e4", "border": "rock", "borderWidth": 0.6, "amount": 0.95, "playable": 1, "ragged": 0.7, "fade": 3.2,
             "verge": "litter", "vergeWidth": 1.4, "vergeAmount": 0.8, "vergeTint": "#b8d490",
-            "edgeBands": ["grass", "meadow", "hill"] }
+            "edgeBands": ["grass", "meadow", "hill"] },
+  // blades on grassy ground, as on the meadow levels; the sets' tall grass keeps more of its own colour, so an autumn
+  // drift stays gold and ember
+  "grass": { "height": 0.36, "tipLight": 1.28, "clusters": { "frequency": 0.045, "threshold": -0.3, "softness": 0.2 },
+             "playableDensity": 0, "playablePaint": 0.3, "playableFade": 4, "tallColor": 0.7,
+             "lightTint": "#fbffd0", "lightGain": 1.0 }
 }
