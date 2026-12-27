@@ -11,8 +11,9 @@
     { "type": "hill", "at": [0.3, 0.8], "radius": 22, "height": 4 }
   ],
   "detail": { "amplitude": 0.9, "frequency": 0.03, "octaves": 4, "warp": 12 },
-  "erosion": { "strength": 3.5, "gullyWeight": 0.5, "frequency": 0.05, "octaves": 4, "gain": 0.5, "detail": 1.5,
-               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 2.5 },
+  "relief": { "height": 12, "frequency": 0.022, "octaves": 4, "damping": 2, "ridges": 0.8, "lowland": 0.35, "uplands": [4, 14] },
+  "erosion": { "strength": 5, "frequency": 0.05, "gullyWeight": 0.5, "octaves": 4, "gain": 0.45, "detail": 1.5,
+               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 3 },
   "graph": {
     "note": "Authored as drawn (fixed, no jitter): you land on the lagoon's inner beach, walk up to the camp (the board) at the back of the crescent, and from there a road runs out along each arm to its horn: autumn groves and standing rocks on the north horn, a lone flame tree on the south one.",
     "orient": "fixed",
