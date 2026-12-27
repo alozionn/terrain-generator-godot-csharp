@@ -215,6 +215,9 @@ public sealed class FoliageMeshDefinition
     /// Authored scenes: how much leaf normals bend outward from the canopy (soft, painterly shading), 0..1.
     /// </summary>
     public float LeafNormals { get; set; } = 0.35f;
+    /// <summary>Leaf-card trees: size of the solid lumps put inside the crown, as a share of the lumps its cards form
+    /// (0 = none). They close the holes, and the cards take their round shading.</summary>
+    public float Crown { get; set; }
     /// <summary>Authored scenes: thin instances out with camera distance like the grass does (ground cover).</summary>
     public bool Fade { get; set; }
     /// <summary>

@@ -24,3 +24,14 @@ Handpainted textures (handpainted_*: the flat set's dirt, and the painted set): 
 Grass_02, GrassAndDirt_01, SandAndRocks_01 and Stones_02 from a "Stylized Grass and Dirt" pack,
 resized to 512 px and packed.
 Source and licence not recorded yet.
+
+Brushed textures (brushed_*): Poly Haven, CC0 (https://polyhaven.com/license), filtered into brush strokes and
+recoloured with tools/ground_recipes.json.
+grass: https://polyhaven.com/a/leafy_grass (Charlotte Baglioni)
+rock: https://polyhaven.com/a/marble_cliff_03 (Amal Kumar)
+sand: https://polyhaven.com/a/aerial_beach_01 (Rob Tuytel)
+seabed: https://polyhaven.com/a/coast_sand_01 (Rob Tuytel)
+dirt: https://polyhaven.com/a/dirt_floor (eye-candy.xyz)
+litter: https://polyhaven.com/a/forest_leaves_02 (Rob Tuytel)
+scree: https://polyhaven.com/a/gray_rocks (Dimitrios Savva)
+dry: https://polyhaven.com/a/withered_grass (Charlotte Baglioni)

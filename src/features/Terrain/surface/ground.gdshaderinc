@@ -29,6 +29,11 @@ uniform float hex_tiling[8]; // per texture: hex grid cells per repeat when seen
 uniform float hex_contrast : hint_range(1.0, 8.0) = 4.0; // how much of each hex shows one copy only
 uniform float hex_turn[8]; // per texture: degrees each copy may turn (small for textures with a direction, like ripples)
 uniform float detail_bias : hint_range(0.0, 6.0) = 0.0; // mip bias: keeps a texture's colours, drops its fine detail
+// From the board camera a 3 m repeat has shrunk into its average colour. Past far_blend.x metres each texture hands
+// over to a larger copy of itself (uv_scale x far_scale), all of it by far_blend.y. 0 = off.
+uniform float far_scale : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 far_blend = vec2(30.0, 90.0);
+uniform float tri_sharpness : hint_range(1.0, 16.0) = 4.0; // steep ground: higher shows one projection at a time, not a smear of three
 group_uniforms cover;
 uniform vec2 cover_fade = vec2(25.0, 140.0); // metres where cover goes from cover_near to full
 uniform float cover_near : hint_range(0.0, 1.0) = 0.3;
@@ -86,11 +91,10 @@ void sample_top(int i, vec2 uv, vec2 gx, vec2 gy, out vec4 alb, out vec4 nrm) {
 	}
 }
 
-// One ground texture: projected straight down where the ground is flat, from all three axes where it is steep.
+// One ground texture at one scale (repeats per metre): projected straight down where the ground is flat, from all three axes where it is steep.
 // It runs in branches and a loop that skip textures, where implicit derivatives are undefined, so it samples with the
 // position's gradients from the top of fragment(); scaling them by 2^detail_bias is the mip bias.
-void sample_texture(int i, vec3 tri, vec3 dx, vec3 dy, out vec4 alb, out vec4 nrm) {
-	float s = uv_scale[i];
+void sample_scale(int i, float s, vec3 tri, vec3 dx, vec3 dy, out vec4 alb, out vec4 nrm) {
 	float g = s * exp2(detail_bias);
 	sample_top(i, local_pos.xz * s, dx.xz * g, dy.xz * g, alb, nrm);
 	if (tri.y > 0.96) return;
@@ -109,7 +113,23 @@ void sample_texture(int i, vec3 tri, vec3 dx, vec3 dy, out vec4 alb, out vec4 nr
 	}
 }
 
+// One ground texture as seen from here: near copy, far copy, or both on the way from one to the other.
+void sample_texture(int i, float far, vec3 tri, vec3 dx, vec3 dy, out vec4 alb, out vec4 nrm) {
+	if (far >= 1.0) {
+		sample_scale(i, uv_scale[i] * far_scale, tri, dx, dy, alb, nrm);
+		return;
+	}
+	sample_scale(i, uv_scale[i], tri, dx, dy, alb, nrm);
+	if (far <= 0.0) return;
+	vec4 far_alb, far_nrm;
+	sample_scale(i, uv_scale[i] * far_scale, tri, dx, dy, far_alb, far_nrm);
+	alb = mix(alb, far_alb, far);
+	nrm = mix(nrm, far_nrm, far);
+}
+
 void fragment() {
+	float dist = length(VERTEX); // view space: distance to the camera
+	float far = far_scale > 0.0 ? smoothstep(far_blend.x, far_blend.y, dist) : 0.0;
 	vec3 dx = dFdx(local_pos), dy = dFdy(local_pos);
 	float weights[8] = float[8](w0.x, w0.y, w0.z, w0.w, w1.x, w1.y, w1.z, w1.w);
 	vec4 alb[8];
@@ -118,12 +138,12 @@ void fragment() {
 	float best = -1.0;
 	float depth = 0.0, present = 0.0;
 	// steep ground is textured from all three axes, so cliffs keep their detail instead of stretching
-	vec3 tri = pow(abs(normalize(local_normal)), vec3(4.0));
+	vec3 tri = pow(abs(normalize(local_normal)), vec3(tri_sharpness));
 	tri /= tri.x + tri.y + tri.z;
 	for (int i = 0; i < 8; i++) {
 		score[i] = -1.0;
 		if (i >= texture_count || weights[i] < 0.004) continue;
-		sample_texture(i, tri, dx, dy, alb[i], nrm[i]);
+		sample_texture(i, far, tri, dx, dy, alb[i], nrm[i]);
 		score[i] = alb[i].a + weights[i] * 2.0;
 		best = max(best, score[i]);
 		depth += blend_depth[i] * weights[i];
@@ -145,7 +165,6 @@ void fragment() {
 	albedo = albedo / total * COLOR.rgb;
 	normal /= total;
 
-	float dist = length(VERTEX); // view space: distance to the camera
 	float c = cover.a * mix(cover_near, cover_far, smoothstep(cover_fade.x, cover_fade.y, dist));
 	// keep the texture's light and dark under the cover colour, so it never turns into a flat sheet
 	float luma = dot(albedo, vec3(0.299, 0.587, 0.114)) / max(dot(COLOR.rgb, vec3(0.299, 0.587, 0.114)), 0.05);

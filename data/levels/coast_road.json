@@ -3,7 +3,7 @@
   "id": "coast_road",
   "seed": 1,
   "layout": "coast_road",
-  "palette": "meadow_flat",
+  "palette": "meadow_brushed",
   "size": 200,
   "sampleSpacing": 1.0,
   "cellSize": 2.0,

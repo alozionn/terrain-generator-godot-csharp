@@ -3,7 +3,7 @@
   "id": "islet",
   "seed": 7,
   "layout": "islet",
-  "palette": "meadow_flat",
+  "palette": "meadow_brushed",
   "size": 160,
   "sampleSpacing": 0.5,
   "cellSize": 2.0,
