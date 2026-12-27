@@ -5,6 +5,8 @@
 #include "res://src/features/Terrain/surface/field.gdshaderinc"
 
 group_uniforms distance;
+// Added to the camera position for every distance switch: the demo's --pop moves them without moving the picture.
+uniform vec3 eye_shift = vec3(0.0);
 // Instances thin out with distance instead of shrinking: each has its own random cut-off, so the edge is a soft
 // circle around the camera. Between thin.x and thin.y the kept fraction falls to thin_min; survivors grow by
 // compensate so the ground stays as covered. Everything is gone between fade.x and fade.y (true distance).
@@ -15,9 +17,9 @@ uniform float compensate : hint_range(0.0, 1.0) = 0.0;
 // Looking straight down, thinning starts later: the camera sees between instances there, while at a grazing angle
 // they overlap and fewer are needed. Distance is scaled by this when looking down, by 1 at the horizon.
 uniform float top_down : hint_range(0.2, 1.0) = 0.6;
-// Anything that is not grass appears at full size at its own cut-off, and survivors keep their size: a fern or a
-// mushroom scaling up out of the ground read as inflating. Grass grows in (and spreads) as before.
-uniform bool pop_in = false;
+// Anything that is not grass dissolves in at full size at its own cut-off, and survivors keep their size: a fern or a
+// mushroom scaling up out of the ground read as inflating. Grass grows in (and spreads).
+uniform bool dissolve = false;
 group_uniforms;
 
 
@@ -44,16 +46,15 @@ float foliage_keep(float effective, float true_distance) {
 	return mix(1.0, thin_min, smoothstep(thin.x, thin.y, effective)) * (1.0 - smoothstep(fade.x, fade.y, true_distance));
 }
 
-// 0..1 size of one instance given the kept fraction: grows in over a short band as the camera comes closer (or, with
-// pop_in, appears whole). Cut-offs stop at 0.9 so that with nothing thinned every instance is full size.
+// 0..1 how far one instance has come in, given the kept fraction: its size, or with dissolve the share of its pixels.
+// Each takes a sixth of the thinning to come in; cut-offs stop short of 1 by as much, so with nothing thinned all are whole.
 float foliage_grow(float keep, vec3 origin) {
-	float cut = 0.9 * foliage_hash(origin.xz);
-	return pop_in ? step(cut, keep) * step(1e-4, keep) : clamp((keep - cut) * 10.0, 0.0, 1.0);
+	return clamp((keep - foliage_hash(origin.xz) * 5.0 / 6.0) * 6.0, 0.0, 1.0);
 }
 
-// How much a survivor spreads out so the kept ones cover what the dropped ones did (not with pop_in: sizes hold).
+// How much a survivor spreads out so the kept ones cover what the dropped ones did (not with dissolve: sizes hold).
 float foliage_spread(float keep) {
-	return pop_in ? 1.0 : pow(max(keep, 0.05), -0.5 * compensate);
+	return dissolve ? 1.0 : pow(max(keep, 0.05), -0.5 * compensate);
 }
 
 

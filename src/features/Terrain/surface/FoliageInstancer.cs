@@ -79,10 +79,11 @@ internal sealed class FoliageInstancer
             }
 
             // WHY: clumps stay on small chunks: their LOD switch distance allows for exactly that chunk reach
-            // meshes with a far version stay on small chunks too: a chunk can only skip its cut-out or its far version
+            // meshes with a light version stay on small chunks too: a chunk can only skip its full or its light version
             // when all of it is on one side of the switch distance
             var windows = FoliageMeshes.Windows(mesh.def, _versionScale);
             bool split = windows != null;
+            bool plain = mesh.def.Wind <= 0 && !mesh.def.Fade && !FoliageMeshes.IsClump(mesh.def);
             float chunk = mesh.def.Range >= FarRange && !FoliageMeshes.IsClump(mesh.def) && !split ? FarChunkSize
                 : ChunkSize;
             var chunks = Chunks(list, chunk);
@@ -139,6 +140,11 @@ internal sealed class FoliageInstancer
                         CastShadow = shadows,
                         VisibilityRangeBegin = begin,
                         VisibilityRangeEnd = end,
+                        // WHY: foliage.gdshader brings its own instances in; what keeps its imported material (rocks,
+                        // dead trees) fades by chunk instead
+                        VisibilityRangeEndMargin = plain ? mesh.def.Range * 0.1f : 0f,
+                        VisibilityRangeFadeMode = plain ? GeometryInstance3D.VisibilityRangeFadeModeEnum.Self
+                            : GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
                     });
                     MultiMeshCount++;
                 }

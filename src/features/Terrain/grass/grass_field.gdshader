@@ -49,7 +49,7 @@ vec3 blade_at(float side, float y, float bend) {
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
-	float de = foliage_view_distance(root, CAMERA_POSITION_WORLD, view_top_down);
+	float de = foliage_view_distance(root, CAMERA_POSITION_WORLD + eye_shift, view_top_down);
 	float grown = smoothstep(0.0, 1.0, clamp((INSTANCE_CUSTOM.y - de) / (0.2 * INSTANCE_CUSTOM.y), 0.0, 1.0));
 	float widen = clamp(de / near_distance, 1.0, max_widen);
 	float w = blade_width * widen * mix(0.8, 1.2, fract(INSTANCE_CUSTOM.w * 7.0)) * grown;

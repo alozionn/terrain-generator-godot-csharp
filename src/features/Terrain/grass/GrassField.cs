@@ -23,6 +23,7 @@ public partial class GrassField : Node3D
     GrassMaps _maps;
     GrassDefinition _def;
     ShaderMaterial _material;
+    internal ShaderMaterial Material => _material;
     // WHY: held here: the MultiMeshes only keep their RIDs, which die with these
     readonly ArrayMesh[] _meshes = [Blade([0f, 0.25f, 0.5f, 0.75f]), Blade([0f, 0.5f])];
     byte[] _open;

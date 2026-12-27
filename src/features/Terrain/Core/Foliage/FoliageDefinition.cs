@@ -250,21 +250,15 @@ public sealed class FoliageMeshDefinition
     /// <summary>
     /// Authored cut-out scenes (leaf cards): metres from the camera past which an instance draws a light version, with
     /// <see cref="FarCards"/> of its leaf cards (still cut out) and simplified wood. Alpha-tested cards run their
-    /// cut-out for every overlapping layer in the depth prepass, which is most of what a wood of card trees costs;
-    /// a third of the cards, each bigger, closes the canopy as well from a little way off. 0 draws the full model at
-    /// every distance.
+    /// cut-out for every overlapping layer in the depth prepass, which is most of what a wood of card trees costs. The
+    /// full model gets there gradually, over the last three quarters of the way. 0 draws it at every distance.
     /// </summary>
     public float LightBeyond { get; set; }
-    /// <summary>
-    /// With <see cref="LightBeyond"/>: metres past which the light version draws its cards solid, with no alpha test at
-    /// all. Blocky close up, the same canopy from far off (a board camera). 0 keeps the cut-out.
-    /// </summary>
-    public float SolidBeyond { get; set; }
     /// <summary>
     /// With <see cref="LightBeyond"/>: share of the leaf cards the light version keeps, each grown to cover for the
     /// dropped ones.
     /// </summary>
-    public float FarCards { get; set; } = 0.35f;
+    public float FarCards { get; set; } = 0.6f;
     /// <summary>
     /// Authored scenes: a colour scheme from the mesh set; surfaces whose material it names get that flat colour.
     /// </summary>
