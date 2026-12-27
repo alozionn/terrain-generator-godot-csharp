@@ -43,7 +43,7 @@ public partial class Terrain : Node3D
     public GrassField Grass { get; private set; }
 
     /// <summary>
-    /// Scales every foliage mesh's version distances (lightBeyond, solidBeyond); large values keep full detail. The
+    /// Scales every foliage mesh's version distances (lightBeyond); large values keep full detail. The
     /// meshes are rebuilt with it on the next level load. The demo sets it to compare switch distances in motion.
     /// </summary>
     public float VersionScale

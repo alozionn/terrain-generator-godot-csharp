@@ -14,7 +14,7 @@ internal sealed class FoliageInstancer
 
     readonly Node3D _parent;
     readonly Dictionary<string, (FoliageMeshDefinition def, List<Mesh> lods, float[] ends)> _meshes = [];
-    Node3D _root;
+    FoliageVersions _root;
     float _versionScale = 1f;
 
     public FoliageInstancer(Node3D parent) => _parent = parent;
@@ -64,7 +64,7 @@ internal sealed class FoliageInstancer
     public void Build(FoliageResult foliage, string[] hidden = null, ICollection<string> replaced = null)
     {
         _root?.QueueFree();
-        _root = new Node3D { Name = "Foliage" };
+        _root = new FoliageVersions { Name = "Foliage" };
         _parent.AddChild(_root);
         MultiMeshCount = 0;
 
@@ -79,10 +79,11 @@ internal sealed class FoliageInstancer
             }
 
             // WHY: clumps stay on small chunks: their LOD switch distance allows for exactly that chunk reach
-            // meshes with a far version stay on small chunks too: a chunk can only skip its cut-out or its far version
+            // meshes with a light version stay on small chunks too: a chunk can only skip its full or its light version
             // when all of it is on one side of the switch distance
             var windows = FoliageMeshes.Windows(mesh.def, _versionScale);
             bool split = windows != null;
+            bool plain = mesh.def.Wind <= 0 && !mesh.def.Fade && !FoliageMeshes.IsClump(mesh.def);
             float chunk = mesh.def.Range >= FarRange && !FoliageMeshes.IsClump(mesh.def) && !split ? FarChunkSize
                 : ChunkSize;
             var chunks = Chunks(list, chunk);
@@ -95,17 +96,16 @@ internal sealed class FoliageInstancer
             // WHY: baked shadows replace realtime ones: steady, soft, and no leaf cards in the shadow pass
             var shadows = mesh.def.CastShadows && !mesh.def.BakedShadow ? GeometryInstance3D.ShadowCastingSetting.On
                 : GeometryInstance3D.ShadowCastingSetting.Off;
-            // WHY: the last distance version (the lightest mesh, drawn from far off) goes on the biggest chunks: from a
-            // board camera it is the only one drawn, and there every chunk is a draw call that culls nothing
-            var passes = split ? new[] { (set: chunks, last: false), (set: Chunks(list, MaxChunkSize), last: true) }
-                : [(set: chunks, last: false)];
-            foreach (var (set, last) in passes)
-            foreach (var instances in set.Values)
+            // WHY: the farther a distance version draws, the bigger its chunks: from a board camera the far ones are the only
+            // ones drawn, and there every chunk is a draw call that culls nothing
+            float[] sizes = split ? [ChunkSize, ChunkSize, FarChunkSize, FarChunkSize] : [chunk];
+            foreach (float size in sizes.Distinct())
+            foreach (var instances in (size == chunk ? chunks : Chunks(list, size)).Values)
             {
                 var buffer = InstanceBuffer(instances);
                 for (int lod = 0; lod < mesh.lods.Count; lod++)
                 {
-                    if (split && (lod % windows.Length == windows.Length - 1) != last) continue;
+                    if (split && sizes[lod % windows.Length] != size) continue;
                     var mm = new MultiMesh
                     {
                         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -114,32 +114,28 @@ internal sealed class FoliageInstancer
                         InstanceCount = instances.Count,
                     };
                     mm.Buffer = buffer;
+                    bool fades = plain && lod == mesh.lods.Count - 1;
                     float begin = lod == 0 ? 0 : mesh.ends[lod - 1];
                     // WHY: the last LOD is padded by half a chunk diagonal: the range is measured to the chunk's
                     // centre, and must not cut instances that are still within reach of the camera
                     float end = mesh.ends[lod] + (lod == mesh.lods.Count - 1 ? chunk * 0.71f : 0f);
-                    if (split)
-                    {
-                        // WHY: distance versions of one mesh: the shader picks per instance, so a chunk only skips a
-                        // version when none of its instances can be inside that version's band. A version that draws
-                        // still runs its vertices for the instances it collapses, so the reach is this chunk's own.
-                        var window = windows[lod % windows.Length];
-                        float reach = Reach(instances);
-                        // WHY: the band is in the shader's shortened distance (VersionTopDown): looking down, an
-                        // instance in it can be up to 1/VersionTopDown times as far in true distance, which is what
-                        // ranges use
-                        begin = MathF.Max(0, window.X - reach);
-                        end = window.Y > 1e8f ? mesh.def.Range + MaxChunkSize * 0.71f
-                            : window.Y / FoliageMeshes.VersionTopDown + reach;
-                    }
-                    _root.AddChild(new MultiMeshInstance3D
+                    // WHY: a version's own band is FoliageVersions' to keep; the range only ends the mesh
+                    if (split) (begin, end) = (0f, mesh.def.Range + Reach(instances));
+                    var node = new MultiMeshInstance3D
                     {
                         Multimesh = mm,
                         Layers = FoliageLayer,
                         CastShadow = shadows,
                         VisibilityRangeBegin = begin,
                         VisibilityRangeEnd = end,
-                    });
+                        // WHY: foliage.gdshader brings its own instances in; what keeps its imported material (rocks,
+                        // dead trees) fades by chunk instead
+                        VisibilityRangeEndMargin = fades ? mesh.def.Range * 0.1f : 0f,
+                        VisibilityRangeFadeMode = fades ? GeometryInstance3D.VisibilityRangeFadeModeEnum.Self
+                            : GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
+                    };
+                    _root.AddChild(node);
+                    if (split) _root.Add(node, Origins(instances), windows[lod % windows.Length]);
                     MultiMeshCount++;
                 }
             }
@@ -159,6 +155,13 @@ internal sealed class FoliageInstancer
             minZ = MathF.Min(minZ, f.Z); maxZ = MathF.Max(maxZ, f.Z);
         }
         return 0.5f * MathF.Sqrt((maxX - minX) * (maxX - minX) + (maxZ - minZ) * (maxZ - minZ)) + 8f;
+    }
+
+    static Aabb Origins(List<FoliageInstance> instances)
+    {
+        var box = new Aabb(new Vector3(instances[0].X, instances[0].Y, instances[0].Z), Vector3.Zero);
+        foreach (var f in instances) box = box.Expand(new Vector3(f.X, f.Y, f.Z));
+        return box;
     }
 
     static Dictionary<(int, int), List<FoliageInstance>> Chunks(List<FoliageInstance> list, float chunk)

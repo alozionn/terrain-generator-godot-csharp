@@ -3,76 +3,79 @@ using Godot;
 namespace Terrain;
 
 /// <summary>
-/// Distance versions: the windows where a mesh switches to its light and solid versions, the card-thinned light
-/// version, and the wind and morph data the foliage shader reads.
+/// Distance versions: the windows where a mesh switches from one to the next, the versions themselves with their thinned
+/// leaf cards, and the wind and card data the foliage shader reads.
 /// </summary>
 internal static partial class FoliageMeshes
 {
     /// <summary>
-    /// The camera distance bands [from, to) of a mesh's versions (<see cref="FoliageMeshDefinition.LightBeyond"/>,
-    /// <see cref="FoliageMeshDefinition.SolidBeyond"/>): full, light, and light with solid cards. Null for a mesh
-    /// that draws one version at every distance. <paramref name="versionScale"/> scales both distances
-    /// (<see cref="Terrain.VersionScale"/>).
+    /// The camera distance bands [from, to) of a mesh's versions, from <see cref="FoliageMeshDefinition.LightBeyond"/>
+    /// times <paramref name="versionScale"/>. Null for a mesh that draws one version at every distance.
     /// </summary>
     public static Vector2[] Windows(FoliageMeshDefinition def, float versionScale = 1f)
     {
         if (def.LightBeyond <= 0 || IsClump(def) || def.Scene.StartsWith("procedural:", StringComparison.Ordinal)
             || !(def.Wind > 0 || def.Fade))
             return null;
-        float light = def.LightBeyond * versionScale, solid = def.SolidBeyond * versionScale;
-        return def.SolidBeyond > def.LightBeyond
-            ? [new Vector2(0, light), new Vector2(light, solid), new Vector2(solid, 1e9f)]
-            : [new Vector2(0, light), new Vector2(light, 1e9f)];
+        float light = def.LightBeyond * versionScale;
+        return [new Vector2(0, light * 1.5f), new Vector2(light * 1.5f, light * 3f), new Vector2(light * 3f, light * 7.5f),
+            new Vector2(light * 7.5f, 1e9f)];
     }
 
     /// <summary>
-    /// The light mesh drawn past <see cref="FoliageMeshDefinition.LightBeyond"/>. Leaf surfaces keep a share of their
-    /// cards (<see cref="FoliageMeshDefinition.FarCards"/>), each grown about its own centre so the canopy stays as
-    /// full. Wood takes the coarsest of the LODs Godot made on import.
-    /// Materials carry over, so <see cref="WithWind(FoliageMeshDefinition, Mesh, Vector2, bool)"/> treats it like the
-    /// source.
+    /// Share of the leaf cards left at a camera distance, as foliage.gdshaderinc has it: it falls as the tree gets smaller
+    /// on screen, so a card dropped and the ones grown over it are always about as small.
     /// </summary>
-    static Mesh FarVersion(FoliageMeshDefinition def, Mesh source, float woodShare)
+    static float CardsLeft(FoliageMeshDefinition def, float distance, float versionScale) =>
+        Math.Clamp(def.LightBeyond * versionScale / MathF.Max(distance, 0.01f), def.FarCards, 1f);
+
+    /// <summary>
+    /// The mesh drawn from a camera distance on: the leaf cards still there at that distance, each vertex with its card's
+    /// centre and rank (CUSTOM0) for the shader to drop the rest one by one, and wood and crown lumps as simple as that
+    /// distance hides. The shader sizes cards by distance alone, so where one version replaces another both draw the
+    /// same leaves.
+    /// </summary>
+    static Mesh Version(FoliageMeshDefinition def, Mesh source, float from, float versionScale)
     {
-        var far = new ArrayMesh();
+        // WHY: the shader starts shrinking a card a fifth of the share before its turn
+        float ranks = 1.2f * CardsLeft(def, from, versionScale);
+        var mesh = new ArrayMesh();
         for (int s = 0; s < source.GetSurfaceCount(); s++)
         {
             var arrays = source.SurfaceGetArrays(s);
             var material = source.SurfaceGetMaterial(s);
-            // WHY: that far off the cards are solid themselves, and the lumps would only add a draw per chunk
-            if (woodShare == 0f && material?.ResourceName == CrownMaterial) continue;
             var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
             var indices = arrays[(int)Mesh.ArrayType.Index].VariantType == Variant.Type.Nil
                 ? Enumerable.Range(0, verts.Length).ToArray() : arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
-            if (IsCard(material as BaseMaterial3D) && def.FarCards < 1f)
+            ulong format = 0;
+            if (IsCard(material as BaseMaterial3D))
             {
-                var (centres, keptCard, cardGrow) = Cards(def, verts, indices, s);
-                var grow = cardGrow;
-                for (int v = 0; v < verts.Length; v++) verts[v] = centres[v] + (verts[v] - centres[v]) * grow;
-                var kept = new List<int>(indices.Length);
-                for (int i = 0; i + 2 < indices.Length; i += 3)
-                    if (keptCard[indices[i]]) { kept.Add(indices[i]); kept.Add(indices[i + 1]); kept.Add(indices[i
-                        + 2]); }
-                indices = kept.ToArray();
-                arrays[(int)Mesh.ArrayType.Vertex] = verts;
+                var (centre, rank) = Cards(def, verts, indices, s);
+                var custom = new float[verts.Length * 4];
+                for (int v = 0; v < verts.Length; v++)
+                {
+                    custom[v * 4] = centre[v].X; custom[v * 4 + 1] = centre[v].Y; custom[v * 4 + 2] = centre[v].Z;
+                    custom[v * 4 + 3] = rank[v];
+                }
+                arrays[(int)Mesh.ArrayType.Custom0] = custom;
+                format = (ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift;
+                indices = [.. indices.Chunk(3).Where(t => rank[t[0]] < ranks).SelectMany(t => t)];
             }
             else
-            {
-                // WHY: the coarsest import LOD that keeps woodShare of the wood: close up, coarser ones turn a trunk
-                // into a cone
-                int full = indices.Length;
+                // WHY: 0.4 m off in the second version, 0.9 m in the third, on wood mostly under leaves: a few pixels there.
+                // By lightBeyond rather than metres, as a small tree has a short one. The last takes the simplest there is
                 foreach (var entry in ImportLods(source, s))
                 {
                     var lod = entry.Value.AsInt32Array();
-                    if (lod.Length >= Math.Max(90, full * woodShare) && lod.Length < indices.Length) indices = lod;
+                    float error = entry.Key.AsSingle() / 0.29f, allowed = from / (def.LightBeyond * versionScale);
+                    bool enough = error <= allowed || (allowed > 7f && lod.Length >= 90);
+                    if (enough && lod.Length < indices.Length) indices = lod;
                 }
-            }
-            if (indices.Length == 0) continue;
             arrays[(int)Mesh.ArrayType.Index] = indices;
-            far.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-            far.SurfaceSetMaterial(far.GetSurfaceCount() - 1, material);
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, (Mesh.ArrayFormat)format);
+            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, material);
         }
-        return far;
+        return mesh;
     }
 
     /// <summary>The LODs Godot made on import, as AddSurfaceFromArrays takes them: edge length to indices.</summary>
@@ -95,11 +98,10 @@ internal static partial class FoliageMeshes
     }
 
     /// <summary>
-    /// A leaf surface's cards (its connected pieces): each vertex's card centre, whether the light version keeps that
-    /// card, and how much the kept cards grow there to cover for the dropped ones. The light version and the full one's
-    /// morph toward it (<see cref="WithCards"/>) both use this, so they meet exactly.
+    /// A leaf surface's cards (its connected pieces): each vertex's card centre and its card's rank, 0..1:
+    /// cards go in order of rank, highest first.
     /// </summary>
-    static (Vector3[] centre, bool[] kept, float grow) Cards(FoliageMeshDefinition def, Vector3[] verts, int[] indices,
+    static (Vector3[] centre, float[] rank) Cards(FoliageMeshDefinition def, Vector3[] verts, int[] indices,
         int surface)
     {
         var parent = Enumerable.Range(0, verts.Length).ToArray();
@@ -118,53 +120,18 @@ internal static partial class FoliageMeshes
             sum[r] = (total + verts[v], n + 1);
         }
         uint seed = Seeds.Derive(7, def.Scene);
+        // WHY: ranks by order, not the hash itself: the lowest is 0, so a surface of a few cards never loses them all
+        var order = sum.Keys.OrderBy(r => Seeds.Hash(r, surface, seed)).Select((r, i) => (r, i)).ToDictionary(x => x.r, x => x.i);
         var centre = new Vector3[verts.Length];
-        var kept = new bool[verts.Length];
+        var rank = new float[verts.Length];
         for (int v = 0; v < verts.Length; v++)
         {
             int r = Find(v);
             var (total, n) = sum[r];
             centre[v] = total / n;
-            kept[v] = (Seeds.Hash(r, surface, seed) >> 8) / 16777216f < def.FarCards;
+            rank[v] = order[r] / (float)order.Count;
         }
-        return (centre, kept, CardGrow(def));
-    }
-
-    /// <summary>How much the light version's kept cards grow, so a share of the cards covers as much.</summary>
-    static float CardGrow(FoliageMeshDefinition def) => 0.9f / MathF.Sqrt(MathF.Max(def.FarCards, 0.05f));
-
-    /// <summary>
-    /// The full version of a mesh with light distance versions: its leaf surfaces carry each card's centre and whether
-    /// the light version keeps it (CUSTOM0), so over the last metres before the switch the shader shrinks the dropped
-    /// cards away and grows the kept ones to the light version's size, and the switch itself shows nothing.
-    /// </summary>
-    static Mesh WithCards(FoliageMeshDefinition def, Mesh source)
-    {
-        var mesh = new ArrayMesh();
-        for (int s = 0; s < source.GetSurfaceCount(); s++)
-        {
-            var arrays = source.SurfaceGetArrays(s);
-            var material = source.SurfaceGetMaterial(s);
-            ulong format = (ulong)(Mesh.ArrayFormat)0;
-            if (IsCard(material as BaseMaterial3D) && def.FarCards < 1f)
-            {
-                var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-                var indices = arrays[(int)Mesh.ArrayType.Index].VariantType == Variant.Type.Nil
-                    ? Enumerable.Range(0, verts.Length).ToArray() : arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
-                var (centre, kept, _) = Cards(def, verts, indices, s);
-                var custom = new float[verts.Length * 4];
-                for (int v = 0; v < verts.Length; v++)
-                {
-                    custom[v * 4] = centre[v].X; custom[v * 4 + 1] = centre[v].Y; custom[v * 4 + 2] = centre[v].Z;
-                    custom[v * 4 + 3] = kept[v] ? 1f : 0f;
-                }
-                arrays[(int)Mesh.ArrayType.Custom0] = custom;
-                format = (ulong)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift;
-            }
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, (Mesh.ArrayFormat)format);
-            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, material);
-        }
-        return mesh;
+        return (centre, rank);
     }
 
     /// <summary>Leaves made of loose cards, which the light version thins; not the solid lumps of a crown.</summary>
@@ -186,9 +153,11 @@ internal static partial class FoliageMeshes
     /// material cuts out), carrying over each material's texture, colour, alpha cut-out and normal map. Leaf surfaces
     /// (cut-out, or named leaf, leaves, grass or flower) also flutter and get soft canopy normals; bark only sways.
     /// <paramref name="window"/> is the camera distance band [from, to) in which instances draw (0 to 1e9 for a mesh
-    /// with one version); <paramref name="solid"/> puts cut-out surfaces on the opaque shader.
+    /// with one version); <paramref name="cardThin"/> is the distance past which leaf cards thin out, and the share left;
+    /// <paramref name="solidFrom"/> where they have become solid.
     /// </summary>
-    static Mesh WithWind(FoliageMeshDefinition def, Mesh source, Vector2 window, bool solid, float morphTo = 0)
+    static Mesh WithWind(FoliageMeshDefinition def, Mesh source, Vector2 window, Vector2 cardThin = default,
+        float solidFrom = 1e9f)
     {
         _foliageShader ??= GD.Load<Shader>("res://src/features/Terrain/surface/foliage.gdshader");
         _foliageCutoutShader ??= GD.Load<Shader>("res://src/features/Terrain/surface/foliage_cutout.gdshader");
@@ -201,21 +170,24 @@ internal static partial class FoliageMeshes
             bool cutout = src?.Transparency
                 is BaseMaterial3D.TransparencyEnum.AlphaScissor or BaseMaterial3D.TransparencyEnum.Alpha;
             bool leaf = IsLeaf(src);
-            // WHY: the pack flags its bark as cut-out though trunks are solid; meshes tuned for cost (lightBeyond) draw
-            // wood without the alpha test, which is paid for every overlapping layer in the depth prepass
-            if (def.LightBeyond > 0 && !leaf) cutout = false;
-            // WHY: opaque surfaces (the Kenney models) stay off the alpha-clip path
-            var m = new ShaderMaterial { Shader = cutout && !solid ? _foliageCutoutShader : _foliageShader };
+            // WHY: the pack flags its bark as cut-out though trunks are solid; the alpha test is paid for every overlapping
+            // layer in the depth prepass
+            if (!leaf) cutout = false;
+            // WHY: opaque surfaces (the Kenney models) stay off the alpha-clip path, but for small plants: they dissolve in
+            bool clip = (cutout && window.X < solidFrom) || (def.Fade && !IsGrass(def));
+            var m = new ShaderMaterial { Shader = clip ? _foliageCutoutShader : _foliageShader };
             m.SetShaderParameter("draw_window", window);
             m.SetShaderParameter("version_top_down", VersionTopDown);
-            // WHY: the full version's cards morph into the light version's over the last metres before it takes over
-            if (morphTo > 0 && IsCard(src) && def.FarCards < 1f) m.SetShaderParameter("card_morph",
-                new Vector3(morphTo * 0.7f, morphTo, CardGrow(def)));
+            if (IsCard(src) && solidFrom < 1e9f)
+            {
+                m.SetShaderParameter("card_thin", cardThin);
+                m.SetShaderParameter("card_solid", new Vector2(solidFrom * 0.55f, solidFrom));
+            }
             if (src != null)
             {
                 m.SetShaderParameter("albedo_texture", src.AlbedoTexture);
                 m.SetShaderParameter("albedo_color", src.AlbedoColor);
-                if (cutout && !solid) m.SetShaderParameter("alpha_cut", MathF.Max(0.05f, src.AlphaScissorThreshold));
+                if (clip && cutout) m.SetShaderParameter("alpha_cut", MathF.Max(0.05f, src.AlphaScissorThreshold));
                 m.SetShaderParameter("use_normal_map", src.NormalEnabled && src.NormalTexture != null);
                 m.SetShaderParameter("normal_texture", src.NormalTexture);
             }
@@ -236,6 +208,8 @@ internal static partial class FoliageMeshes
                 m.SetShaderParameter("tip_color", Hex.ToColor(def.Recolor[1]));
             }
             if (def.Fade) SetThinning(m, def);
+            // WHY: trees and bushes rise over the last stretch of their range, one by one, instead of a chunk at once
+            else m.SetShaderParameter("fade", new Vector2(def.Range * 0.75f, def.Range));
             // WHY: things that cast a baked shadow stand above it; ground cover sits in it
             m.SetShaderParameter("receive_bake", def.ReceiveBake && !def.BakedShadow);
             // WHY: without realtime shadows a canopy would be lit evenly through; darken its inside and underside

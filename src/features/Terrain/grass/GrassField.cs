@@ -22,7 +22,7 @@ public partial class GrassField : Node3D
     WorldData _world;
     GrassMaps _maps;
     GrassDefinition _def;
-    ShaderMaterial _material;
+    internal ShaderMaterial Material { get; private set; }
     // WHY: held here: the MultiMeshes only keep their RIDs, which die with these
     readonly ArrayMesh[] _meshes = [Blade([0f, 0.25f, 0.5f, 0.75f]), Blade([0f, 0.5f])];
     byte[] _open;
@@ -46,15 +46,15 @@ public partial class GrassField : Node3D
         _openSize = Mathf.CeilToInt(world.Size / ClearedTexel);
         _open = new byte[_openSize * _openSize];
         Array.Fill(_open, (byte)255);
-        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://src/features/Terrain/grass/grass_field.gdshader") };
-        _material.SetShaderParameter("blade_width", def.Width);
-        _material.SetShaderParameter("near_distance", def.Near);
-        _material.SetShaderParameter("max_widen", def.MaxWiden);
-        _material.SetShaderParameter("root_shade", def.RootShade);
-        _material.SetShaderParameter("view_top_down", TopDown);
-        _material.SetShaderParameter("mesh_morph", MeshMorph);
+        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://src/features/Terrain/grass/grass_field.gdshader") };
+        Material.SetShaderParameter("blade_width", def.Width);
+        Material.SetShaderParameter("near_distance", def.Near);
+        Material.SetShaderParameter("max_widen", def.MaxWiden);
+        Material.SetShaderParameter("root_shade", def.RootShade);
+        Material.SetShaderParameter("view_top_down", TopDown);
+        Material.SetShaderParameter("mesh_morph", MeshMorph);
         float end = Reach(Octaves - 1);
-        _material.SetShaderParameter("calm", new Vector2(end * 0.5f, end * 0.95f));
+        Material.SetShaderParameter("calm", new Vector2(end * 0.5f, end * 0.95f));
         if (IsInsideTree()) Start();
     }
 
