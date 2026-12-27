@@ -5,6 +5,9 @@ namespace Terrain;
 /// </summary>
 public readonly struct Noise(uint seed)
 {
+    /// <summary>Brings 2D gradient noise to about -1..1.</summary>
+    const float Scale = 1.4142135f;
+
     readonly uint _seed = seed;
 
     /// <summary>Gradient noise, roughly -1..1.</summary>
@@ -12,6 +15,26 @@ public readonly struct Noise(uint seed)
     {
         int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(y);
         return Cell(ix, ix + 1, iy, iy + 1, x - ix, y - iy);
+    }
+
+    /// <summary><see cref="Sample"/> with its exact slope along x and y.</summary>
+    public (float value, float dx, float dy) WithSlope(float x, float y)
+    {
+        int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(y);
+        float fx = x - ix, fy = y - iy;
+        var (ax, ay) = Gradient(ix, iy);
+        var (bx, by) = Gradient(ix + 1, iy);
+        var (cx, cy) = Gradient(ix, iy + 1);
+        var (ex, ey) = Gradient(ix + 1, iy + 1);
+        float a = ax * fx + ay * fy, b = bx * (fx - 1) + by * fy;
+        float c = cx * fx + cy * (fy - 1), e = ex * (fx - 1) + ey * (fy - 1);
+        float ux = Fade(fx), uy = Fade(fy);
+        float dux = 30f * fx * fx * (fx - 1) * (fx - 1), duy = 30f * fy * fy * (fy - 1) * (fy - 1);
+        float value = Maths.Lerp(Maths.Lerp(a, b, ux), Maths.Lerp(c, e, ux), uy);
+        float dx = Maths.Lerp(Maths.Lerp(ax, bx, ux), Maths.Lerp(cx, ex, ux), uy) + dux * Maths.Lerp(b - a, e - c, uy);
+        float dy = Maths.Lerp(Maths.Lerp(ay, by, ux), Maths.Lerp(cy, ey, ux), uy)
+            + duy * (Maths.Lerp(c, e, ux) - Maths.Lerp(a, b, ux));
+        return (Scale * value, Scale * dx, Scale * dy);
     }
 
     /// <summary><see cref="Sample"/> repeating every <paramref name="period"/> units in x and y.</summary>
@@ -44,7 +67,7 @@ public readonly struct Noise(uint seed)
         float a = Dot(x0, y0, fx, fy), b = Dot(x1, y0, fx - 1, fy);
         float c = Dot(x0, y1, fx, fy - 1), d = Dot(x1, y1, fx - 1, fy - 1);
         float ux = Fade(fx), uy = Fade(fy);
-        return 1.4142135f * Maths.Lerp(Maths.Lerp(a, b, ux), Maths.Lerp(c, d, ux), uy);
+        return Scale * Maths.Lerp(Maths.Lerp(a, b, ux), Maths.Lerp(c, d, ux), uy);
     }
 
     static int Wrap(int i, int period) => (i % period + period) % period;
@@ -78,8 +101,14 @@ public readonly struct Noise(uint seed)
 
     float Dot(int ix, int iy, float dx, float dy)
     {
+        var (gx, gy) = Gradient(ix, iy);
+        return gx * dx + gy * dy;
+    }
+
+    (float x, float y) Gradient(int ix, int iy)
+    {
         float angle = Seeds.Hash(ix, iy, _seed) * (MathF.Tau / 4294967296f);
-        return MathF.Cos(angle) * dx + MathF.Sin(angle) * dy;
+        return (MathF.Cos(angle), MathF.Sin(angle));
     }
 
     static float Fade(float t) => t * t * t * (t * (t * 6 - 15) + 10);

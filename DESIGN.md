@@ -29,6 +29,7 @@ The level picks a layout, a palette, a lighting preset and its foliage sets by i
 - `falloff`: island shape (or `none` for land to the edges).
 - `stamps`: mountain, hill, plateau, valley, cove, at normalised positions with a radius and height.
 - `detail`: noise amplitude and frequency layered over everything.
+- `relief`: weathered hills and ridges (height, frequency, octaves, `damping`, `ridges`, `lowland` share, `uplands` and `shore` height ranges, warp); off when absent.
 - `erosion`: the erosion filter (strength, gully weight, frequency, octaves, detail, slope range, valley height); off when absent.
 - `graph` (optional, prototype): authored flow, laid out anew per seed: places, paths, pockets and walls. See "Layout graphs".
 
@@ -71,7 +72,7 @@ The palette is the **only** place these numbers live. Mushrook currently has thr
 A pipeline of pure stages. Each takes the world data and fills in one more layer:
 
 ```
-Shape (falloff) → Stamps → (Graph) → Detail → Erosion → (Graph settle) → Zones → Bands → Climate → Regions → Biomes → (Graph biomes) → [Resources] → Foliage → Shadow bake
+Shape (falloff) → Stamps → (Graph) → Detail → Relief → Erosion → (Graph settle) → Zones → Bands → Climate → Regions → Biomes → (Graph biomes) → [Resources] → Foliage → Shadow bake
 ```
 
 Parenthesised stages run only for a layout with a graph (see "Layout graphs").
@@ -82,6 +83,7 @@ Bracketed stages come later.
 - After generating, constraints are checked (zone height windows, `touchesSea`, and later resource counts). Failures are reported as issues, not exceptions.
 - Every stage can output an image (height, bands, zones, temperature, moisture, biomes) for review, like the ocean captures.
 - Saves store the seed, the level id and the player's edits, never the generated world.
+- **Relief** (`ReliefStage`): what keeps the land from looking flat. Detail is a gentle swell with the same bumps everywhere; relief is an fBm whose finer octaves are damped by the slope the coarser ones have built up, `n / (1 + damping * |slope|²)`, with exact noise slopes (`Noise.WithSlope`), after iquilezles.org/articles/morenoise. Steep flanks come out clean, crests and hollows stay rough. Octaves are turned by a 3-4-5 rotation and their slopes turned back into the map axes before they add up. High ground (`uplands`) is folded into rounded ridges and gets the full height; low ground rolls and gets the `lowland` share, only where the noise is up, so hills stand on flats (lifting all of it made the plain a plateau with a rim). A wide `uplands` range matters: a narrow one turned mountains into mesas. It runs before erosion, so gullies follow the new slopes; it only lifts, fades in from the shore, and leaves a layout graph's open floors and roads alone (`Wall`). Cost on `harbour_village`, board camera, 1080p, sky on, three alternated runs each (2026-12-27, other programs open): 1.16 ms GPU before, 1.2 with relief at 1 m samples, 1.5–1.6 at the 0.5 m samples the level now uses (crisper ridges; loading goes from about 0.9 to 2.5 s in a debug build). `sampleSpacing` 1.0 buys that back.
 - **Erosion** (`ErosionStage`): a filter, not a water simulation, after runevision's "fast and gorgeous erosion filter" (blog.runevision.com, March 2026; the exact shader wasn't reachable, so details are reconstructed from the article). Each octave lays Phacelle stripes (cosine and sine waves from 4x4 jittered cells, blended, then stretched x2 and clamped to unit length) that run down the current flow direction. A fade target (-1 valley .. +1 peak, from altitude) says what the ground is without gullies; a mask (0 below `slopeStart`, eased to 1 at `assumedSlope`) says how much gully pattern is allowed. Each octave blends the fade target toward its stripes by the mask and becomes the next fade target; the mask then narrows to where this octave's stripes are themselves sloped (`detail` widens it), and the flow direction gains this octave's gully slopes by sign only, so finer gullies branch cleanly. The summed offset, minus the starting fade target so untouched ground keeps its height, times gully weight and strength, is added below Zones (crests only partly raised, `crestLift`, and the result softened once, so ridges stay rounded instead of turning 1 m samples into spikes); land below `valleyHeight` and the coast are left alone, and land is never cut below 0.4 m. The same offset, normalised, is the **ridge map** (`WorldData.Ridge`, +1 crest, -1 crease) that the ground painting and rock placement read; zones clear it where they flatten.
 - **Resources (iron, wood…):** things sitting on the ground, placed with per-resource rules. They are not height bands.
 

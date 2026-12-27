@@ -7,6 +7,7 @@
     { "type": "hill", "at": [0.5, 0.47], "radius": 16, "height": 1.5 }
   ],
   "detail": { "amplitude": 0.6, "frequency": 0.05, "octaves": 3, "warp": 6 },
-  "erosion": { "strength": 2.5, "gullyWeight": 0.5, "frequency": 0.12, "octaves": 4, "gain": 0.5, "detail": 1.5,
-               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 2 }
+  "relief": { "height": 3, "frequency": 0.05, "octaves": 3, "damping": 2, "ridges": 0.6, "lowland": 0.5, "uplands": [2, 4], "warp": 4 },
+  "erosion": { "strength": 3, "frequency": 0.12, "gullyWeight": 0.5, "octaves": 4, "gain": 0.45, "detail": 1.5,
+               "slopeStart": 0.25, "assumedSlope": 0.8, "valleyHeight": 3 }
 }

@@ -18,9 +18,9 @@ public sealed class GenerationResult
 }
 
 /// <summary>
-/// Runs the stages in order: Shape → Stamps → [Graph] → Detail → Erosion → [Graph settle] → Zones → Bands → Climate →
-/// Regions → Biomes → [Graph biomes] → Constraints. The graph stages run for a layout with a graph: it is laid out for
-/// the seed (its stamps turn with it), shapes floors and walls, and adds its boards and set pieces to the level's own
+/// Runs the stages in order: Shape → Stamps → [Graph] → Detail → Relief → Erosion → [Graph settle] → Zones → Bands →
+/// Climate → Regions → Biomes → [Graph biomes] → Constraints. The graph stages run for a layout with a graph: it is
+/// laid out for the seed (its stamps turn with it), shapes floors and walls, and adds its boards and set pieces to the level's own
 /// zones and placements. Every stage has its own seed derived from the level seed, so tuning or rerolling one never
 /// changes another.
 /// </summary>
@@ -61,6 +61,7 @@ public static class LevelGenerator
             GraphStage.Shape(world, world.Plan, layout.Falloff.LandHeight, Seeds.Derive(level.Seed, "graph-shape"));
         }
         DetailStage.Run(world, layout.Detail, Seeds.Derive(level.Seed, "detail"));
+        ReliefStage.Run(world, layout.Relief, Seeds.Derive(level.Seed, "relief"));
         ErosionStage.Run(world, layout.Erosion, Seeds.Derive(level.Seed, "erosion"));
         if (world.Plan != null) GraphStage.Settle(world, world.Plan);
         var zones = world.Plan == null ? level.Zones : level.Zones.Concat(world.Plan.Zones).ToList();
