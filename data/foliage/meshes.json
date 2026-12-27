@@ -209,7 +209,7 @@
       "bladeThin": [14, 60], "bladeMin": 0.35, "thin": [55, 150], "thinMin": 0.3, "compensate": 0.8, "range": 210, "castShadows": false },
     { "id": "grass_lime_short", "scene": "procedural:grass", "color": "#a4e04c", "rootColor": "#46942e",
       "blades": 12, "bladeHeight": [0.18, 0.4], "bladeWidth": 0.06, "radius": 0.3,
-      "bladeThin": [8, 44], "bladeMin": 0.4, "thin": [14, 60], "range": 64, "castShadows": false },
+      "bladeThin": [8, 36], "bladeMin": 0.4, "thin": [14, 60], "range": 64, "castShadows": false },
     { "id": "grass_ember", "scene": "procedural:grass", "color": "#f08a2a", "rootColor": "#9a3418",
       "blades": 16, "bladeHeight": [0.4, 0.8], "bladeWidth": 0.05, "radius": 0.36,
       "bladeThin": [14, 60], "bladeMin": 0.35, "thin": [55, 150], "thinMin": 0.3, "compensate": 0.8, "range": 210, "castShadows": false },

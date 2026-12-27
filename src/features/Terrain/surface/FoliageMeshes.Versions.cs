@@ -120,6 +120,8 @@ internal static partial class FoliageMeshes
             sum[r] = (total + verts[v], n + 1);
         }
         uint seed = Seeds.Derive(7, def.Scene);
+        // WHY: ranks by order, not the hash itself: the lowest is 0, so a surface of a few cards never loses them all
+        var order = sum.Keys.OrderBy(r => Seeds.Hash(r, surface, seed)).Select((r, i) => (r, i)).ToDictionary(x => x.r, x => x.i);
         var centre = new Vector3[verts.Length];
         var rank = new float[verts.Length];
         for (int v = 0; v < verts.Length; v++)
@@ -127,7 +129,7 @@ internal static partial class FoliageMeshes
             int r = Find(v);
             var (total, n) = sum[r];
             centre[v] = total / n;
-            rank[v] = (Seeds.Hash(r, surface, seed) >> 8) / 16777216f;
+            rank[v] = order[r] / (float)order.Count;
         }
         return (centre, rank);
     }

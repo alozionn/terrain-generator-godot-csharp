@@ -77,6 +77,7 @@ void vertex() {
 	float d = distance(origin, eye);
 	float keep = foliage_keep(foliage_distance(origin, eye), d);
 	float dv = foliage_view_distance(origin, eye, version_top_down);
+	vec3 rest = VERTEX;
 	v_solid = smoothstep(card_solid.x, card_solid.y, dv);
 	if (card_thin.x > 0.0) {
 		// as FoliageMeshes.CardsLeft; a card goes over a fifth of its share, so at any distance only a few are changing
@@ -90,8 +91,8 @@ void vertex() {
 	v_shown = dissolve ? grow : 1.0;
 	VERTEX *= (dissolve ? step(1e-4, grow) : grow) * foliage_spread(keep) * step(draw_window.x, dv) * step(dv, draw_window.y);
 
-	// clump id from the rest position, before wind, so it never flickers
-	v_clump = fract(sin(dot(floor(VERTEX / clump_size), vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 2.0 - 1.0;
+	// clump id from the rest position, before the distance sizes and wind, so it never flickers
+	v_clump = fract(sin(dot(floor(rest / clump_size), vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 2.0 - 1.0;
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float h = clamp(VERTEX.y / model_height, 0.0, 1.5);
 	v_height = clamp(h, 0.0, 1.0);

@@ -114,6 +114,7 @@ internal sealed class FoliageInstancer
                         InstanceCount = instances.Count,
                     };
                     mm.Buffer = buffer;
+                    bool fades = plain && lod == mesh.lods.Count - 1;
                     float begin = lod == 0 ? 0 : mesh.ends[lod - 1];
                     // WHY: the last LOD is padded by half a chunk diagonal: the range is measured to the chunk's
                     // centre, and must not cut instances that are still within reach of the camera
@@ -141,8 +142,8 @@ internal sealed class FoliageInstancer
                         VisibilityRangeEnd = end,
                         // WHY: foliage.gdshader brings its own instances in; what keeps its imported material (rocks,
                         // dead trees) fades by chunk instead
-                        VisibilityRangeEndMargin = plain ? mesh.def.Range * 0.1f : 0f,
-                        VisibilityRangeFadeMode = plain ? GeometryInstance3D.VisibilityRangeFadeModeEnum.Self
+                        VisibilityRangeEndMargin = fades ? mesh.def.Range * 0.1f : 0f,
+                        VisibilityRangeFadeMode = fades ? GeometryInstance3D.VisibilityRangeFadeModeEnum.Self
                             : GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
                     });
                     MultiMeshCount++;
