@@ -49,7 +49,7 @@ The layout editor: the layout graph over the ground the seed makes of it. Drag p
 godot --path . -- --shot C:/temp/shot.png --view 94,98,30,38,30
 ```
 
-Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nofoliage` (to review the ground paint), `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`.
+Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nofoliage` (to review the ground paint), `--shape` (the bare land under a plain grid, 1 m lines and a stronger one every 10 m; B in the demo), `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`.
 
 ```bash
 godot --path . res://src/dev/perf_probe.tscn -- --mode ground_foliage --view 94,98,30,38,30 --splits 2 --shadowdist 250

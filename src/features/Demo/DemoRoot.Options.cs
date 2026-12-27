@@ -93,9 +93,10 @@ public partial class DemoRoot
             Parameter.Enum("lighting", "Lighting", "", 4, DataIds("lighting"), () => _terrain.Level?.Lighting ?? "",
                 id => KeepCamera(() => _terrain.SetLighting(id))),
             Parameter.Bool("grid", "Zone grid", "", 5, () => _terrain.ShowGrid, on => _terrain.ShowGrid = on),
-            Parameter.Readout("seed", "Seed", "", 6,
+            Parameter.Bool("shape", "Bare shape", "", 6, () => _terrain.ShapeOnly, on => _terrain.ShapeOnly = on),
+            Parameter.Readout("seed", "Seed", "", 7,
                 () => _terrain.Level?.Seed.ToString(CultureInfo.InvariantCulture) ?? ""),
-            Parameter.Action("reroll", "New seed", "", 7, () => KeepCamera(() => _terrain.Reroll(GD.Randi()))),
+            Parameter.Action("reroll", "New seed", "", 8, () => KeepCamera(() => _terrain.Reroll(GD.Randi()))),
         ];
     }
 

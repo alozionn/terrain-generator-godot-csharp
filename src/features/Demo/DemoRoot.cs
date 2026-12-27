@@ -4,7 +4,7 @@ namespace Terrain;
 
 /// <summary>
 /// Demo: orbit camera around the terrain, with an options panel (F1, DemoRoot.Options.cs) for level, grass, palette,
-/// lighting, wind and render switches. Keys: 1-9 cameras, WASD move, G grid, H hide the UI. The scripted runs
+/// lighting, wind and render switches. Keys: 1-9 cameras, WASD move, G grid, B bare shape, H hide the UI. The scripted runs
 /// (<c>--shot</c>, <c>--shots</c>, <c>--perf</c>) are in DemoRoot.Runs.cs, <c>--flicker</c> in DemoRoot.Flicker.cs,
 /// the ocean's shore and bodies in DemoRoot.Ocean.cs.
 /// </summary>
@@ -83,6 +83,8 @@ public partial class DemoRoot : Node3D
         if (Flag("--nogrid")) _terrain.ShowGrid = false;
         // WHY: --nofoliage hides foliage (render layer 2) from the camera, to review the ground paint
         if (Flag("--nofoliage")) _camera.CullMask &= ~2u;
+        // WHY: --shape shows the bare land under a plain grid, to judge its form without paint or plants
+        if (Flag("--shape")) _terrain.ShapeOnly = true;
         // WHY: --lighting id switches the lighting preset
         if (Arg("--lighting") is { } lighting) _terrain.SetLighting(lighting);
         SetupSky(Arg);
@@ -158,7 +160,7 @@ public partial class DemoRoot : Node3D
         ShowCloudMap();
         string issues = _terrain.Issues.Count == 0 ? "no issues" : string.Join("\n", _terrain.Issues);
         _info.Text = $"{_terrain.Level.Id}\n{issues}\n" +
-                     "F1 options · 1-9 cameras · WASD move · RMB orbit · MMB pan · wheel zoom · G grid · H hide all";
+                     "F1 options · 1-9 cameras · WASD move · RMB orbit · MMB pan · wheel zoom · G grid · B bare shape · H hide all";
     }
 
     public override void _Process(double delta)
@@ -192,6 +194,7 @@ public partial class DemoRoot : Node3D
         {
             case InputEventKey { Pressed: true, Echo: false } k:
                 if (k.Keycode == Key.G) _terrain.ShowGrid = !_terrain.ShowGrid;
+                else if (k.Keycode == Key.B) _terrain.ShapeOnly = !_terrain.ShapeOnly;
                 else if (k.Keycode is >= Key.Key1 and <= Key.Key9) GoToView((int)(k.Keycode - Key.Key1));
                 else if (k.Keycode == Key.H) GetNode<CanvasLayer>("Ui").Visible = !GetNode<CanvasLayer>("Ui").Visible;
                 break;

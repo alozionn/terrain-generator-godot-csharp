@@ -19,6 +19,12 @@ internal sealed class GroundRenderer
     /// <summary>Quads per chunk side.</summary>
     public int ChunkQuads { get; set; } = 64;
 
+    /// <summary>Another material over the whole ground until the next build; null for its own paint.</summary>
+    public void Cover(Material material)
+    {
+        foreach (var c in _chunks) c.MaterialOverride = material ?? _material;
+    }
+
     /// <param name="foliage">Cover colours painted under ground cover (CUSTOM2); null for none.</param>
     public void Build(WorldData w, GroundMaps g, GroundTextures textures, FoliageResult foliage = null)
     {
