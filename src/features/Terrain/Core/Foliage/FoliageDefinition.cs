@@ -247,18 +247,10 @@ public sealed class FoliageMeshDefinition
     /// and dark.
     /// </summary>
     public string[] Recolor { get; set; } = [];
-    /// <summary>
-    /// Authored cut-out scenes (leaf cards): metres from the camera past which an instance draws a light version, with
-    /// <see cref="FarCards"/> of its leaf cards (still cut out) and simplified wood. Alpha-tested cards run their
-    /// cut-out for every overlapping layer in the depth prepass, which is most of what a wood of card trees costs. The
-    /// full model gets there gradually, over the last three quarters of the way. 0 draws it at every distance.
-    /// </summary>
+    /// <summary>Authored cut-out scenes: metres past which leaf cards thin out one by one, solid by three times that. 0: never.</summary>
     public float LightBeyond { get; set; }
-    /// <summary>
-    /// With <see cref="LightBeyond"/>: share of the leaf cards the light version keeps, each grown to cover for the
-    /// dropped ones.
-    /// </summary>
-    public float FarCards { get; set; } = 0.6f;
+    /// <summary>Least share of the leaf cards kept, however far; those left grow to cover for the rest.</summary>
+    public float FarCards { get; set; } = 0.25f;
     /// <summary>
     /// Authored scenes: a colour scheme from the mesh set; surfaces whose material it names get that flat colour.
     /// </summary>

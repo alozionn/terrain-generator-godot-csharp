@@ -31,19 +31,30 @@ internal static partial class FoliageMeshes
 
             var solid = new SurfaceTool();
             solid.Begin(Mesh.PrimitiveType.Triangles);
-            var ball = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 14, Rings = 8 };
-            foreach (var lump in lumps)
-                solid.AppendFrom(ball, 0, new Transform3D(
-                    Basis.FromScale(new Vector3(lump.Radii.X, lump.Radii.Y, lump.Radii.Z) * def.Crown),
-                    new Vector3(lump.Centre.X, lump.Centre.Y, lump.Centre.Z)));
+            int fine = 0;
+            foreach (var ball in new[] { Ball(14, 8), Ball(8, 4) })
+            {
+                foreach (var lump in lumps)
+                    solid.AppendFrom(ball, 0, new Transform3D(
+                        Basis.FromScale(new Vector3(lump.Radii.X, lump.Radii.Y, lump.Radii.Z) * def.Crown),
+                        new Vector3(lump.Centre.X, lump.Centre.Y, lump.Centre.Z)));
+                if (fine == 0) fine = solid.CommitToArrays()[(int)Mesh.ArrayType.Index].AsInt32Array().Length;
+            }
             var core = solid.CommitToArrays();
+            // WHY: the coarse balls are the lumps' LOD, as the wood has its own from the import (Version picks them)
+            var both = core[(int)Mesh.ArrayType.Index].AsInt32Array();
+            core[(int)Mesh.ArrayType.Index] = both[..fine];
+            var coarse = new Godot.Collections.Dictionary { [0.15f] = both[fine..] };
             core[(int)Mesh.ArrayType.Normal] = Array.ConvertAll(
                 core[(int)Mesh.ArrayType.Vertex].AsVector3Array(), v => CrownNormal(v, lumps));
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, core);
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, core, null, coarse);
             mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, Solid(material));
         }
         return mesh;
     }
+
+    static SphereMesh Ball(int segments, int rings) =>
+        new() { Radius = 1f, Height = 2f, RadialSegments = segments, Rings = rings };
 
     /// <summary>Outward from the lumps round a point, the nearest counting most, so lumps meet in a soft crease.</summary>
     static Vector3 CrownNormal(Vector3 at, ShadowProxy[] lumps)

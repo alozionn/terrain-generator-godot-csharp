@@ -96,17 +96,16 @@ internal sealed class FoliageInstancer
             // WHY: baked shadows replace realtime ones: steady, soft, and no leaf cards in the shadow pass
             var shadows = mesh.def.CastShadows && !mesh.def.BakedShadow ? GeometryInstance3D.ShadowCastingSetting.On
                 : GeometryInstance3D.ShadowCastingSetting.Off;
-            // WHY: the last distance version (the lightest mesh, drawn from far off) goes on the biggest chunks: from a
-            // board camera it is the only one drawn, and there every chunk is a draw call that culls nothing
-            var passes = split ? new[] { (set: chunks, last: false), (set: Chunks(list, MaxChunkSize), last: true) }
-                : [(set: chunks, last: false)];
-            foreach (var (set, last) in passes)
-            foreach (var instances in set.Values)
+            // WHY: the farther a distance version draws, the bigger its chunks: from a board camera the far ones are the only
+            // ones drawn, and there every chunk is a draw call that culls nothing
+            float[] sizes = split ? [ChunkSize, ChunkSize, FarChunkSize, MaxChunkSize] : [chunk];
+            foreach (float size in sizes.Distinct())
+            foreach (var instances in (size == chunk ? chunks : Chunks(list, size)).Values)
             {
                 var buffer = InstanceBuffer(instances);
                 for (int lod = 0; lod < mesh.lods.Count; lod++)
                 {
-                    if (split && (lod % windows.Length == windows.Length - 1) != last) continue;
+                    if (split && sizes[lod % windows.Length] != size) continue;
                     var mm = new MultiMesh
                     {
                         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,

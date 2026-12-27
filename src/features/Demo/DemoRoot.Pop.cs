@@ -117,8 +117,9 @@ public partial class DemoRoot
         var at = new Vector2I(Math.Clamp(tile % across * PopTile - size / 2, 0, width - size),
             Math.Clamp(tile / across * PopTile - size / 2, 0, height - size));
         var pair = Image.CreateEmpty(size * 2, size, false, Image.Format.Rgb8);
-        pair.BlitRect(Image.CreateFromData(width, height, false, Image.Format.Rgb8, _popBefore), new Rect2I(at, size, size), Vector2I.Zero);
-        pair.BlitRect(Image.CreateFromData(width, height, false, Image.Format.Rgb8, after), new Rect2I(at, size, size), new Vector2I(size, 0));
+        var crop = new Rect2I(at, size, size);
+        pair.BlitRect(Image.CreateFromData(width, height, false, Image.Format.Rgb8, _popBefore), crop, Vector2I.Zero);
+        pair.BlitRect(Image.CreateFromData(width, height, false, Image.Format.Rgb8, after), crop, new Vector2I(size, 0));
         pair.SavePng($"{_popDir}/{_popView[4]:F0}m.png");
     }
 
