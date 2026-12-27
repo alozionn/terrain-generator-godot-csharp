@@ -437,6 +437,10 @@ public sealed class TextureSetDefinition
     public float MipBias { get; set; }
     /// <summary>Normal map strength.</summary>
     public float NormalStrength { get; set; } = 1f;
+    /// <summary>Size of the larger copy seen from afar, as a share of each texture's repeats per metre (0 = none).</summary>
+    public float FarScale { get; set; }
+    /// <summary>Camera distances, metres: where the far copy starts to show, and where it has taken over.</summary>
+    public float[] FarBlend { get; set; } = [30, 90];
     /// <summary>
     /// Height-blend softness between textures: smaller gives crisper edges. A texture can set its own.
     /// </summary>

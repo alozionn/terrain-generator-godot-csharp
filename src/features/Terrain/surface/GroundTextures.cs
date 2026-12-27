@@ -33,6 +33,8 @@ internal sealed class GroundTextures
     public float[] StrataShade { get; private set; } = new float[MaxTextures];
     public float MipBias { get; private set; }
     public float NormalStrength { get; private set; } = 1f;
+    public float FarScale { get; private set; }
+    public Vector2 FarBlend { get; private set; }
     /// <summary>Height-blend softness per texture, padded to <see cref="MaxTextures"/>: the shader blends a pixel with
     /// the
     /// softness of the textures there, weighted by how much each shows.</summary>
@@ -51,7 +53,11 @@ internal sealed class GroundTextures
     public static GroundTextures Load(TextureSetDefinition set)
     {
         var started = Time.GetTicksMsec();
-        var t = new GroundTextures { MipBias = set.MipBias, NormalStrength = set.NormalStrength };
+        var t = new GroundTextures 
+        {
+            MipBias = set.MipBias, NormalStrength = set.NormalStrength,
+            FarScale = set.FarScale, FarBlend = new Vector2(set.FarBlend[0], set.FarBlend[1]),
+        };
         Array.Fill(t.BlendDepths, set.BlendDepth);
         if (set.Textures.Count > MaxTextures)
             GD.PushWarning($"[Terrain] {set.Textures.Count} ground textures; only the first {MaxTextures} are used");

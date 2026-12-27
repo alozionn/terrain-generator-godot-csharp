@@ -1,0 +1,11 @@
+[
+  // Poly Haven scans (CC0) brushed into strokes and pulled to data/ground/flat.json's colours, for data/ground/brushed.json
+  { "source": "leafy_grass",      "out": "res://assets/textures/ground/brushed_grass",  "paint": 7, "mean": "#88b54f", "contrast": 0.9, "hues": 0.35, "size": 512 },
+  { "source": "marble_cliff_03",  "out": "res://assets/textures/ground/brushed_rock",   "paint": 5, "mean": "#9d94ae", "contrast": 0.8, "hues": 0.3,  "size": 512 },
+  { "source": "aerial_beach_01",  "out": "res://assets/textures/ground/brushed_sand",   "paint": 5, "mean": "#e7d69f", "contrast": 0.9, "hues": 0.5,  "size": 512 },
+  { "source": "coast_sand_01",    "out": "res://assets/textures/ground/brushed_seabed", "paint": 6, "mean": "#84775e", "contrast": 0.8, "hues": 0.5,  "size": 512 },
+  { "source": "dirt_floor",       "out": "res://assets/textures/ground/brushed_dirt",   "paint": 7, "mean": "#ab8556", "contrast": 1.0, "hues": 0.5,  "size": 512 },
+  { "source": "forest_leaves_02", "out": "res://assets/textures/ground/brushed_litter", "paint": 7, "mean": "#8f743d", "contrast": 0.8, "hues": 0.6,  "size": 512 },
+  { "source": "gray_rocks",       "out": "res://assets/textures/ground/brushed_scree",  "paint": 6, "mean": "#8a819a", "contrast": 0.7, "hues": 0.3,  "size": 512 },
+  { "source": "withered_grass",   "out": "res://assets/textures/ground/brushed_dry",    "paint": 7, "mean": "#cfb16d", "contrast": 0.8, "hues": 0.5,  "size": 512 }
+]

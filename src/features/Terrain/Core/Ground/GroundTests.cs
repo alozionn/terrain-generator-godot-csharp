@@ -59,6 +59,24 @@ public class GroundTests
     }
 
     [Test]
+    public async Task EveryPalettePaintsWithTexturesItsSetHas()
+    {
+        // WHY: a set only replaces another if it names the same ids; a missing one paints as the first texture
+        var data = Path.Combine(AppContext.BaseDirectory, "data");
+        var missing = new List<string>();
+        foreach (var file in Directory.GetFiles(Path.Combine(data, "palettes"), "*.json"))
+        {
+            var palette = LevelJson.Deserialize<PaletteDefinition>(File.ReadAllText(file));
+            var set = LevelJson.Deserialize<TextureSetDefinition>(
+                File.ReadAllText(Path.Combine(data, "ground", $"{palette.Textures}.json")));
+            var ids = set.Textures.Select(t => t.Id).ToHashSet();
+            missing.AddRange(palette.Bands.Select(b => b.Tex).Append(palette.Cliff.Tex).Append(palette.Erosion.Crease)
+                .Where(id => !string.IsNullOrEmpty(id) && !ids.Contains(id)).Select(id => $"{palette.Id}: {id}"));
+        }
+        await Assert.That(missing).IsEmpty();
+    }
+
+    [Test]
     public async Task ProceduralTexturesTileAndRepeatEveryRun()
     {
         // WHY: one period over in x and two back in y lands on the same noise, so the texture's edges meet
