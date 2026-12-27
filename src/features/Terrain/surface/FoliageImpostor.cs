@@ -50,7 +50,7 @@ internal static class FoliageImpostor
         return card;
     }
 
-    /// <summary>Takes the card's pictures, unless it has them sharp enough for the largest instance. Draws a frame: for loading time.</summary>
+    /// <summary>Takes the card's pictures, unless it has them sharp enough for the largest instance. Draws a frame.</summary>
     public static void Bake(Node host, Mesh card, float largest)
     {
         if (!card.HasMeta(ModelMeta) || DisplayServer.GetName() == "headless") return;
