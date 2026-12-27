@@ -140,7 +140,7 @@ public partial class Terrain : Node3D
         _ground.Build(World, Ground, _textures, Foliage);
         _foliage.Build(Foliage, HiddenFoliage, grass == null ? null : GrassMaps.Replaced(grass, _meshes));
         FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
-        GrowGrass(grass, new GrassPaint(grows, _textures.AverageColours(), lift, board, palette.Grass, level.Seed));
+        GrowGrass(grass, grass == null ? null : new GrassPaint(grows, _textures.AverageColours(), lift, board, grass, level.Seed));
         _grid ??= new ZoneGrid(this);
         _grid.Build(World, Zones);
         _grid.SetVisible(ShowGrid);
