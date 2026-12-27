@@ -20,6 +20,8 @@ uniform float top_down : hint_range(0.2, 1.0) = 0.6;
 // Anything that is not grass dissolves in at full size at its own cut-off, and survivors keep their size: a fern or a
 // mushroom scaling up out of the ground read as inflating. Grass grows in (and spreads).
 uniform bool dissolve = false;
+// The distance (shortened looking down) from which impostors take over from the models, see FoliageImpostor.
+uniform float impostor_from = 1e8;
 group_uniforms;
 
 
@@ -50,6 +52,31 @@ float foliage_keep(float effective, float true_distance) {
 // Each takes a sixth of the thinning to come in; cut-offs stop short of 1 by as much, so with nothing thinned all are whole.
 float foliage_grow(float keep, vec3 origin) {
 	return clamp((keep - foliage_hash(origin.xz) * 5.0 / 6.0) * 6.0, 0.0, 1.0);
+}
+
+// 0..1 how much of an instance its impostor draws, the model drawing the other pixels: each tree changes over at its own
+// distance, up to 1.25 times impostor_from, over a few metres. FoliageMeshes.Windows allows for it.
+float foliage_impostor(vec3 origin, float view_distance) {
+	float start = impostor_from * (1.0 + 0.19 * foliage_hash(origin.zx));
+	return clamp((view_distance - start) / (0.06 * impostor_from), 0.0, 1.0);
+}
+
+// REF: interleaved gradient noise, Jimenez 2014 (Next Generation Post Processing in Call of Duty: Advanced Warfare)
+float foliage_dither(vec2 pixel) {
+	return fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
+}
+
+// A direction as two numbers from 0 to 1 and back, evenly over the whole sphere, so that they can be averaged: in an
+// impostor's pictures leaves may face away from the camera too.
+// REF: Lambert azimuthal equal-area projection
+vec2 foliage_pack(vec3 n) {
+	return n.xy / sqrt(max(2.0 + 2.0 * n.z, 1e-4)) * 0.5 + 0.5;
+}
+
+vec3 foliage_unpack(vec2 packed) {
+	vec2 e = packed * 2.0 - 1.0;
+	float l = min(dot(e, e), 1.0);
+	return vec3(e * 2.0 * sqrt(1.0 - l), 1.0 - 2.0 * l);
 }
 
 // How much a survivor spreads out so the kept ones cover what the dropped ones did (not with dissolve: sizes hold).

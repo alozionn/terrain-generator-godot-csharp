@@ -10,6 +10,8 @@ internal static partial class FoliageMeshes
 {
     /// <summary>Trees and bushes are gone at this many times their range.</summary>
     public const float RangeFade = 1.2f;
+    /// <summary>Impostors (<see cref="FoliageImpostor"/>) take over from here to 1.25 times this, in light distances.</summary>
+    public const float ImpostorFrom = 2.2f;
 
     /// <summary>
     /// The camera distance bands [from, to) of a mesh's versions, from <see cref="FoliageMeshDefinition.LightBeyond"/>
@@ -21,8 +23,8 @@ internal static partial class FoliageMeshes
             || !(def.Wind > 0 || def.Fade))
             return null;
         float light = def.LightBeyond * versionScale;
-        return [new Vector2(0, light * 1.5f), new Vector2(light * 1.5f, light * 3f), new Vector2(light * 3f, light * 7.5f),
-            new Vector2(light * 7.5f, 1e9f)];
+        return [new Vector2(0, light * 1.5f), new Vector2(light * 1.5f, light * ImpostorFrom * 1.25f),
+            new Vector2(light * ImpostorFrom, 1e9f)];
     }
 
     /// <summary>
@@ -30,7 +32,7 @@ internal static partial class FoliageMeshes
     /// on screen, so a card dropped and the ones grown over it are always about as small.
     /// </summary>
     static float CardsLeft(FoliageMeshDefinition def, float distance, float versionScale) =>
-        Math.Clamp(def.LightBeyond * versionScale / MathF.Max(distance, 0.01f), def.FarCards, 1f);
+        MathF.Min(def.LightBeyond * versionScale / MathF.Max(distance, 0.01f), 1f);
 
     /// <summary>
     /// The mesh drawn from a camera distance on: the leaf cards still there at that distance, each vertex with its card's
@@ -65,14 +67,13 @@ internal static partial class FoliageMeshes
                 indices = [.. indices.Chunk(3).Where(t => rank[t[0]] < ranks).SelectMany(t => t)];
             }
             else
-                // WHY: 0.4 m off in the second version, 0.9 m in the third, on wood mostly under leaves: a few pixels there.
-                // By lightBeyond rather than metres, as a small tree has a short one. The last takes the simplest there is
+                // WHY: 0.4 m off in the second version, on wood mostly under leaves: a few pixels there.
+                // By lightBeyond rather than metres, as a small tree has a short one
                 foreach (var entry in ImportLods(source, s))
                 {
                     var lod = entry.Value.AsInt32Array();
                     float error = entry.Key.AsSingle() / 0.29f, allowed = from / (def.LightBeyond * versionScale);
-                    bool enough = error <= allowed || (allowed > 7f && lod.Length >= 90);
-                    if (enough && lod.Length < indices.Length) indices = lod;
+                    if (error <= allowed && lod.Length < indices.Length) indices = lod;
                 }
             arrays[(int)Mesh.ArrayType.Index] = indices;
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, (Mesh.ArrayFormat)format);
@@ -137,8 +138,9 @@ internal static partial class FoliageMeshes
         return (centre, rank);
     }
 
-    /// <summary>Leaves made of loose cards, which the light version thins; not the solid lumps of a crown.</summary>
-    static bool IsCard(BaseMaterial3D src) => IsLeaf(src) && src.ResourceName != CrownMaterial;
+    /// <summary>Leaves made of loose cut-out cards, which thin out; not a solid canopy, nor the lumps of a crown.</summary>
+    static bool IsCard(BaseMaterial3D src) => IsLeaf(src) && src.Transparency
+        is BaseMaterial3D.TransparencyEnum.AlphaScissor or BaseMaterial3D.TransparencyEnum.Alpha;
 
     static bool IsLeaf(BaseMaterial3D src)
     {
@@ -156,11 +158,9 @@ internal static partial class FoliageMeshes
     /// material cuts out), carrying over each material's texture, colour, alpha cut-out and normal map. Leaf surfaces
     /// (cut-out, or named leaf, leaves, grass or flower) also flutter and get soft canopy normals; bark only sways.
     /// <paramref name="window"/> is the camera distance band [from, to) in which instances draw (0 to 1e9 for a mesh
-    /// with one version); <paramref name="cardThin"/> is the distance past which leaf cards thin out, and the share left;
-    /// <paramref name="solidFrom"/> where they have become solid.
+    /// with one version); <paramref name="cardThin"/> is the distance past which leaf cards thin out.
     /// </summary>
-    static Mesh WithWind(FoliageMeshDefinition def, Mesh source, Vector2 window, Vector2 cardThin = default,
-        float solidFrom = 1e9f)
+    static Mesh WithWind(FoliageMeshDefinition def, Mesh source, Vector2 window, float cardThin = 0f)
     {
         _foliageShader ??= GD.Load<Shader>("res://src/features/Terrain/surface/foliage.gdshader");
         _foliageCutoutShader ??= GD.Load<Shader>("res://src/features/Terrain/surface/foliage_cutout.gdshader");
@@ -177,15 +177,13 @@ internal static partial class FoliageMeshes
             // layer in the depth prepass
             if (!leaf) cutout = false;
             // WHY: opaque surfaces (the Kenney models) stay off the alpha-clip path, but for small plants: they dissolve in
-            bool clip = (cutout && window.X < solidFrom) || (def.Fade && !IsGrass(def));
+            // and trees into their impostor
+            bool clip = cutout || (def.Fade && !IsGrass(def)) || (cardThin > 0 && window.X > 0);
             var m = new ShaderMaterial { Shader = clip ? _foliageCutoutShader : _foliageShader };
             m.SetShaderParameter("draw_window", window);
             m.SetShaderParameter("version_top_down", VersionTopDown);
-            if (IsCard(src) && solidFrom < 1e9f)
-            {
-                m.SetShaderParameter("card_thin", cardThin);
-                m.SetShaderParameter("card_solid", new Vector2(solidFrom * 0.55f, solidFrom));
-            }
+            if (IsCard(src) && cardThin > 0) m.SetShaderParameter("card_thin", cardThin);
+            if (cardThin > 0) m.SetShaderParameter("impostor_from", cardThin * ImpostorFrom);
             if (src != null)
             {
                 m.SetShaderParameter("albedo_texture", src.AlbedoTexture);

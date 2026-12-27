@@ -100,7 +100,8 @@ internal sealed class FoliageInstancer
                 : GeometryInstance3D.ShadowCastingSetting.Off;
             // WHY: the farther a distance version draws, the bigger its chunks: from a board camera the far ones are the only
             // ones drawn, and there every chunk is a draw call that culls nothing
-            float[] sizes = split ? [ChunkSize, ChunkSize, FarChunkSize, FarChunkSize] : [chunk];
+            float[] sizes = split ? [ChunkSize, ChunkSize, MaxChunkSize] : [chunk];
+            foreach (var card in mesh.lods) FoliageImpostor.Bake(_parent, card, list.Max(f => f.Scale));
             foreach (float size in sizes.Distinct())
             foreach (var instances in (size == chunk ? chunks : Chunks(list, size)).Values)
             {

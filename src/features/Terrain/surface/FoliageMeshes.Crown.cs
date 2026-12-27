@@ -16,7 +16,7 @@ internal static partial class FoliageMeshes
             var material = source.SurfaceGetMaterial(s) as BaseMaterial3D;
             if (!IsLeaf(material))
             {
-                // WHY: rebuilding a surface drops its import LODs, and FarVersion reads the wood's
+                // WHY: rebuilding a surface drops its import LODs, and Version reads the wood's
                 var lods = ImportLods(source, s);
                 mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, lods);
                 mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, material);
