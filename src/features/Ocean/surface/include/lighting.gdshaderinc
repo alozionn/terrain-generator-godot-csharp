@@ -20,12 +20,17 @@ float ggx_d(float n_dot_h, float alpha) {
 	return a2 / (PI_W * d * d);
 }
 
-// No black facets: if the reflected view ray dips below min_y, return the normal that reflects it to the same azimuth
-// at height min_y (the half vector of view and that direction). Continuous: at r.y == min_y it is n itself.
-vec3 horizon_clamp(vec3 n, vec3 v, float min_y) {
+// No black facets: reflected view rays that dip towards or below the horizon are eased up to stay above min_y (a smooth
+// maximum, softness wide). A hard clamp gave every such pixel the same reflection: flat patches with a contour line.
+// Rays well above the horizon keep their normal. Returns the normal that reflects the view ray there (the half vector); dip: how far below min_y the ray pointed.
+vec3 horizon_lift(vec3 n, vec3 v, float min_y, float softness, out float dip) {
 	vec3 r = reflect(-v, n);
-	if (r.y >= min_y) return n;
+	float x = r.y - min_y;
+	dip = max(-x, 0.0);
+	if (r.y >= 0.6) return n;
+	float y = min_y + 0.5 * (x + sqrt(x * x + 4.0 * softness * softness));
+	y = mix(y, r.y, smoothstep(0.2, 0.6, r.y));
 	vec2 flat_dir = r.xz / max(length(r.xz), 1e-5);
-	float c = sqrt(1.0 - min_y * min_y);
-	return normalize(v + vec3(flat_dir.x * c, min_y, flat_dir.y * c));
+	float c = sqrt(max(1.0 - y * y, 0.0));
+	return normalize(v + vec3(flat_dir.x * c, y, flat_dir.y * c));
 }

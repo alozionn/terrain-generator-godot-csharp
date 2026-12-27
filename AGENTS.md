@@ -15,6 +15,7 @@ for the area you touch (generator, layout graphs, foliage, lighting and shadows,
 | `src/features/Terrain/` | **The terrain**, a drop-in folder: the `Terrain` node, `Core/` (level records, JSON, generator, foliage placement, ground maps, shadow bake: no Godot types) and `surface/` (ground and foliage drawing, shaders). No UI, camera or command line. | yes |
 | `src/features/Ocean/` | The FFT ocean, **vendored** from `godot_tech/ocean` (`vendor.json`, read-only here: change it there and re-vendor). | yes |
 | `src/features/Sky/` | The volumetric sky, **vendored** from `godot_tech/sky` (`vendor.json`, read-only here: change it there and re-vendor). Only the demo uses it; the terrain does not depend on it. | yes |
+| `src/features/WorldMap/` | A world map on a level's layout graph: markers, a traveller, what opens when. `Core/` is pure. Uses the terrain; the terrain doesn't know it. | yes |
 | `src/features/Demo/` | The showcase: orbit camera, options panel, the level's cameras, `--shot`/`--shots`/`--perf`. Main scene `main.tscn`. | yes |
 | `src/dev/` | Layout editor, stage capture, perf probe, texture packer, Terrain3D comparison. Nothing outside it references it. | no |
 | `data/`, `assets/` | Levels, layouts, palettes, lighting, foliage sets and meshes; models and textures. Content is data. | yes |
@@ -50,8 +51,9 @@ tools/perf_check.ps1                                               # every level
 ```
 
 `<godot>` is the path in `local.settings.json`. All flags are in the README. Deviations from the godot layer: the
-terrain is a tech piece with no save, session or screens to drive, so there is no `--fresh`/`--slot`/`--tour` and
-`standards.json` lists no tours; `--shots` and `--perf` over a level's views are this repo's agent checks. **No
+terrain is a tech piece with no save or session, so there is no `--fresh`/`--slot`; `--shots` and `--perf` over a
+level's views are this repo's agent checks, and `--world realm --tour dir` plays the world map (about 2 min, run it by hand
+after a change to it: `standards.json` lists no tours). **No
 analytics keys** (general §4): the terrain has no commands or events. Generating a level is a node call
 (`Terrain.Apply`, `Reroll`, `SetPalette`, `SetLighting`) that a game makes from its own command, and the game logs that
 command with its key; so there is no `src/shared/Analytics/keys.txt` here. A local, gitignored `override.cfg`

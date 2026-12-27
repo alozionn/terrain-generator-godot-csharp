@@ -29,9 +29,13 @@ uniform vec2 draw_window = vec2(0.0, 1e9); // camera distance band in which inst
 // camera up over the trees in front keeps them detailed. FoliageMeshes.VersionTopDown sets it; the instancer's chunk
 // ranges allow for it.
 uniform float version_top_down = 1.0;
-// Full version of a mesh with a light one (lightBeyond): between x and y metres its leaf cards morph into the light
-// version's (CUSTOM0: card centre, kept), the dropped ones shrinking away, the kept growing by z. 0: no morph.
-uniform vec3 card_morph = vec3(0.0);
+// Meshes with distance versions (lightBeyond): past x metres leaf cards (CUSTOM0: card centre, rank) shrink away one after
+// another, highest rank first, down to a share y of them, while those left grow to cover for them. 0: every card stays.
+uniform vec2 card_thin = vec2(0.0);
+// Between these distances the cut-out of leaf cards fills in, pixel by pixel, while the cards shrink to cover what the
+// leaves on them did: the farthest version draws them solid, with no alpha test, and starts where this ends.
+uniform vec2 card_solid = vec2(1e6, 2e6);
+const float SOLID_SIZE = 0.8;
 group_uniforms model_wind;
 uniform float sway = 0.2; // metres at model_height
 uniform float model_height = 5.0;
@@ -64,22 +68,31 @@ varying float l_bake;
 varying float l_leaf;
 varying float v_clump;
 varying float l_bands;
+varying flat float v_solid; // share of a leaf card's cut-out filled in
+varying flat float v_shown; // share of the pixels drawn, for a plant dissolving in
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	float d = distance(origin, CAMERA_POSITION_WORLD);
-	float keep = foliage_keep(foliage_distance(origin, CAMERA_POSITION_WORLD), d);
-	float dv = foliage_view_distance(origin, CAMERA_POSITION_WORLD, version_top_down);
-	if (card_morph.y > 0.0) {
-		float t = smoothstep(card_morph.x, card_morph.y, dv);
-		VERTEX = CUSTOM0.xyz + (VERTEX - CUSTOM0.xyz) * (CUSTOM0.w > 0.5 ? mix(1.0, card_morph.z, t) : 1.0 - t);
+	vec3 eye = CAMERA_POSITION_WORLD + eye_shift;
+	float d = distance(origin, eye);
+	float keep = foliage_keep(foliage_distance(origin, eye), d);
+	float dv = foliage_view_distance(origin, eye, version_top_down);
+	vec3 rest = VERTEX;
+	v_solid = smoothstep(card_solid.x, card_solid.y, dv);
+	if (card_thin.x > 0.0) {
+		// as FoliageMeshes.CardsLeft; a card goes over a fifth of its share, so at any distance only a few are changing
+		float left = clamp(card_thin.x / max(dv, 0.01), card_thin.y, 1.0);
+		VERTEX = CUSTOM0.xyz + (VERTEX - CUSTOM0.xyz) * pow(left, -0.4) * mix(1.0, SOLID_SIZE, v_solid)
+			* clamp((1.2 * left - CUSTOM0.w) / (0.2 * left), 0.0, 1.0);
 	}
-	// draw_window: the instance collapses to a point outside its distance band (the cut-out and solid versions of a
-	// mesh with lightBeyond share one instance list and each draw their own band)
-	VERTEX *= foliage_grow(keep, origin) * foliage_spread(keep) * step(draw_window.x, dv) * step(dv, draw_window.y);
+	// draw_window: the instance collapses to a point outside its distance band (the versions of a mesh with lightBeyond
+	// share one instance list and each draw their own band)
+	float grow = foliage_grow(keep, origin);
+	v_shown = dissolve ? grow : 1.0;
+	VERTEX *= (dissolve ? step(1e-4, grow) : grow) * foliage_spread(keep) * step(draw_window.x, dv) * step(dv, draw_window.y);
 
-	// clump id from the rest position, before wind, so it never flickers
-	v_clump = fract(sin(dot(floor(VERTEX / clump_size), vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 2.0 - 1.0;
+	// clump id from the rest position, before the distance sizes and wind, so it never flickers
+	v_clump = fract(sin(dot(floor(rest / clump_size), vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 2.0 - 1.0;
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float h = clamp(VERTEX.y / model_height, 0.0, 1.5);
 	v_height = clamp(h, 0.0, 1.0);
@@ -100,6 +113,9 @@ void fragment() {
 	// scale alpha up in the smaller mips (Golus' trick), so leaf cut-outs keep their coverage at a distance
 	float mip = max(textureQueryLod(albedo_texture, UV).y, 0.0);
 	ALPHA = clamp(tex.a * (1.0 + mip * mip_alpha), 0.0, 1.0);
+	// REF: interleaved gradient noise, Jimenez 2014 (Next Generation Post Processing in Call of Duty: Advanced Warfare)
+	float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+	ALPHA = max(ALPHA, step(dither, v_solid * 1.001 - 1e-3)) * step(dither, v_shown * 1.001);
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 #endif
 	vec3 base = tex.rgb * albedo_color.rgb;

@@ -9,15 +9,42 @@ namespace Terrain;
 public partial class DemoRoot
 {
     readonly List<Node3D> _floaters = [];
+    string _oceanPreset;
 
     void FitOcean(global::Ocean.Ocean ocean)
     {
         var w = _terrain.World;
-        ocean.SetSeaFloor(global::Ocean.SeaFloor.FromHeights(w.Height, w.Samples, w.Samples, w.SampleSpacing,
-            System.Numerics.Vector2.Zero, seaLevel: ocean.GlobalPosition.Y));
+        bool wet = w.Height.Min() < 0f;
+        ocean.Visible = wet;
+        ocean.ProcessMode = wet ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+        if (!wet) return;
+        string preset = _terrain.Level.Ocean is { Length: > 0 } id ? $"res://data/ocean_{id}.json" : ocean.ConfigPath;
+        if (preset != (_oceanPreset ?? ocean.ConfigPath)) ocean.LoadConfig(preset);
+        _oceanPreset = preset;
+        var (floor, samples, spacing, origin) = w.Surround is { } ring ? WithSurround(w, ring)
+            : (w.Height, w.Samples, w.SampleSpacing, 0f);
+        ocean.SetSeaFloor(global::Ocean.SeaFloor.FromHeights(floor, samples, samples, spacing,
+            new System.Numerics.Vector2(origin), seaLevel: ocean.GlobalPosition.Y));
         ocean.ClearBodies();
         foreach (var body in WaterBodies()) ocean.AddBody(body);
         AddFloaters(ocean);
+    }
+
+    /// <summary>The map's ground and the nearest of the land beyond it, so the water doesn't change at the map's edge.</summary>
+    static (float[] Heights, int Samples, float Spacing, float Origin) WithSurround(WorldData w, WorldData ring)
+    {
+        const float spacing = 2f;
+        float margin = MathF.Min(160f, -ring.Origin);
+        int n = (int)((w.Size + 2f * margin) / spacing) + 1;
+        var heights = new float[n * n];
+        for (int z = 0; z < n; z++)
+            for (int x = 0; x < n; x++)
+            {
+                float px = x * spacing - margin, pz = z * spacing - margin;
+                bool inside = px >= 0f && pz >= 0f && px <= w.Size && pz <= w.Size;
+                heights[z * n + x] = inside ? w.HeightAt(px, pz) : ring.HeightAt(px - ring.Origin, pz - ring.Origin);
+            }
+        return (heights, n, spacing, -margin);
     }
 
     /// <summary>The placements' waterline footprints, moved with their placed models, as the ocean's bodies.</summary>
@@ -54,14 +81,16 @@ public partial class DemoRoot
     /// </summary>
     void AddFloaters(global::Ocean.Ocean ocean)
     {
-        foreach (var f in _floaters)
-            if (IsInstanceValid(f)) f.QueueFree();
-        _floaters.Clear();
+        // WHY: a suspended level keeps its floaters, and a resumed one already has them
+        var afloat = _terrain.Placements.Select(p => _terrain.PlacedNode(p.Id)?.GetParent()).ToHashSet();
+        foreach (var f in _floaters.Where(f => IsInstanceValid(f) && f.GetParent() == _terrain && !afloat.Contains(f)))
+            f.QueueFree();
+        _floaters.RemoveAll(f => !IsInstanceValid(f) || f.IsQueuedForDeletion());
         foreach (var p in _terrain.Placements)
         {
             var node = _terrain.PlacedNode(p.Id);
             var hull = p.Water.Find(f => f.Shape == "hull");
-            if (node == null || hull == null) continue;
+            if (node == null || hull == null || node.GetParent() is global::Ocean.Floater) continue;
             // WHY: the footprint in the model's frame, unscaled: length along the hull's heading
             float scale = node.GlobalTransform.Basis.Scale.X;
             var turn = new Basis(Vector3.Up, Mathf.DegToRad(hull.Heading));

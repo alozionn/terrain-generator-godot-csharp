@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "realm",
+  "seed": 7,
+  "layout": "realm",
+  "palette": "realm",
+  "size": 400,
+  "sampleSpacing": 1.0,
+  "cellSize": 2.0,
+  "zones": [],
+  "placements": [],
+  // colder to the north and up the mountains, warmer in the south; "autumn" and "wood" also stand where a place pins them
+  "foliage": ["realm_rocks", "realm_wood", "realm_pines", "realm_meadow", "realm_autumn"],
+  "climate": { "temperature": 0.55, "gradient": [0.0, 0.5], "lapse": 0.012, "moisture": 0.45, "coast": 0, "coastReach": 10,
+               "noise": 0.05, "moistureNoise": 0.35, "frequency": 0.012 },
+  "regions": { "size": 44, "warp": 20, "blend": 10 },
+  "lighting": "realm_day",
+  "views": [
+    { "id": "board", "view": [220, 225, 15, 50, 230] },
+    { "id": "far", "view": [200, 200, 15, 34, 430] },
+    { "id": "mountains", "view": [120, 150, 330, 12, 90, 6] },
+    { "id": "harbour", "view": [266, 332, 60, 16, 60, 3] }
+  ],
+  "ocean": "realm"
+}

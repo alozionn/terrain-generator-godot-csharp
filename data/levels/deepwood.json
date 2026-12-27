@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "deepwood",
+  "seed": 4,
+  "layout": "deepwood",
+  "palette": "deepwood",
+  "size": 260,
+  "sampleSpacing": 1.0,
+  "cellSize": 2.0,
+  "zones": [],
+  "placements": [],
+  "foliage": ["deep_forest", "trail_dressing", "calm_meadow"],
+  "climate": { "temperature": 0.55, "gradient": [0, 0], "lapse": 0.0, "moisture": 0.5, "coast": 0, "coastReach": 10,
+               "noise": 0.05, "moistureNoise": 0.05, "frequency": 0.02 },
+  "regions": { "size": 36, "warp": 14, "blend": 8 },
+  "lighting": "forest_day",
+  "views": [
+    { "id": "board", "view": [130, 125, 20, 48, 150] },
+    { "id": "far", "view": [130, 130, 20, 30, 260] },
+    { "id": "bridge", "view": [112, 176, 300, 24, 30, 2] },
+    { "id": "glade", "view": [126, 124, 25, 12, 26, 1.5] }
+  ],
+  "ocean": "calm"
+}

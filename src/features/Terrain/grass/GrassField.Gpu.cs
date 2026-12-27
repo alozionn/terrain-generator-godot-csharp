@@ -42,7 +42,7 @@ public partial class GrassField
             RenderingServer.MultimeshSetCustomAabb(_mm[i], box);
             _inst[i] = RenderingServer.InstanceCreate2(_mm[i], spot.Scenario);
             RenderingServer.InstanceSetVisible(_inst[i], spot.Visible);
-            RenderingServer.InstanceGeometrySetMaterialOverride(_inst[i], _material.GetRid());
+            RenderingServer.InstanceGeometrySetMaterialOverride(_inst[i], Material.GetRid());
             RenderingServer.InstanceGeometrySetCastShadowsSetting(_inst[i], RenderingServer.ShadowCastingSetting.Off);
             RenderingServer.InstanceSetLayerMask(_inst[i], FoliageInstancer.FoliageLayer);
             blades[i] = RenderingServer.MultimeshGetBufferRdRid(_mm[i]);

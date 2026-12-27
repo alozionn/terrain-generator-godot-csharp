@@ -21,7 +21,9 @@ public sealed class LevelDefinition
     public List<string> Foliage { get; set; } = [];
     /// <summary>Pre-placed buildings and props.</summary>
     public List<PlacementDefinition> Placements { get; set; } = [];
-    /// <summary>Optional ocean preset id; empty means no ocean.</summary>
+    /// <summary>
+    /// Ocean preset id (data/ocean_{id}.json); empty keeps the scene's. The terrain does not read it; the demo does.
+    /// </summary>
     public string Ocean { get; set; } = "";
     /// <summary>Lighting preset id (data/lighting/*.json): sun, sky and fog. Empty uses "default".</summary>
     public string Lighting { get; set; } = "";
@@ -214,6 +216,10 @@ public sealed class LayoutDefinition
     /// Authored flow (places, paths, pockets, walls), laid out anew per seed; null for a layout of stamps only.
     /// </summary>
     public GraphDefinition Graph { get; set; }
+    /// <summary>Rivers at sea level, turned with the graph.</summary>
+    public List<RiverDefinition> Rivers { get; set; } = [];
+    /// <summary>Land beyond the map, for a layout without a coast all round; null leaves open sea.</summary>
+    public SurroundDefinition Surround { get; set; }
 }
 
 /// <summary>Hills and ridges (see ReliefStage): rolling on low ground, broken into spurs and crests on high ground.</summary>
