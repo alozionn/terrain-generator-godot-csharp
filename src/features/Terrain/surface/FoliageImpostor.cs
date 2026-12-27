@@ -49,7 +49,7 @@ internal static class FoliageImpostor
         return card;
     }
 
-    /// <summary>Takes the card's pictures, once, as sharp as the largest instance needs. Draws a frame: call it while loading.</summary>
+    /// <summary>Takes the card's pictures, unless it has them as sharp as the largest instance needs. Draws a frame: call it while loading.</summary>
     public static void Bake(Node host, Mesh card, float largest)
     {
         if (!card.HasMeta(ModelMeta) || DisplayServer.GetName() == "headless") return;
@@ -57,10 +57,12 @@ internal static class FoliageImpostor
         var material = (ShaderMaterial)card.SurfaceGetMaterial(0);
         float like = card.GetMeta(DistanceMeta).AsSingle();
         var centre = model.GetAabb().GetCenter();
-        float radius = Reach(model, centre, like) * 1.02f;
+        float baked = material.GetShaderParameter("frame_pixels").AsSingle();
+        float radius = baked > 0f ? material.GetShaderParameter("radius").AsSingle() : Reach(model, centre, like) * 1.02f;
         // WHY: about a pixel for a pixel where the pictures take over, on a 1080 line screen with a 50 degree view
         float across = 2f * radius * largest / material.GetShaderParameter("impostor_from").AsSingle() * 1158f;
         int pixels = Math.Clamp((int)MathF.Ceiling(across / 32f) * 32, 64, 320);
+        if (pixels <= baked) return;
         material.SetShaderParameter("frame_pixels", (float)pixels);
         material.SetShaderParameter("centre", centre);
         material.SetShaderParameter("radius", radius);
@@ -73,7 +75,6 @@ internal static class FoliageImpostor
         RenderingServer.ForceDraw(false);
         var pictures = Array.ConvertAll(views, v => v.GetTexture().GetImage());
         foreach (var view in views) view.Free();
-        card.RemoveMeta(ModelMeta);
 
         foreach (var picture in pictures) picture.Convert(Image.Format.Rgba8);
         byte[] shape = pictures[1].GetData(), leaf = pictures[2].GetData();
