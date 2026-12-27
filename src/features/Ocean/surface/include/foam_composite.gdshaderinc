@@ -94,6 +94,11 @@ FoamSample foam_composite(vec2 grid, vec2 grid_dx, vec2 grid_dy, float dist, flo
 	vec2 gy = m * grid_dy;
 	float lod = smoothstep(foam_lod_start, foam_lod_end, dist);
 	float foam = body * foam_far_opacity;
+	if (body > 0.001 && lod > 0.0) {
+		// Far foam is torn by one stretched tap of the same texture; the bare field showed as round smudges.
+		float torn = textureGrad(foam_detail_soft, uv * foam_far_scale, gx * foam_far_scale, gy * foam_far_scale).r;
+		foam *= mix(1.0, smoothstep(0.1, 0.75, torn + 0.35 * body) * 1.6, foam_far_break);
+	}
 	f.white = 0.0;
 	f.relief = vec2(0.0);
 	if (body + cap > 0.001 && lod < 0.999) {
