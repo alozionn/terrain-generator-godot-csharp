@@ -127,18 +127,14 @@ internal static partial class FoliageMeshes
                 if (def.Crown > 0) m = WithCrown(def, m);
                 if (Windows(def, versionScale) is { } windows)
                 {
-                    // WHY: versions of the same mesh by camera distance: the full model, a light one (fewer, bigger
-                    // cards), and the light one with its cards solid. Each draws only the instances inside its band
-                    // (the shader collapses the others), so the switch is per instance, not per chunk. the light
-                    // version keeps a third of the wood; the solid one, only ever seen from far off, the coarsest
-                    var light = FarVersion(def, m, woodShare: 0.3f);
-                    var far = windows.Length > 2 ? FarVersion(def, m, woodShare: 0f) : light;
-                    for (int i = 0; i < windows.Length; i++)
-                        lods.Add(i == 0 ? WithWind(def, WithCards(def, m), windows[i], solid: false,
-                            morphTo: windows[0].Y)
-                                        : WithWind(def, i == 2 ? far : light, windows[i], solid: i == 2));
+                    // WHY: versions of the same mesh by camera distance, each with fewer leaf cards and simpler wood. Each
+                    // draws only the instances inside its band (the shader collapses the others), so the switch is per
+                    // instance, not per chunk
+                    var thin = new Vector2(def.LightBeyond * versionScale, def.FarCards);
+                    foreach (var window in windows)
+                        lods.Add(WithWind(def, Version(def, m, window.X, versionScale), window, thin, windows[2].X));
                 }
-                else lods.Add(def.Wind > 0 || def.Fade ? WithWind(def, m, new Vector2(0, 1e9f), solid: false) : m);
+                else lods.Add(def.Wind > 0 || def.Fade ? WithWind(def, m, new Vector2(0, 1e9f)) : m);
             }
             foreach (var c in n.GetChildren()) Collect(c);
         }

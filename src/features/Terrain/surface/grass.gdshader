@@ -42,8 +42,9 @@ void vertex() {
 	v_tint = COLOR.rgb;
 
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	float d = distance(origin, CAMERA_POSITION_WORLD);
-	float de = foliage_distance(origin, CAMERA_POSITION_WORLD);
+	vec3 eye = CAMERA_POSITION_WORLD + eye_shift;
+	float d = distance(origin, eye);
+	float de = foliage_distance(origin, eye);
 	float keep = foliage_keep(de, d);
 	float blade_keep = mix(1.0, blade_min, smoothstep(blade_thin.x, blade_thin.y, de));
 	float size = foliage_grow(keep, origin) * clamp((blade_keep - COLOR.a) * 15.0, 0.0, 1.0);

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "realm_wood",
+  // Woods on a world map: trees at a third of their size, close together, so a grove reads as a forest from high up.
+  "climate": { "temperature": [0.36, 0.72], "moisture": [0.45, 1.0] },
+  "ground": { "bands": ["grass", "meadow", "hill"], "tint": "#d8ecc0" },
+  "species": [
+    { "id": "trees", "meshes": ["small_lime", "small_green", "small_green"], "density": 14, "spacing": 2.5, "footprint": 1.1,
+      "bands": ["grass", "meadow", "hill"], "height": [0.9, 16], "maxSlope": 36, "wall": [0.2, 1],
+      "scale": [0.42, 0.68], "tilt": 3, "tintJitter": 0.09, "clusters": { "frequency": 0.03, "threshold": -0.3, "softness": 0.2 } }
+  ]
+}

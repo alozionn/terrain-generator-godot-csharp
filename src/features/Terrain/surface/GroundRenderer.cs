@@ -19,12 +19,21 @@ internal sealed class GroundRenderer
     /// <summary>Quads per chunk side.</summary>
     public int ChunkQuads { get; set; } = 64;
 
-    /// <param name="foliage">Cover colours painted under ground cover (CUSTOM2); null for none.</param>
-    public void Build(WorldData w, GroundMaps g, GroundTextures textures, FoliageResult foliage = null)
+    /// <summary>Off for ground nothing stands on (the land beyond the map).</summary>
+    public bool Collides { get; init; } = true;
+
+    public void Clear()
     {
         foreach (var c in _chunks) c.QueueFree();
         _chunks.Clear();
+        _body?.QueueFree();
+        _body = null;
+    }
 
+    /// <param name="foliage">Cover colours painted under ground cover (CUSTOM2); null for none.</param>
+    public void Build(WorldData w, GroundMaps g, GroundTextures textures, FoliageResult foliage = null)
+    {
+        Clear();
         _material ??= new ShaderMaterial();
         // WHY: a set of procedural colours has flat normals throughout: the flat variant skips its normal maps
         _material.Shader = GD.Load<Shader>(textures.Flat ? "res://src/features/Terrain/surface/ground_flat.gdshader"
@@ -50,10 +59,11 @@ internal sealed class GroundRenderer
             for (int x0 = 0; x0 < w.Samples - 1; x0 += ChunkQuads)
             {
                 int nx = Math.Min(ChunkQuads, w.Samples - 1 - x0), nz = Math.Min(ChunkQuads, w.Samples - 1 - z0);
+                if (Chunk(w, g, weights, foliage, x0, z0, nx, nz) is not { } mesh) continue;
                 var chunk = new MeshInstance3D
                 {
                     Name = $"Ground_{x0 / ChunkQuads}_{z0 / ChunkQuads}",
-                    Mesh = Chunk(w, g, weights, foliage, x0, z0, nx, nz),
+                    Mesh = mesh,
                     MaterialOverride = _material,
                     // WHY: zone-grid decals project onto layer 1 only
                     Layers = 1,
@@ -65,7 +75,7 @@ internal sealed class GroundRenderer
                 _chunks.Add(chunk);
             }
 
-        _body?.QueueFree();
+        if (!Collides) return;
         // WHY: HeightMapShape3D is centred and one unit per sample; scale the shape, never the body
         _body = new StaticBody3D { Name = "GroundCollision", Position = new Vector3(w.Size * 0.5f, 0, w.Size * 0.5f) };
         _body.AddChild(new CollisionShape3D
@@ -102,7 +112,7 @@ internal sealed class GroundRenderer
             for (int x = 0; x < vx; x++)
             {
                 int sx = x0 + x, sz = z0 + z, s = w.Index(sx, sz), v = z * vx + x;
-                verts[v] = new Vector3(sx * w.SampleSpacing, w.Height[s], sz * w.SampleSpacing);
+                verts[v] = new Vector3(w.Origin + sx * w.SampleSpacing, w.Height[s], w.Origin + sz * w.SampleSpacing);
                 int xl = Math.Max(0, sx - 1), xr = Math.Min(w.Samples - 1, sx + 1), zu = Math.Max(0, sz - 1),
                     zd = Math.Min(w.Samples - 1, sz + 1);
                 float dx = (w.H(xr, sz) - w.H(xl, sz)) / ((xr - xl) * w.SampleSpacing);
@@ -129,6 +139,8 @@ internal sealed class GroundRenderer
         for (int z = 0; z < nz; z++)
             for (int x = 0; x < nx; x++)
             {
+                // WHY: one row of quads stays just inside the hole: they run down under the map's edge and close the seam
+                if (x0 + x > w.Hole.From && x0 + x + 1 < w.Hole.To && z0 + z > w.Hole.From && z0 + z + 1 < w.Hole.To) continue;
                 int a = z * vx + x, b = a + 1, c = a + vx, d = c + 1;
                 // WHY: split each quad along the diagonal that follows the terrain better
                 if (MathF.Abs(verts[a].Y - verts[d].Y) <= MathF.Abs(verts[b].Y - verts[c].Y))
@@ -139,6 +151,8 @@ internal sealed class GroundRenderer
                     d; indices[k++] = c; }
             }
 
+        if (k == 0) return null;
+        Array.Resize(ref indices, k);
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = verts;

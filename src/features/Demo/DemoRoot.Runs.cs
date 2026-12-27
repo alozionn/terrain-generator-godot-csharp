@@ -24,7 +24,7 @@ public partial class DemoRoot
     /// <summary>
     /// A shot or perf run: the camera is the command line's, and stray input on the window must not move it.
     /// </summary>
-    bool Scripted => _shotPath != null || _shotsDir != null || _perf || _flickerPath != null;
+    bool Scripted => _shotPath != null || _shotsDir != null || _perf || _flickerPath != null || _popDir != null;
 
     void ReadRunFlags(string[] args)
     {
@@ -43,6 +43,7 @@ public partial class DemoRoot
             _terrain.ShowGrid = false;
         }
         ReadFlickerFlags(args);
+        ReadPopFlags(args);
         int i = Array.IndexOf(args, "--shot");
         if (i >= 0 && i + 1 < args.Length)
         {
@@ -57,6 +58,7 @@ public partial class DemoRoot
         if (_perf) StepPerf(delta);
         if (_shotClock >= 0) StepShot(delta);
         if (_flickerPath != null) StepFlicker(delta);
+        if (_popDir != null) StepPop();
     }
 
     /// <summary>

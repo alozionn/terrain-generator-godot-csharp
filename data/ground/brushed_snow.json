@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  // brushed.json with snow in the place of dry grass: a set holds eight textures
+  "blendDepth": 0.12,
+  "normalStrength": 0.8,
+  "cliffSharpness": 10,
+  "farScale": 0.2,
+  "farBlend": [30, 90],
+  "textures": [
+    { "id": "grass",  "albedoHeight": "res://assets/textures/ground/brushed_grass_alb_ht.png",  "normalRoughness": "res://assets/textures/ground/brushed_grass_nrm_rgh.png",
+      "procedural": ["#88b54f"], "uvScale": 0.3,  "hexTiling": 0.5 },
+    { "id": "rock",   "albedoHeight": "res://assets/textures/ground/brushed_rock_alb_ht.png",   "normalRoughness": "res://assets/textures/ground/brushed_rock_nrm_rgh.png",
+      "procedural": ["#9d94ae"], "uvScale": 0.09, "blendDepth": 0.4 },
+    { "id": "sand",   "albedoHeight": "res://assets/textures/ground/brushed_sand_alb_ht.png",   "normalRoughness": "res://assets/textures/ground/brushed_sand_nrm_rgh.png",
+      "procedural": ["#e7d69f"], "uvScale": 0.15, "hexTiling": 0.5, "hexTurn": 15 },
+    { "id": "seabed", "albedoHeight": "res://assets/textures/ground/brushed_seabed_alb_ht.png", "normalRoughness": "res://assets/textures/ground/brushed_seabed_nrm_rgh.png",
+      "procedural": ["#84775e"], "uvScale": 0.12 },
+    { "id": "dirt",   "albedoHeight": "res://assets/textures/ground/brushed_dirt_alb_ht.png",   "normalRoughness": "res://assets/textures/ground/brushed_dirt_nrm_rgh.png",
+      "procedural": ["#ab8556"], "uvScale": 0.35, "hexTiling": 0.5 },
+    { "id": "litter", "albedoHeight": "res://assets/textures/ground/brushed_litter_alb_ht.png", "normalRoughness": "res://assets/textures/ground/brushed_litter_nrm_rgh.png",
+      "procedural": ["#8f743d"], "uvScale": 0.3,  "hexTiling": 0.5 },
+    { "id": "scree",  "albedoHeight": "res://assets/textures/ground/brushed_scree_alb_ht.png",  "normalRoughness": "res://assets/textures/ground/brushed_scree_nrm_rgh.png",
+      "procedural": ["#8a819a"], "uvScale": 0.4,  "blendDepth": 0.4 },
+    { "id": "snow",   "procedural": ["#f4f8fc", "#e6eef8"], "uvScale": 0.05, "blendDepth": 0.3 }
+  ]
+}
