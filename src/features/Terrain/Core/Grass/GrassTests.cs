@@ -124,4 +124,28 @@ public class GrassTests
         await Assert.That(lift.All(l => l is >= 0f and <= 1f)).IsTrue();
         await Assert.That(lift.Max() - lift.Min()).IsGreaterThan(0.6f);
     }
+
+    [Test]
+    public async Task PatchesDriftTheLawnBetweenWarmAndCoolAndLeaveTheRest()
+    {
+        var (_, world, ground, _, _, grass) = Village.Value;
+        int n = ground.Tint.Length;
+        var one = System.Numerics.Vector3.One;
+        var painted = new GroundMaps { Weights = ground.Weights, Tint = [.. Enumerable.Repeat(one, n)] };
+        var def = new GrassDefinition
+        {
+            ShadeTint = "#ffffff", LightTint = "#ffffff", LightGain = 1f,
+            Patches = new LawnPatches { Size = 30f, Warm = "#ff8000", Cool = "#0080ff" },
+        };
+        var light = new LawnLight(new(0.6f, 0.7f, 0.3f), 7, [grass], new PlayableField(world, 7));
+        LawnPaint.Apply(world, painted, new FoliageResult(), def, light);
+        var lawn = Enumerable.Range(0, n).Where(i => ground.Weight(i, grass) >= 0.95f).ToList();
+        await Assert.That(lawn.Count(i => painted.Tint[i].Z < 0.8f)).IsGreaterThan(lawn.Count / 10);
+        await Assert.That(lawn.Count(i => painted.Tint[i].X < 0.8f)).IsGreaterThan(lawn.Count / 10);
+        await Assert.That(Enumerable.Range(0, n).Where(i => ground.Weight(i, grass) == 0f).All(i => painted.Tint[i] == one)).IsTrue();
+        // WHY: a hard edge between two colours is what the patches must not have
+        int s = world.Samples;
+        await Assert.That(lawn.Where(i => i % s < s - 1 && ground.Weight(i + 1, grass) >= 0.95f)
+            .Max(i => (painted.Tint[i + 1] - painted.Tint[i]).Length())).IsLessThan(0.25f);
+    }
 }

@@ -27,6 +27,7 @@ public partial class GrassField : Node3D
     readonly ArrayMesh[] _meshes = [Blade([0f, 0.25f, 0.5f, 0.75f]), Blade([0f, 0.5f])];
     byte[] _open;
     int _openSize;
+    float _downwind;
     bool _openChanged;
 
     RenderingDevice _rd;
@@ -43,6 +44,8 @@ public partial class GrassField : Node3D
     internal void Build(WorldData world, GrassMaps maps, GrassDefinition def)
     {
         (_world, _maps, _def) = (world, maps, def);
+        // WHY: the wind the project starts with: a lawn is combed by the wind it usually has, not by each change of it
+        _downwind = ProjectSettings.GetSetting("shader_globals/wind_direction").AsGodotDictionary()["value"].AsVector2().Angle();
         _openSize = Mathf.CeilToInt(world.Size / ClearedTexel);
         _open = new byte[_openSize * _openSize];
         Array.Fill(_open, (byte)255);
@@ -51,6 +54,9 @@ public partial class GrassField : Node3D
         Material.SetShaderParameter("near_distance", def.Near);
         Material.SetShaderParameter("max_widen", def.MaxWiden);
         Material.SetShaderParameter("root_shade", def.RootShade);
+        Material.SetShaderParameter("lean", def.Lean);
+        Material.SetShaderParameter("lawn_height", def.Height);
+        Material.SetShaderParameter("tufts", def.Tufts);
         Material.SetShaderParameter("view_top_down", TopDown);
         Material.SetShaderParameter("mesh_morph", MeshMorph);
         float end = Reach(Octaves - 1);
@@ -172,7 +178,7 @@ public partial class GrassField : Node3D
         p.AddRange([tip.X, tip.Y, tip.Z, 2f]);
         // WHY: ground.gdshaderinc's cover_fade, cover_near and cover_far
         p.AddRange([25f, 140f, 0.3f, 0.85f]);
-        p.AddRange([_def.Dab, 0f, 0f, 0f]);
+        p.AddRange([_def.Dab, _def.Comb, _def.Tufts, _downwind]);
         var bytes = new byte[ParamVec4 * 16];
         Buffer.BlockCopy(p.ToArray(), 0, bytes, 0, bytes.Length);
         return bytes;

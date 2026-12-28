@@ -17,6 +17,12 @@ public partial class PackTexture : Node
 
     public override void _Ready()
     {
+        if (Arg("--strokes") is { Length: > 0 } strokes)
+        {
+            PaintGrass(strokes);
+            GetTree().Quit(0);
+            return;
+        }
         string recipes = Arg("--recipes");
         int paint = 0;
         if ((recipes != "" && !FileAccess.FileExists(recipes))
@@ -41,6 +47,19 @@ public partial class PackTexture : Node
     {
         int i = Array.IndexOf(_args, name);
         return i >= 0 && i + 1 < _args.Length ? _args[i + 1] : "";
+    }
+
+    /// <summary>The painted lawn: drawn at eight times its size, so strokes come out with soft edges.</summary>
+    static void PaintGrass(string to)
+    {
+        const int size = 512, drawn = size * 8;
+        var (colour, height, normal) = new GrassStrokes(drawn, 5).Paint();
+        PaintFilter.Recolour(colour, LevelJson.ParseColor("#88b54f"), 0.5f, 0f);
+        PaintFilter.Stretch(height);
+        var rough = Enumerable.Repeat(new System.Numerics.Vector3(0.9f), drawn * drawn).ToArray();
+        string output = ProjectSettings.GlobalizePath(to);
+        Save(colour, height, drawn, size, output + "_alb_ht.png");
+        Save(normal, rough, drawn, size, output + "_nrm_rgh.png");
     }
 
     static bool Pack(string color, string height, string normal, string roughness, Recipe recipe)

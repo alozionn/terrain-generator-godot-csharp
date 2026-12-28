@@ -8,9 +8,9 @@
     { "name": "seabed", "from": -100, "color": "#3d5a73", "tex": "seabed" },
     { "name": "shore",  "from": -1.0, "color": "#b9a47a", "tex": "sand" },
     { "name": "sand",   "from": 0.2,  "color": "#e2d39f", "tex": "sand" },
-    { "name": "grass",  "from": 0.8,  "color": "#86c255", "tex": "grass", "tint": "#c6f29a" },
-    { "name": "meadow", "from": 3.4,  "color": "#5f9f3d", "tex": "grass", "tint": "#bce890" },
-    { "name": "hill",   "from": 8.0,  "color": "#8b9a58", "tex": "grass", "tint": "#b4de8c" },
+    { "name": "grass",  "from": 0.8,  "color": "#86c255", "tex": "grass", "tint": "#ece8b0" },
+    { "name": "meadow", "from": 3.4,  "color": "#5f9f3d", "tex": "grass", "tint": "#dce0a8" },
+    { "name": "hill",   "from": 8.0,  "color": "#8b9a58", "tex": "grass", "tint": "#d2d8a4" },
     { "name": "rock",   "from": 16.0, "color": "#8d8a84", "tex": "rock" },
     { "name": "snow",   "from": 25.0, "color": "#eef4fa", "tex": "snow" }
   ],
@@ -20,7 +20,11 @@
   "path": { "tex": "dirt", "tint": "#ffe9c0", "border": "rock", "borderWidth": 0.6, "amount": 0.95, "playable": 1, "ragged": 0.7, "fade": 3.2,
             "verge": "litter", "vergeWidth": 1.4, "vergeAmount": 0.8, "vergeTint": "#b8d490",
             "edgeBands": ["grass", "meadow", "hill"] },
-  // blades on grassy ground, gathered in drifts; quiet ground between
-  "grass": { "height": 0.3, "tipLight": 1.28, "clusters": { "frequency": 0.045, "threshold": -0.05, "softness": 0.15 },
-             "playableDensity": 0, "playablePaint": 0.3, "playableFade": 4 }
+  // blades on grassy ground, gathered in drifts; between them the ground is painted as the same grass (strokes_grass)
+  "grass": { "height": 0.3, "tipLight": 1.22, "clusters": { "frequency": 0.045, "threshold": -0.25, "softness": 0.3 },
+             "playableDensity": 0, "playablePaint": 0.5, "playableFade": 4,
+             // broad drifts from warm yellow-green to cool blue-green; the mounds stay under them, quieter
+             "patches": { "size": 45, "warm": "#d8cba6", "cool": "#5696ff", "gain": 1.5 },
+             "shadeTint": "#c4e6d6", "lightTint": "#fffbd8", "lightGain": 1.05,
+             "lean": 0.5, "comb": 0.85, "tufts": 1 }
 }

@@ -18,6 +18,7 @@ public static class LawnPaint
         Array.Fill(lift, 0.5f);
         if (def.MoundSize <= 0f) return lift;
 
+        var patches = Patches(w, def.Patches, light.Seed);
         var seed = new Noise(Seeds.Derive(light.Seed, "lawn"));
         var mounds = new float[n * n];
         for (int z = 0; z < n; z++)
@@ -58,6 +59,7 @@ public static class LawnPaint
             if (grassy <= 0f) continue;
             float dark = 1f - Maths.SmoothStep(dark0, dark1, tone[i]), bright = Maths.SmoothStep(lit0, lit1, tone[i]);
             var tint = Vector3.Lerp(Vector3.One, shade, dark) * Vector3.Lerp(Vector3.One, lit, bright);
+            if (patches.Length > 0) tint *= patches[i];
             // WHY: strong tones on bare cells would read as a rule of the game, not as light
             float open = light.Board.Open(i % n * w.SampleSpacing, i / n * w.SampleSpacing, def.PlayableFade);
             tint = Vector3.Lerp(Vector3.One, tint, Math.Clamp(grassy, 0f, 1f) * Maths.Lerp(def.PlayablePaint, 1f, open));
@@ -65,6 +67,24 @@ public static class LawnPaint
             if (foliage.CoverColor.Length > 0) foliage.CoverColor[i] *= Maths.ToLinear(tint);
         }
         return lift;
+    }
+
+    /// <summary>The broad drifts of colour, a tint a sample: smooth, so only the blades give their edges any grain.</summary>
+    static Vector3[] Patches(WorldData w, LawnPatches? def, uint seed)
+    {
+        if (def == null) return [];
+        int n = w.Samples;
+        var noise = new Noise(Seeds.Derive(seed, "patches"));
+        Vector3 warm = LevelJson.ParseColor(def.Warm) * def.Gain, cool = LevelJson.ParseColor(def.Cool) * def.Gain;
+        var tints = new Vector3[n * n];
+        for (int i = 0; i < n * n; i++)
+        {
+            float x = i % n * w.SampleSpacing / def.Size, z = i / n * w.SampleSpacing / def.Size;
+            float bent = x + 0.3f * noise.Fbm(x * 1.7f + 11f, z * 1.7f, 2);
+            float tone = Math.Clamp(2.4f * noise.Fbm(bent, z, 2), -1f, 1f);
+            tints[i] = Vector3.Lerp(Vector3.One, tone > 0f ? warm : cool, Maths.SmoothStep(0f, 1f, MathF.Abs(tone)));
+        }
+        return tints;
     }
 
     /// <summary>Height of a field of domes about one unit apart, 0 in the creases between them .. 1 on top.</summary>
