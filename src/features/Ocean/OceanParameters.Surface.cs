@@ -4,7 +4,7 @@ using Vector3N = System.Numerics.Vector3;
 
 namespace Ocean;
 
-/// <summary>The Surface set: a parameter per hinted uniform of ocean.gdshader, grouped by its group_uniforms.</summary>
+/// <summary>The Surface set: a parameter per hinted uniform of water.gdshaderinc, grouped by its group_uniforms.</summary>
 internal static partial class OceanParameters
 {
     static ParameterSet SurfaceSet(Ocean ocean)

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "painted_sample",
+  // a warm sun from behind the left, blue light from all round, a little haze
+  "sun": { "yaw": 303.7, "elevation": 44.2, "color": "#fff0cf", "energy": 1.24, "angularSize": 0 },
+  "sky": { "top": "#7fb2ea", "horizon": "#a9cdf2", "ground": "#a9cdf2", "ambient": "#a9cdf2", "ambientEnergy": 0.8,
+           "volumetric": "painted_sample", "cloudStyle": "painted" },
+  "fog": { "color": "#b5cfe8", "density": 0.6, "reach": [55, 150] },
+  "bake": { "texel": 0.25, "blur": 1, "strength": 1 },
+  "grade": { "ssao": false, "linear": true, "glow": 0.5, "glowThreshold": 0.95 }
+}

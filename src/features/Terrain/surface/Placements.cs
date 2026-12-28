@@ -33,6 +33,15 @@ internal sealed class Placements
             }
             var node = GD.Load<PackedScene>(p.Scene).Instantiate<Node3D>();
             node.Name = string.IsNullOrEmpty(p.Id) ? node.Name : p.Id;
+            PaintedModel.Dress(node);
+            if (p.Light != null) node.AddChild(new Lamp(p.Light));
+            if (p.At is [var x, var z])
+            {
+                var free = new Basis(Vector3.Up, Mathf.DegToRad(p.Rotation)).Scaled(Vector3.One * p.Scale);
+                node.Transform = new Transform3D(free, new Vector3(x, p.Elevation ?? w.HeightAt(x, z), z));
+                Add(node, p.Id);
+                continue;
+            }
             var bounds = Bounds(node, Transform3D.Identity);
 
             // WHY: footprint in metres; rotated by 90 or 270 the model's x and z swap
@@ -51,14 +60,19 @@ internal sealed class Placements
             var offset = basis * new Vector3(bounds.GetCenter().X, p.Elevation.HasValue ? 0 : bounds.Position.Y,
                 bounds.GetCenter().Z);
             node.Transform = new Transform3D(basis, centre - offset);
-            _parent.AddChild(node);
-            _nodes.Add(node);
-            if (!string.IsNullOrEmpty(p.Id)) _byId[p.Id] = node;
+            Add(node, p.Id);
 
             GD.Print($"[Terrain] placed '{node.Name}': " +
                      $"model {bounds.Size.X:F2} x {bounds.Size.Y:F2} x {bounds.Size.Z:F2} m, " +
                      $"scale {scale:F2}, footprint {foot.X:F0} x {foot.Y:F0} m, ground {low:F2}..{high:F2} m");
         }
+    }
+
+    void Add(Node3D node, string id)
+    {
+        _parent.AddChild(node);
+        _nodes.Add(node);
+        if (!string.IsNullOrEmpty(id)) _byId[id] = node;
     }
 
     /// <summary>Combined mesh bounds in the root's space (the node is not in the tree yet).</summary>

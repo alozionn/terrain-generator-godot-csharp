@@ -50,15 +50,18 @@ public sealed class GrassMaps
                 if (paint.Grows[k]) grows += weight;
                 c += paint.Colour[k] * weight;
             }
+            grows = Maths.SmoothStep(0.4f, 0.9f, grows);
+            c *= Maths.ToLinear(ground.Tint[i]);
+            if (w.Land is { } land) (grows, c) = (land.Green[i] / 255f, land.ColourAt(x / w.Size, z / w.Size));
             float keep = Maths.Lerp(paint.Def.PlayableDensity, 1f, paint.Board.Open(x, z, paint.Def.PlayableFade));
             if (clusters.Threshold > -1f)
                 keep *= Maths.SmoothStep(clusters.Threshold, clusters.Threshold + MathF.Max(1e-3f, clusters.Softness),
                     drifts.Fbm(x * clusters.Frequency, z * clusters.Frequency, 2));
-            maps.Field[i * 4] = Maths.ToByte(Maths.SmoothStep(0.4f, 0.9f, grows) * keep);
+            maps.Field[i * 4] = Maths.ToByte(grows * keep);
             maps.Field[i * 4 + 1] = Maths.ToByte(share[i]);
             maps.Field[i * 4 + 2] = Maths.ToByte(height[i] / MaxHeight);
             maps.Field[i * 4 + 3] = Maths.ToByte(paint.Lift[i]);
-            Put(maps.Ground, i, Vector3.SquareRoot(Vector3.Max(Vector3.Zero, c * Maths.ToLinear(ground.Tint[i]))));
+            Put(maps.Ground, i, Vector3.SquareRoot(Vector3.Max(Vector3.Zero, c)));
             Put(maps.Tall, i, Vector3.SquareRoot(colour[i]));
             if (foliage.CoverAmount.Length == 0) continue;
             Put(maps.Cover, i, foliage.CoverColor[i]);

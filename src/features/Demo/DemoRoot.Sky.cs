@@ -17,12 +17,13 @@ public partial class DemoRoot
     Skyscape _sky;
     bool _flying, _flyLooking;
     float _flySpeed = 80f, _flyYaw, _flyPitch;
-    string _cloudMapShown = "";
+    LevelSky _levelSky;
 
     void SetupSky(Func<string, string> arg)
     {
         _sky = GetNodeOrNull<Skyscape>("Skyscape");
         if (_sky == null) return;
+        _levelSky = GetNode<LevelSky>("LevelSky");
         if (arg("--sky") is { } id)
         {
             if (id == "off") _sky.SetActive(false);
@@ -31,7 +32,7 @@ public partial class DemoRoot
         if (arg("--clouds") is { } clouds) LoadClouds(clouds);
         if (arg("--cloudmap") is { } cloudMap && _terrain.Level != null)
             _terrain.Level.CloudMap = cloudMap == "off" ? "" : cloudMap;
-        ShowCloudMap();
+        _levelSky.ShowCloudMap();
         if (arg("--fly") is { } fly)
         {
             var p = Array.ConvertAll(fly.Split(','), s => float.Parse(s, CultureInfo.InvariantCulture));
@@ -39,22 +40,17 @@ public partial class DemoRoot
         }
     }
 
-    void LoadSky(string id) => _sky.LoadSky($"{Skyscape.SkyFolder}{id}.json");
-
-    /// <summary>The level's painted cloud map onto the sky, when it changed.</summary>
-    void ShowCloudMap()
+    void LoadSky(string id)
     {
-        string id = _terrain.Level?.CloudMap ?? "";
-        if (_sky == null || id == _cloudMapShown) return;
-        _cloudMapShown = id;
-        _sky.SetCloudMap(id == "" ? null : $"res://data/cloudmaps/{id}.json");
+        _sky.LoadSky($"{Skyscape.SkyFolder}{id}.json");
+        _levelSky.PickSun();
     }
 
     void PickCloudMap(string id)
     {
         if (_terrain.Level == null) return;
         _terrain.Level.CloudMap = id == "none" ? "" : id;
-        ShowCloudMap();
+        _levelSky.ShowCloudMap();
     }
 
     void LoadClouds(string id) => _sky.LoadClouds($"{Skyscape.CloudFolder}{id}.json");
@@ -68,14 +64,14 @@ public partial class DemoRoot
         var s = _sky.Settings.Copy();
         change(s);
         _sky.Apply(s);
+        _levelSky.PickSun();
     }
 
     List<Parameter> SkyOptions()
     {
         if (_sky == null) return [];
-        var sun = GetNode<DirectionalLight3D>("Sun");
-        float SunYaw() => Mathf.RadToDeg(Mathf.Atan2(sun.GlobalBasis.Z.X, sun.GlobalBasis.Z.Z));
-        float SunElevation() => Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(sun.GlobalBasis.Z.Y, -1f, 1f)));
+        float SunYaw() => Mathf.RadToDeg(Mathf.Atan2(_sky.Sun.GlobalBasis.Z.X, _sky.Sun.GlobalBasis.Z.Z));
+        float SunElevation() => Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(_sky.Sun.GlobalBasis.Z.Y, -1f, 1f)));
         return
         [
             Parameter.Bool("sky_on", "Volumetric sky", "", 0, () => _sky.Active, _sky.SetActive),
@@ -84,7 +80,7 @@ public partial class DemoRoot
             Parameter.Enum("cloud_style", "Cloud style", "", 2, PresetIds(Skyscape.CloudFolder),
                 () => _sky.Settings.Clouds.Id, LoadClouds),
             Parameter.Enum("cloud_map", "Cloud map", "", 3, ["none", .. DataIds("cloudmaps")],
-                () => _cloudMapShown == "" ? "none" : _cloudMapShown, PickCloudMap),
+                () => _levelSky.CloudMapShown == "" ? "none" : _levelSky.CloudMapShown, PickCloudMap),
             Parameter.Float("sun_elevation", "Sun elevation (°)", "", 4, SunElevation,
                 v => ChangeSky(s => (s.SunElevation, s.SunYaw) = (v, SunYaw())), -15, 90, 0.25),
             Parameter.Float("sun_yaw", "Sun from (°)", "", 5, SunYaw,

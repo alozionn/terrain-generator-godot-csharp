@@ -1,5 +1,5 @@
 // Foam composite: field lookup (near/far), hex-tiled detail texture, Crest-style lace erosion, veil, relief.
-// Expects the foam uniforms declared by ocean.gdshader.
+// Expects the foam uniforms declared by water.gdshaderinc.
 
 struct FoamSample {
 	float coverage; // final foam opacity
@@ -9,6 +9,12 @@ struct FoamSample {
 	vec2 relief;    // lace gradient in grid space
 };
 
+#ifdef WATER_INLAND
+// No simulated foam on a river or lake: its white water comes in as edge foam.
+vec2 foam_field_lookup(vec2 grid) {
+	return vec2(0.0);
+}
+#else
 vec2 foam_field_lookup(vec2 grid) {
 	vec2 uvn = (grid - foam_near_rect.xy) * foam_near_rect.w;
 	float wn = 1.0 - smoothstep(0.5, 0.95, max(abs(2.0 * uvn.x - 1.0), abs(2.0 * uvn.y - 1.0)));
@@ -19,6 +25,7 @@ vec2 foam_field_lookup(vec2 grid) {
 	vec2 far = textureLod(foam_far, uvf, 0.0).rg * wf;
 	return mix(far, near, wn);
 }
+#endif
 
 // Hex tiling (Mikkelsen 2022): three randomly rotated/offset copies blended by barycentric weights.
 // Exact integer hash (PCG). A sin-based hash is not: the same vertex is reached from three code paths, and one ulp

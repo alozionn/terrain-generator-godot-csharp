@@ -1,7 +1,7 @@
 {
     "ocean":  {
                   "repo":  "https://github.com/alozionn/ocean-renderer-godot-csharp.git",
-                  "ref":  "23a7966337f6535a9499197ac78d7840311709db",
+                  "ref":  "c7c3eaf1d2c54cad329bbd8643922657a8314e85",
                   "path":  "src/features/Ocean",
                   "dest":  "src/features/Ocean"
               },

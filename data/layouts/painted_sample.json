@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "painted_sample",
+  // written by tools/blender/painted_sample.py --export: change it there
+  "surround": {"reach": 1000, "spacing": 8, "hills": 16, "frequency": 0.007, "blend": 80, "foliage": ["painted_far"], "foliageReach": 170, "canopy": 6},
+  "land": {
+    "samples": 193, "texels": 256,
+    "instances": [
+      {"mesh": "painted_tree", "at": [38.3, 2.91], "scale": 0.811, "yaw": 137.5, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [30.27, 24.82], "scale": 1.002, "yaw": 327.5, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [19.67, 10.85], "scale": 0.803, "yaw": 157.6, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [8.47, 40.7], "scale": 0.827, "yaw": 295.1, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [28.78, 15.47], "scale": 0.908, "yaw": 72.6, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [23.24, 15.58], "scale": 0.917, "yaw": 355.3, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [15.93, 2.26], "scale": 0.868, "yaw": 185.4, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [2.26, 8.45], "scale": 0.978, "yaw": 67.9, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [1.55, 39.9], "scale": 1.013, "yaw": 343.0, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [22.48, 5.72], "scale": 1.013, "yaw": 120.5, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [44.19, 7.81], "scale": 0.836, "yaw": 258.0, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [39.92, 15.02], "scale": 0.855, "yaw": 35.5, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [4.14, 2.81], "scale": 0.972, "yaw": 3.0, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [44.33, 2.9], "scale": 0.954, "yaw": 278.1, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [5.07, 18.31], "scale": 0.908, "yaw": 245.6, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [28.2, 5.79], "scale": 0.83, "yaw": 128.2, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [42.15, 24.05], "scale": 0.862, "yaw": 318.2, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [1.61, 28.67], "scale": 0.843, "yaw": 95.7, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [31.08, 9.51], "scale": 1.087, "yaw": 285.8, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [46.01, 13.35], "scale": 0.952, "yaw": 358.4, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [11.29, 7.76], "scale": 0.824, "yaw": 38.5, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [4.88, 23.12], "scale": 0.862, "yaw": 353.7, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [8.64, 12.0], "scale": 0.98, "yaw": 94.1, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [9.05, 45.85], "scale": 1.063, "yaw": 101.8, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [12.61, 14.4], "scale": 0.979, "yaw": 287.2, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [46.92, 21.24], "scale": 0.967, "yaw": 202.2, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [4.43, 44.95], "scale": 1.056, "yaw": 237.7, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [1.39, 14.11], "scale": 1.095, "yaw": 205.3, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [24.83, 9.92], "scale": 0.836, "yaw": 10.6, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [10.13, 1.87], "scale": 0.801, "yaw": 103.2, "sink": 0.1},
+      {"mesh": "painted_tree", "at": [6.63, 28.51], "scale": 0.92, "yaw": 126.4, "sink": 0.1}
+    ],
+    "placements": [
+      {"id": "lamp", "scene": "res://assets/painted_sample/lamp.gltf", "at": [29.0, 27.6], "elevation": 3.121, "rotation": 0.0, "scale": 1.0, "light": {"at": [0, 1.1, 0.35], "color": "#74dcff", "energy": 1.5, "range": 6}},
+      {"id": "flowers", "scene": "res://assets/painted_sample/flowers.gltf", "at": [24, 24], "elevation": 3.0, "rotation": 0.0, "scale": 1.0},
+      {"id": "brook", "scene": "res://assets/painted_sample/brook.gltf", "at": [24, 24], "elevation": 3.0, "rotation": 0.0, "scale": 1.0}
+    ]
+  }
+}

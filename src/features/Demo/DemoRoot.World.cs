@@ -86,6 +86,7 @@ public partial class DemoRoot
         _worldMap.Close();
         _levels.ShapeOnly = _terrain.ShapeOnly;
         _terrain = _levels;
+        _levelSky?.Terrain = _terrain;
         _terrain.ShowGrid = false;
         LoadLevelById(_visiting.Level);
         (_clear.Visible, _back.Visible) = (true, true);
@@ -108,6 +109,7 @@ public partial class DemoRoot
         _levels.Suspend();
         _worldMap.Terrain.ShapeOnly = _terrain.ShapeOnly;
         _terrain = _worldMap.Terrain;
+        _levelSky?.Terrain = _terrain;
         _worldText.Text = "";
         if (!_worldMap.Open(_world, _progress)) return;
         GoToView(0);

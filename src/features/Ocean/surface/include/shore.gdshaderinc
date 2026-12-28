@@ -2,7 +2,7 @@
 // (Ocean.AddBody), and the wave calm built on it: waves calm in shallow water and in the lee of bodies, enclosed lakes
 // stay quiet. Shore foam is not drawn here: the foam field injects it where crests meet waterlines or break in the
 // shallows (foam_field.glsl). Without a sea floor or bodies everything here reports deep open sea.
-// Expects the shore uniforms declared by the including shader (ocean.gdshader declares them in its "shore" group).
+// Expects the shore uniforms declared by the including shader (water.gdshaderinc declares them in its "shore" group).
 
 uniform sampler2D sea_floor : filter_linear, repeat_disable; // r: water depth (m), g: signed distance to shore (m), b: open sea
 uniform vec4 sea_floor_rect = vec4(0.0); // xy: world xz of the texture's corner; zw: 1 / its world size. z = 0: no sea floor.

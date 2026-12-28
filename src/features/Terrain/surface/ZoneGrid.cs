@@ -4,11 +4,13 @@ namespace Terrain;
 
 /// <summary>
 /// Draws the playable cell grid as one decal per zone, projected straight down onto whatever renders the ground.
-/// Decals only touch render layer 1, so foliage and buildings on other layers stay clean.
+/// Decals only touch the ground (render layer 1) and the grass on it, so trees and buildings stay clean.
 /// </summary>
 internal sealed class ZoneGrid
 {
     const int MaxTexture = 4096;
+    /// <summary>Render layer of the grass blades, besides the foliage's own.</summary>
+    public const uint GrassLayer = 4;
 
     readonly Node3D _parent;
     readonly List<Decal> _decals = [];
@@ -45,7 +47,7 @@ internal sealed class ZoneGrid
                 UpperFade = 0.05f,
                 LowerFade = 0.05f,
                 NormalFade = 0.5f,
-                CullMask = 1,
+                CullMask = 1 | GrassLayer,
             };
             _parent.AddChild(decal);
             _decals.Add(decal);

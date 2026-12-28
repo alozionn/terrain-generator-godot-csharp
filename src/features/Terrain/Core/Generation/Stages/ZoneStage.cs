@@ -81,12 +81,23 @@ public static class ZoneStage
                         || max > hi + ConstraintStage.WindowTolerance) continue;
                     if ((max - min) / cell > zone.MaxSlope) continue;
                     if (zone.TouchesSea && min < 0f) continue;
+                    if (w.Land != null && !Green(w, w.Land, cx, cz)) continue;
                     good.Add((cx, cz));
                 }
             foreach (var (cx, cz) in Largest(good))
                 w.CellZone[cz * w.Cells + cx] = (short)zi;
         }
         w.ZoneIds = ids;
+    }
+
+    /// <summary>Grass grows all over the cell: a painted land's tracks, rock and water are not for building.</summary>
+    static bool Green(WorldData w, PaintedLand land, int cx, int cz)
+    {
+        int side = (int)MathF.Round(w.CellSize / w.SampleSpacing);
+        for (int z = cz * side; z <= (cz + 1) * side; z++)
+            for (int x = cx * side; x <= (cx + 1) * side; x++)
+                if (land.Green[w.Index(x, z)] < 128) return false;
+        return true;
     }
 
     /// <summary>

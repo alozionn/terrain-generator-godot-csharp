@@ -44,6 +44,14 @@ internal sealed class GroundRenderer
         // WHY: a set of procedural colours has flat normals throughout: the flat variant skips its normal maps
         _material.Shader = GD.Load<Shader>(textures.Flat ? "res://src/features/Terrain/surface/ground_flat.gdshader"
             : "res://src/features/Terrain/surface/ground.gdshader");
+        if (w.Land is { } land)
+        {
+            _material.Shader = GD.Load<Shader>("res://src/features/Terrain/surface/ground_painted.gdshader");
+            var paint = Image.CreateFromData(land.Texels, land.Texels, false, Image.Format.Rgb8, land.Colour);
+            paint.GenerateMipmaps();
+            _material.SetShaderParameter("paint", ImageTexture.CreateFromImage(paint));
+            _material.SetShaderParameter("map_size", w.Size);
+        }
         _material.SetShaderParameter("flat_roughness", GroundTextures.ProceduralRoughness);
         _material.SetShaderParameter("albedo_height", textures.AlbedoArray);
         _material.SetShaderParameter("normal_rough", textures.NormalArray);

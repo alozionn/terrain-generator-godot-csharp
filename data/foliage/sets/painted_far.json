@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "painted_far",
+  // Woods beyond a map's edge, out to the hills; it paints its crowns' colour on the ground, so what lies behind the last trees still reads as wood
+  "species": [
+    { "id": "trees", "meshes": ["painted_tree_far"], "density": 2.6, "spacing": 5.6, "footprint": 2.2,
+      "height": [-10, 60], "maxSlope": 45, "scale": [1.0, 1.4], "tilt": 3, "tintJitter": 0.08, "cover": "#3d7a36", "coverArea": 60 }
+  ]
+}

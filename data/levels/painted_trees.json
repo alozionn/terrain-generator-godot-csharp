@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "painted_trees",
+  // harbour_village with the painted trees; same land, so the two compare view by view
+  "seed": 1234,
+  "layout": "twin_peaks",
+  "palette": "meadow_brushed",
+  "size": 200,
+  "sampleSpacing": 0.5,
+  "cellSize": 2.0,
+  "zones": [
+    // the board follows the land: levelled gently, outline wandering, cells buildable where flat enough
+    { "id": "village", "origin": [43, 37], "cells": [30, 30], "height": [1.0, 1.4], "corner": 6, "ragged": 5, "blend": 10 },
+    // the port sits on the south-east coast, a short ramp down from the board's corner
+    { "id": "port",    "origin": [76, 64], "cells": [10, 8],   "height": [0.1, 0.3], "corner": 3, "ragged": 2, "blend": 6, "touchesSea": true,
+      "minBuildable": 0.2 }
+  ],
+  // regional sets (with a climate) each take the Voronoi regions whose climate suits them; "ground" grows everywhere
+  // painted trees in groves; blade grass comes from the palette
+  "foliage": ["calm_ground", "painted_meadow", "painted_heights"],
+  // warmer to the south-east, cooler up the mountains in the north, wetter along the coast
+  "climate": { "temperature": 0.56, "gradient": [0.3, 0.2], "lapse": 0.035, "moisture": 0.42, "coast": 0.2, "coastReach": 25,
+               "noise": 0.12, "moistureNoise": 0.3, "frequency": 0.014 },
+  "regions": { "size": 36, "warp": 20, "blend": 9 },
+  "lighting": "default",
+  "cloudMap": "harbour_village",
+  // Mushrook shelters (2x2) to judge proportions on the board
+  "placements": [
+    { "id": "shelter_a", "scene": "res://assets/buildings/shelter.glb", "cell": [54, 47], "cells": [2, 2] },
+    { "id": "shelter_b", "scene": "res://assets/buildings/shelter.glb", "cell": [58, 47], "cells": [2, 2], "rotation": 90 },
+    { "id": "shelter_c", "scene": "res://assets/buildings/shelter.glb", "cell": [54, 51], "cells": [2, 2], "rotation": 180 }
+  ],
+  // demo cameras (keys 1-9): x, z, yaw, pitch, distance, lift. "board" is the game camera: the one the frame budget is for
+  "views": [
+    { "id": "board", "view": [100, 100, 35, 48, 150] },
+    { "id": "low", "view": [118, 84, 35, 14, 46, 3] },
+    { "id": "close", "view": [118, 84, 35, 8, 20, 4] },
+    { "id": "slope", "view": [80, 60, 0, 20, 50, 3] }
+  ],
+  "ocean": ""
+}

@@ -1,0 +1,13 @@
+{
+  // Flat colour in brush strokes, in the dusk colours of tools/blender/painted.py, with little white on the surface.
+  "kind": "river",
+  "style": "painted",
+  "surface": {
+    "paint_shallow": "#7f9bab",
+    "paint_middle": "#47738c",
+    "paint_deep": "#343b65",
+    "paint_foam": "#c9bccb",
+    "paint_edge": 0.04,
+    "paint_streaks": 0.08
+  }
+}

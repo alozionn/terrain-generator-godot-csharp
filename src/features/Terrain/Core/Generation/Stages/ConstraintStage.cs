@@ -43,6 +43,7 @@ public static class ConstraintStage
         }
         foreach (var p in placements ?? [])
         {
+            if (p.At.Length > 0) continue;
             int ox = p.Cell[0], oz = p.Cell[1];
             if (ox < 0 || oz < 0 || ox + p.Cells[0] > w.Cells || oz + p.Cells[1] > w.Cells)
             {

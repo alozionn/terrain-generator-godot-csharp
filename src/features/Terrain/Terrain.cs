@@ -87,6 +87,8 @@ public partial class Terrain : Node3D
 
     /// <summary>Raised after every successful generate, and on <see cref="Resume"/>.</summary>
     public event Action Generated;
+    /// <summary>Raised whenever a lighting preset was put on <see cref="Sun"/> and <see cref="Environment"/>.</summary>
+    public event Action Lit;
 
     public override void _Ready()
     {
@@ -125,7 +127,9 @@ public partial class Terrain : Node3D
         var lighting = Read<LightingDefinition>($"{DataRoot}/lighting/{lightingId}.json") ?? new LightingDefinition();
 
         var started = Time.GetTicksMsec();
-        var result = LevelGenerator.Generate(level, layout, palette, sets);
+        var land = layout.Land == null ? null
+            : PaintedLand.Parse(layout.Land, FileAccess.GetFileAsBytes($"{DataRoot}/layouts/{level.Layout}.land"));
+        var result = LevelGenerator.Generate(level, layout, palette, sets, land);
         Level = level;
         Layout = layout;
         Palette = palette;
@@ -135,8 +139,8 @@ public partial class Terrain : Node3D
         Zones = result.Zones;
         Placements = result.Placements;
         Ground = GroundMaps.Build(World, palette, _textures.Ids, level.Seed, sets);
-        var occupied = World.CellMask(Placements.Select(p => (p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1])));
-        Foliage = FoliageStage.Run(World, sets, level.Seed, occupied, level.Instances);
+        var occupied = World.CellMask(Placements.Where(p => p.At.Length == 0).Select(p => (p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1])));
+        Foliage = FoliageStage.Run(World, sets, level.Seed, occupied, result.Instances);
         var generated = Time.GetTicksMsec();
         BakeShadows();
         var baked = Time.GetTicksMsec();
@@ -231,7 +235,7 @@ public partial class Terrain : Node3D
         Grass = new GrassField { Name = "Grass" };
         AddChild(Grass);
         Grass.Build(World, GrassMaps.Build(World, Ground, Foliage, paint, _meshes), def);
-        foreach (var p in Placements) SetGrass(new Rect2I(p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1]), 0f);
+        foreach (var p in Placements.Where(p => p.At.Length == 0)) SetGrass(new Rect2I(p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1]), 0f);
     }
 
     /// <summary>How much grass these cells keep, 0..1, from now on: 0 under a building that was just placed, 1 when it goes.</summary>

@@ -1,0 +1,5 @@
+{
+  // Flat colour in brush strokes, in the shader's own daylight colours, with little white on the surface.
+  "kind": "river",
+  "style": "painted"
+}

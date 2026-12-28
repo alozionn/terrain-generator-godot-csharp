@@ -37,8 +37,26 @@ public sealed class GrassDefinition
     public float Dab { get; set; } = 1.4f;
     /// <summary>Multiplies the tips' colour (sRGB): warm reads as sunlit.</summary>
     public string TipTint { get; set; } = "#fff6c8";
+    /// <summary>Broad drifts of colour over the lawn, warm to cool, ground and blades alike; null paints none.</summary>
+    public LawnPatches? Patches { get; set; }
+    /// <summary>How far a tip leans, times the blade's height.</summary>
+    public float Lean { get; set; } = 0.2f;
+    /// <summary>0..1: how far the blades of a tuft lean together, fanned out from its middle and all roughly downwind.</summary>
+    public float Comb { get; set; }
+    /// <summary>0..1: how much tufts differ in size, a few standing well over the rest.</summary>
+    public float Tufts { get; set; }
     /// <summary>0..1: how far tall grass (the sets' grass clumps) turns from the ground's colour to its own.</summary>
     public float TallColor { get; set; } = 0.25f;
     /// <summary>Foliage meshes the blades stand in for, by id; generated grass clumps always are.</summary>
     public List<string> Replaces { get; set; } = [];
+}
+
+/// <summary>A lawn's broad colours: tints (sRGB, times the gain) its warmest and coolest places reach.</summary>
+public sealed class LawnPatches
+{
+    /// <summary>Metres from one patch to the next.</summary>
+    public float Size { get; set; } = 40f;
+    public string Warm { get; set; } = "#ffffff";
+    public string Cool { get; set; } = "#ffffff";
+    public float Gain { get; set; } = 1f;
 }

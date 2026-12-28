@@ -10,8 +10,8 @@ public partial class Terrain
 {
     Image _shadowImage;
     ImageTexture _shadowTexture;
-    // WHY: the environment's own SSAO setting, for presets that leave it alone
-    bool? _sceneSsao;
+    // WHY: the environment as the scene set it up, for what a preset leaves alone
+    Godot.Environment _scene;
 
     /// <summary>Same level and seed, another lighting preset (re-bakes the decor shadows for the new sun).</summary>
     public void SetLighting(string id)
@@ -89,20 +89,55 @@ public partial class Terrain
         if (Environment?.Environment is not { } env) return;
         env.AmbientLightEnergy = l.Sky.AmbientEnergy;
         env.FogLightColor = Hex.ToColor(l.Fog.Color);
-        env.FogDensity = l.Fog.Density;
         var g = l.Grade;
         env.GlowEnabled = g.Glow > 0;
         env.GlowIntensity = g.Glow;
         env.GlowHdrThreshold = g.GlowThreshold;
         env.TonemapExposure = g.Exposure;
-        _sceneSsao ??= env.SsaoEnabled;
-        env.SsaoEnabled = g.Ssao ?? _sceneSsao.Value;
-        env.AdjustmentEnabled = g.Saturation != 1f || g.Contrast != 1f || g.Brightness != 1f;
+        _scene ??= (Godot.Environment)env.Duplicate();
+        env.SsaoEnabled = g.Ssao ?? _scene.SsaoEnabled;
+        env.TonemapMode = g.Linear ? Godot.Environment.ToneMapper.Linear : _scene.TonemapMode;
+        for (int i = 0; i < 7; i++)
+            env.SetGlowLevel(i, g.GlowLevels.Length == 0 ? _scene.GetGlowLevel(i) : i < g.GlowLevels.Length ? g.GlowLevels[i] : 0f);
+        env.AdjustmentEnabled = g.Saturation != 1f || g.Contrast != 1f || g.Brightness != 1f || g.Wash != null;
+        env.AdjustmentColorCorrection = g.Wash == null ? null : WashTable(g.Wash);
+        bool flat = !string.IsNullOrEmpty(l.Sky.Ambient);
+        env.AmbientLightSource = flat ? Godot.Environment.AmbientSource.Color : _scene.AmbientLightSource;
+        env.ReflectedLightSource = flat ? Godot.Environment.ReflectionSource.Disabled : _scene.ReflectedLightSource;
+        if (flat) env.AmbientLightColor = Hex.ToColor(l.Sky.Ambient);
+        bool closes = l.Fog.Reach.Length == 2;
+        env.FogMode = closes ? Godot.Environment.FogModeEnum.Depth : _scene.FogMode;
+        // WHY: setting the mode resets the density
+        env.FogDensity = l.Fog.Density;
+        env.FogAerialPerspective = closes ? 0f : _scene.FogAerialPerspective;
+        if (closes) (env.FogDepthBegin, env.FogDepthEnd, env.FogDepthCurve) = (l.Fog.Reach[0], l.Fog.Reach[1], 1f);
         env.AdjustmentSaturation = g.Saturation;
         env.AdjustmentContrast = g.Contrast;
         env.AdjustmentBrightness = g.Brightness;
         env.Sky ??= new Sky { RadianceSize = Sky.RadianceSizeEnum.Size256 };
         ApplySky(env, l);
+        Lit?.Invoke();
+    }
+
+    /// <summary>The wash as the table of colours the engine looks the finished picture up in.</summary>
+    static ImageTexture3D WashTable(WashDefinition wash)
+    {
+        const int size = 33;
+        var slices = new Godot.Collections.Array<Image>();
+        for (int b = 0; b < size; b++)
+        {
+            var slice = Image.CreateEmpty(size, size, false, Image.Format.Rgb8);
+            for (int g = 0; g < size; g++)
+                for (int r = 0; r < size; r++)
+                {
+                    var c = wash.Apply(new System.Numerics.Vector3(r, g, b) / (size - 1));
+                    slice.SetPixel(r, g, new Color(c.X, c.Y, c.Z));
+                }
+            slices.Add(slice);
+        }
+        var table = new ImageTexture3D();
+        table.Create(Image.Format.Rgb8, size, size, size, false, slices);
+        return table;
     }
 
     /// <summary>

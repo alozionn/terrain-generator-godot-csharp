@@ -45,3 +45,31 @@ between levels, as a general piece here rather than in mushrook-3d.
   are the way down.
 - The first load of the map (about 4 s) holds the main thread behind the fade; generating on a worker would free it.
 - Placeholder art: the traveller is a plain game piece, places are rings and pennants. `WorldMap.Figure` takes a model.
+
+## Painted lands
+
+A layout with `land` takes its ground from a file instead of the generator: `data/layouts/{id}.land` holds heights (float), how
+thick grass grows (byte) and the ground's colours (sRGB, their own finer grid), and `land` lists the plants, stones and models
+standing on it. The level's size and sample spacing must match its `samples`.
+
+- Why: a scene composed and painted in Blender can be brought over as it is. Grass still grows in the engine, in the ground's colours.
+- The whole land is lifted above 0, so no sea shows. Zones and cells work as on any other land.
+- A placement with `at` (metres) stands free of the cells and may carry a `light`. Material names pick shaders: `Glow_*`, `Petals_*` (`PaintedModel`); `Water_*` becomes the ocean's inland water in a look of `data/water` (`DemoRoot.Water`).
+- A lighting preset with `sky.ambient` lights a level with one flat colour; `LevelSky` then hides the volumetric sky, whose sun would win,
+  unless the preset names a sky (`sky.volumetric`): that one only shows, and the preset keeps lighting the level.
+- `surround` works for a painted land too: the wood goes on past the map (`painted_far`). Its ground is the palette's, not the
+  painting, so the band's `tint` brings it near the painted edge. Its trees are entries of their own (`*_far`) that turn into pictures sooner.
+- Trees on the map keep `lightBeyond` 45: at 20 the board view cost 40% less, but crowns turned into soft pictures 30 m from the camera.
+- Drawn at 1.25 times the size, not 1.5 (2026-12-28): side by side at full size no difference showed; about a third less GPU time.
+- Smooth edges come from supersampling: with MSAA, single pixels came out black or infinitely bright (glow made one a white ball). Cause not found.
+- Open: several zones joined by forced roads are an idea only; nothing here rules them out.
+- A zone on a painted land counts only cells that grass covers wholly, so tracks, rock and water stay free without listing them;
+  `"level": 0` keeps the ground as painted. The cell grid is drawn on the grass as well as the ground.
+- Levels belong to the game that plays them, so this repo has only `painted_sample`, small and neutral, to try and test all of this on
+  (2026-12-28).
+
+## Water that comes with a model (2026-12-28)
+
+- `data/water/*.json` are the looks: `storybook` (chosen for a brook at dusk; its values are written out and stay as they are),
+  `storybook_day`, `painted`, `painted_dusk`. A model's `Water_Day` surface gets `storybook_day`, any other `Water_*` gets `storybook`.
+- `--water <look>`, `--sea-style painted`, `--reflections 0..4` or F1, "Water" show the others. New looks are added, never blended in.

@@ -170,6 +170,31 @@ public sealed class PlacementDefinition
     /// its facing. The planner turns it into <see cref="Cell"/>; level placements leave it empty.
     /// </summary>
     public float[] Offset { get; set; } = [];
+    /// <summary>
+    /// Metres (x, z) for the model's origin, in place of a footprint of cells: it stands free of the grid, at its own size
+    /// times <see cref="Scale"/>. Empty stands it on its cells.
+    /// </summary>
+    public float[] At { get; set; } = [];
+    public float Scale { get; set; } = 1f;
+    /// <summary>A light the model carries; null for none.</summary>
+    public LampDefinition Light { get; set; }
+}
+
+/// <summary>A light on a placed model (a window, a lantern, a fire), falling off with the square of the distance.</summary>
+public sealed class LampDefinition
+{
+    /// <summary>x, y, z in the model's own units.</summary>
+    public float[] At { get; set; } = [0f, 1f, 0f];
+    public string Color { get; set; } = "#ffd9a0";
+    public float Energy { get; set; } = 1f;
+    /// <summary>Metres at which it has faded to nothing.</summary>
+    public float Range { get; set; } = 8f;
+    /// <summary>Metres across: a larger light's shadows are softer.</summary>
+    public float Size { get; set; }
+    /// <summary>Casts realtime shadows: costly, for one or two in a level.</summary>
+    public bool Shadow { get; set; }
+    /// <summary>0..1: how much it flickers, as a fire does.</summary>
+    public float Flicker { get; set; }
 }
 
 /// <summary>
@@ -218,6 +243,8 @@ public sealed class LayoutDefinition
     public GraphDefinition Graph { get; set; }
     /// <summary>Rivers at sea level, turned with the graph.</summary>
     public List<RiverDefinition> Rivers { get; set; } = [];
+    /// <summary>Ground modelled and painted elsewhere, in place of everything above; null generates it.</summary>
+    public LandDefinition Land { get; set; }
     /// <summary>Land beyond the map, for a layout without a coast all round; null leaves open sea.</summary>
     public SurroundDefinition Surround { get; set; }
 }
