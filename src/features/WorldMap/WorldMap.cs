@@ -24,22 +24,27 @@ public partial class WorldMap : Node3D
 
     /// <summary>Raised when the player goes into a level that is open or cleared.</summary>
     public event Action<WorldNodeDefinition> Entered;
+    /// <summary>Raised when a walk to a point starts, as after a click: that point, in world space.</summary>
+    public event Action<Vector3> Headed;
 
     readonly Dictionary<string, WorldMarker> _markers = [];
-    // WHY: corners still to walk to after a click, the next one first
-    readonly Queue<Plane2> _way = new();
     // WHY: kept when the land doesn't fit the map, so the next seed is tried; null while Open itself makes the land
     (WorldMapDefinition Map, WorldProgress Progress)? _asked;
     WorldMapDefinition _map;
     WorldJourney _journey;
-    WorldGround _ground;
     Node3D _figure;
     Plane2 _at, _velocity;
     float _walked;
+    // WHY: the one of Way that is walked to next
+    int _corner;
 
     /// <summary>The place the traveller stands at, whose level can be entered if it isn't locked; null out on the land.</summary>
     public WorldNodeDefinition Near { get; private set; }
-    public bool Walking => _way.Count > 0 || _velocity != default;
+    /// <summary>The corners of the clicked way being walked, its start first; empty when standing or steered by hand.</summary>
+    public IReadOnlyList<Plane2> Way { get; private set; } = [];
+    /// <summary>What can be walked on, in this node's space; null while the map is put away.</summary>
+    public WorldGround Ground { get; private set; }
+    public bool Walking => Way.Count > 0 || _velocity != default;
     /// <summary>Where the traveller is now, in world space.</summary>
     public Vector3 Traveller => _figure?.GlobalPosition ?? GlobalPosition;
     public bool IsOpen => _map != null;
@@ -63,9 +68,9 @@ public partial class WorldMap : Node3D
         if (Terrain.Level?.Id == map.Level) Terrain.Resume();
         else Terrain.LoadLevel($"{Terrain.DataRoot}/levels/{map.Level}.json");
         _asked = (map, progress);
-        _ground = Terrain.World == null ? null : new WorldGround(Terrain.World, Terrain.Placements);
+        Ground = Terrain.World == null ? null : new WorldGround(Terrain.World, Terrain.Placements);
         var plan = Terrain.World?.Plan;
-        var issues = WorldJourney.Check(map, plan, _ground);
+        var issues = WorldJourney.Check(map, plan, Ground);
         foreach (var issue in issues) GD.PushError($"[WorldMap] {issue}");
         if (issues.Count > 0) return false;
         (_map, _journey) = (map, new WorldJourney(map, plan, progress));
@@ -73,14 +78,14 @@ public partial class WorldMap : Node3D
         {
             var marker = new WorldMarker
             {
-                Name = $"Marker_{node.Place}", Title = node.Name, Position = _ground.Stand(plan.Place(node.Place).Centre).ToGodot(),
+                Name = $"Marker_{node.Place}", Title = node.Name, Position = Ground.Stand(plan.Place(node.Place).Centre).ToGodot(),
             };
             AddChild(marker);
             _markers[node.Place] = marker;
         }
         AddChild(_figure = Figure?.Instantiate<Node3D>() ?? GamePiece.Build());
-        _at = progress.At is [var x, var z] && _ground.Walkable(new(x, z)) ? new(x, z) : plan.Place(map.Start).Centre;
-        _figure.Position = _ground.Stand(_at).ToGodot();
+        _at = progress.At is [var x, var z] && Ground.Walkable(new(x, z)) ? new(x, z) : plan.Place(map.Start).Centre;
+        _figure.Position = Ground.Stand(_at).ToGodot();
         progress.At = [_at.X, _at.Y];
         Near = _journey.At(_at);
         ShowMarkers();
@@ -98,9 +103,9 @@ public partial class WorldMap : Node3D
     {
         foreach (var child in GetChildren()) child.QueueFree();
         _markers.Clear();
-        _way.Clear();
+        Way = [];
         _velocity = default;
-        (_asked, _map, _journey, _ground, _figure, Near) = (null, null, null, null, null, null);
+        (_asked, _map, _journey, Ground, _figure, Near) = (null, null, null, null, null, null);
     }
 
     /// <summary>Walks to a point of the map, or as near as one can get on foot.</summary>
@@ -108,8 +113,8 @@ public partial class WorldMap : Node3D
     {
         if (_map == null) return;
         var to = ToLocal(point);
-        _way.Clear();
-        foreach (var corner in _ground.Way(_at, new(to.X, to.Z)).Skip(1)) _way.Enqueue(corner);
+        (Way, _corner) = (Ground.Way(_at, new(to.X, to.Z)), 1);
+        Headed?.Invoke(point);
     }
 
     /// <summary>Goes into the level of the place the traveller stands at.</summary>
@@ -131,14 +136,14 @@ public partial class WorldMap : Node3D
         if (_map == null) return;
         float dt = (float)delta;
         var held = Held();
-        if (held != default) _way.Clear();
-        var next = _way.Count > 0 ? Follow(dt) : Steer(held, dt);
+        if (held != default) Way = [];
+        var next = Way.Count > 0 ? Follow(dt) : Steer(held, dt);
         _walked += Plane2.Distance(_at, next);
         var stride = next - _at;
         bool moved = stride != default;
         _at = next;
         // WHY: a hop per step, so the piece reads as walking and not as sliding
-        var foot = _ground.Stand(_at).ToGodot() + Vector3.Up * (moved ? Mathf.Abs(Mathf.Sin(_walked * 0.7f)) * 0.6f : 0f);
+        var foot = Ground.Stand(_at).ToGodot() + Vector3.Up * (moved ? Mathf.Abs(Mathf.Sin(_walked * 0.7f)) * 0.6f : 0f);
         foot.Y = Mathf.Lerp(_figure.Position.Y, foot.Y, 1f - Mathf.Exp(-20f * dt));
         _figure.Position = foot;
         if (!moved) return;
@@ -165,7 +170,7 @@ public partial class WorldMap : Node3D
     {
         _velocity = Plane2.Lerp(_velocity, held, 1f - MathF.Exp(-14f * dt));
         if (held == default && _velocity.LengthSquared() < 1f) _velocity = default;
-        return _ground.Step(_at, _velocity, _velocity.Length() * dt);
+        return Ground.Step(_at, _velocity, _velocity.Length() * dt);
     }
 
     /// <summary>On along the clicked way, from corner to corner.</summary>
@@ -174,14 +179,16 @@ public partial class WorldMap : Node3D
         // WHY: exactly on its lines, which are known to be free; momentum would swing it off them into a wall
         var at = _at;
         float left = Speed * dt;
-        while (left > 0f && _way.TryPeek(out var corner))
+        while (left > 0f && _corner < Way.Count)
         {
+            var corner = Way[_corner];
             float far = Plane2.Distance(at, corner);
             if (far > 1e-4f) _velocity = (corner - at) / far * Speed;
-            at = far <= left ? _way.Dequeue() : at + (corner - at) * (left / far);
+            at = far <= left ? corner : at + (corner - at) * (left / far);
+            if (far <= left) _corner++;
             left -= far;
         }
-        if (_way.Count == 0) _velocity = default;
+        if (_corner >= Way.Count) (Way, _velocity) = ([], default);
         return at;
     }
 

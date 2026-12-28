@@ -28,7 +28,7 @@ public partial class Terrain : Node3D
     ZoneGrid _grid;
     FoliageMeshSetDefinition _meshes;
     Placements _placements;
-    bool _reloadMeshes;
+    bool _reloadMeshes, _making;
     ShaderMaterial _shapeMaterial;
     // WHY: a layout handed to Apply instead of the level's file (the layout editor's unsaved one); rerolls keep it
     LayoutDefinition _layoutOverride;
@@ -100,7 +100,19 @@ public partial class Terrain : Node3D
     /// <summary>Generates and redraws everything for this level, where the node stands now: place it first.</summary>
     /// <param name="layout">Use this layout instead of reading the level's layout file (and keep using it for rerolls
     /// and palette changes until the next level without one).</param>
-    public void Apply(LevelDefinition level, LayoutDefinition layout = null)
+    public void Apply(LevelDefinition level, LayoutDefinition layout = null) =>
+        Make(level, layout, new Pace()).GetAwaiter().GetResult();
+
+    /// <summary><see cref="Apply"/> while the game goes on drawing; cover the scene, which shows the land half made.</summary>
+    public async Task ApplyAsync(LevelDefinition level, LayoutDefinition layout = null)
+    {
+        if (_making) throw new InvalidOperationException("this terrain is still making a land");
+        _making = true;
+        try { await Make(level, layout, new Pace(GetTree())); }
+        finally { _making = false; }
+    }
+
+    async Task Make(LevelDefinition level, LayoutDefinition layout, Pace pace)
     {
         if (level == null) return;
         _layoutOverride = layout;
@@ -117,7 +129,7 @@ public partial class Terrain : Node3D
             _ground ??= new GroundRenderer(this);
             _foliage ??= new FoliageInstancer(this);
             _meshes = Read<FoliageMeshSetDefinition>($"{DataRoot}/foliage/meshes.json") ?? new FoliageMeshSetDefinition();
-            _foliage.LoadMeshes(_meshes, VersionScale);
+            await _foliage.LoadMeshes(_meshes, VersionScale, pace);
         }
         _reloadMeshes = false;
         var sets = new List<FoliageSetDefinition>();
@@ -129,7 +141,11 @@ public partial class Terrain : Node3D
         var started = Time.GetTicksMsec();
         var land = layout.Land == null ? null
             : PaintedLand.Parse(layout.Land, FileAccess.GetFileAsBytes($"{DataRoot}/layouts/{level.Layout}.land"));
-        var result = LevelGenerator.Generate(level, layout, palette, sets, land);
+        var result = await pace.Work(() => LevelGenerator.Generate(level, layout, palette, sets, land));
+        var painted = await pace.Work(() => GroundMaps.Build(result.World, palette, _textures.Ids, level.Seed, sets));
+        var occupied = result.World.CellMask(result.Placements.Where(p => p.At.Length == 0)
+            .Select(p => (p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1])));
+        var grown = await pace.Work(() => FoliageStage.Run(result.World, sets, level.Seed, occupied, result.Instances));
         Level = level;
         Layout = layout;
         Palette = palette;
@@ -138,27 +154,31 @@ public partial class Terrain : Node3D
         Issues = result.Issues;
         Zones = result.Zones;
         Placements = result.Placements;
-        Ground = GroundMaps.Build(World, palette, _textures.Ids, level.Seed, sets);
-        var occupied = World.CellMask(Placements.Where(p => p.At.Length == 0).Select(p => (p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1])));
-        Foliage = FoliageStage.Run(World, sets, level.Seed, occupied, result.Instances);
+        Ground = painted;
+        Foliage = grown;
         var generated = Time.GetTicksMsec();
-        BakeShadows();
+        await BakeShadows(pace);
         var baked = Time.GetTicksMsec();
 
         // WHY: headless and the Compatibility renderer have no compute: the clumps stay
         var grass = BladeGrass && RenderingServer.GetRenderingDevice() != null ? palette.Grass : null;
         bool[] grows = [.. _textures.Ids.OrderBy(t => t.Value).Select(t => palette.Grass?.Textures.Contains(t.Key) == true)];
-        var board = new PlayableField(World, level.Seed);
+        var board = await pace.Work(() => new PlayableField(World, level.Seed));
         var sun = new LawnLight(lighting.Sun.ToSun(), level.Seed, [.. Enumerable.Range(0, grows.Length).Where(i => grows[i])], board);
-        float[] lift = palette.Grass == null ? [] : LawnPaint.Apply(World, Ground, Foliage, palette.Grass, sun);
-        _ground.Build(World, Ground, _textures, Foliage);
-        _foliage.Build(WithBeyond(level.Seed), HiddenFoliage, grass == null ? null : GrassMaps.Replaced(grass, _meshes));
+        float[] lift = palette.Grass == null ? []
+            : await pace.Work(() => LawnPaint.Apply(World, Ground, Foliage, palette.Grass, sun));
+        await _ground.Build(World, Ground, _textures, pace, Foliage);
+        var plants = await WithBeyond(level.Seed, pace);
+        await _foliage.Build(plants, pace, HiddenFoliage, grass == null ? null : GrassMaps.Replaced(grass, _meshes));
         FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
-        GrowGrass(grass, grass == null ? null : new GrassPaint(grows, _textures.AverageColours(), lift, board, grass, level.Seed));
+        await pace.Breathe();
+        var blades = grass == null ? null : new GrassPaint(grows, _textures.AverageColours(), lift, board, grass, level.Seed);
+        await GrowGrass(grass, blades, pace);
+        await pace.Breathe();
         _grid ??= new ZoneGrid(this);
         _grid.Build(World, Zones);
         _placements ??= new Placements(this);
-        _placements.Build(World, Placements);
+        await _placements.Build(World, Placements, pace);
         ShowShape();
         (Visible, ProcessMode) = (true, ProcessModeEnum.Inherit);
         ApplyLighting();
@@ -207,40 +227,6 @@ public partial class Terrain : Node3D
         ApplyLighting();
         Generated?.Invoke();
     }
-
-    /// <summary>Draws the land beyond the map, if any; returns the map's plants with that land's added.</summary>
-    FoliageResult WithBeyond(uint seed)
-    {
-        _beyond?.Clear();
-        if (World.Surround is not { } ring) return Foliage;
-        var sets = Layout.Surround.Foliage.Select(id => Read<FoliageSetDefinition>($"{DataRoot}/foliage/sets/{id}.json"))
-            .Where(s => s != null).ToList();
-        var plants = SurroundStage.Plant(ring, Layout.Surround, sets, seed);
-        var paint = GroundMaps.Build(ring, Palette, _textures.Ids, seed);
-        SurroundStage.Match(ring, paint, World, Ground, (plants, Foliage));
-        _beyond ??= new GroundRenderer(this) { Collides = false };
-        _beyond.Build(ring, paint, _textures, plants);
-        // WHY: a list of its own: Foliage stays the map's plants, which a game edits and the shadow bake reads
-        var all = new FoliageResult();
-        foreach (var (mesh, list) in Foliage.ByMesh.Concat(plants.ByMesh))
-            all.ByMesh[mesh] = [.. all.ByMesh.GetValueOrDefault(mesh, []), .. list];
-        return all;
-    }
-
-    void GrowGrass(GrassDefinition def, GrassPaint paint)
-    {
-        Grass?.QueueFree();
-        Grass = null;
-        if (def == null) return;
-        Grass = new GrassField { Name = "Grass" };
-        AddChild(Grass);
-        Grass.Build(World, GrassMaps.Build(World, Ground, Foliage, paint, _meshes), def);
-        foreach (var p in Placements.Where(p => p.At.Length == 0)) SetGrass(new Rect2I(p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1]), 0f);
-    }
-
-    /// <summary>How much grass these cells keep, 0..1, from now on: 0 under a building that was just placed, 1 when it goes.</summary>
-    public void SetGrass(Rect2I cells, float amount) =>
-        Grass?.SetOpen(new Rect2((Vector2)cells.Position * World.CellSize, (Vector2)cells.Size * World.CellSize), amount);
 
     /// <summary>Same level, new seed.</summary>
     public void Reroll(uint seed)

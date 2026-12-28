@@ -20,7 +20,7 @@ public partial class Terrain
         Level.Lighting = id;
         Lighting = lighting;
         var started = Time.GetTicksMsec();
-        BakeShadows();
+        BakeShadows(new Pace()).GetAwaiter().GetResult();
         ApplyLighting();
         GD.Print($"[Terrain] lighting '{id}', shadow bake {Time.GetTicksMsec() - started} ms");
     }
@@ -40,13 +40,14 @@ public partial class Terrain
         _shadowTexture.Update(_shadowImage);
     }
 
-    void BakeShadows()
+    async Task BakeShadows(Pace pace)
     {
         var sun = Lighting.Sun.ToSun();
         var bake = Lighting.Bake;
-        Shadows = ShadowBake.Bake(World, Foliage, _foliage.Proxies, sun, MathF.Max(0.1f, bake.Texel),
-            Math.Max(0, bake.Blur), bake.Softness);
-        _shadowImage = Image.CreateFromData(Shadows.Size, Shadows.Size, false, Image.Format.R8, ShadowBytes(Shadows));
+        Shadows = await pace.Work(() => ShadowBake.Bake(World, Foliage, _foliage.Proxies, sun, MathF.Max(0.1f, bake.Texel),
+            Math.Max(0, bake.Blur), bake.Softness));
+        byte[] texels = await pace.Work(() => ShadowBytes(Shadows));
+        _shadowImage = Image.CreateFromData(Shadows.Size, Shadows.Size, false, Image.Format.R8, texels);
         if (_shadowTexture == null || _shadowTexture.GetWidth() != Shadows.Size)
             _shadowTexture = ImageTexture.CreateFromImage(_shadowImage);
         else _shadowTexture.Update(_shadowImage);
