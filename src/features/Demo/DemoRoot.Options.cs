@@ -71,9 +71,11 @@ public partial class DemoRoot
         };
         var detail = DistanceOptions(sun);
         var sky = SkyOptions();
-        _parameters.AddRange(scene.Concat(sky).Concat(field).Concat(render).Concat(detail));
+        var water = WaterOptions();
+        _parameters.AddRange(scene.Concat(sky).Concat(water).Concat(field).Concat(render).Concat(detail));
         _panel.Show([
-            new ParameterSet("Scene", scene), new ParameterSet("Sky", sky), new ParameterSet("Wind and field", field),
+            new ParameterSet("Scene", scene), new ParameterSet("Sky", sky), new ParameterSet("Water", water),
+            new ParameterSet("Wind and field", field),
             new ParameterSet("Render", render), new ParameterSet("Distance switches", detail),
         ]);
     }

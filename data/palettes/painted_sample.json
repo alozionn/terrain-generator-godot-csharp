@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "painted_sample",
+  // the ground is painted (data/layouts/painted_sample.land): this only says what grows on it and tints the land beyond
+  "textures": "flat",
+  "bands": [ { "name": "meadow", "from": -100, "color": "#86c255", "tex": "grass", "tint": "#6fa39c" } ],
+  "grass": { "height": 0.36, "width": 0.06, "spacing": 0.09, "near": 34, "tipLight": 1.35, "tipTint": "#ffffff", "rootShade": 0.05,
+             "moundSize": 0, "dab": 0.3, "lean": 0.6, "comb": 0.8, "tufts": 0.8 }
+}

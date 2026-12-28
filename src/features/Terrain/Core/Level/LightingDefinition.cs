@@ -33,8 +33,33 @@ public sealed class GradeDefinition
     /// prepass, which makes every layer of cut-out leaves cost more there: off for levels that are mostly woods.
     /// </summary>
     public bool? Ssao { get; set; }
+    /// <summary>Colours as they are, without the filmic curve: for a picture graded by its paint and <see cref="Wash"/>.</summary>
+    public bool Linear { get; set; }
+    /// <summary>Glow per blur size, finest first (up to 7); empty leaves the scene's.</summary>
+    public float[] GlowLevels { get; set; } = [];
+    /// <summary>Washes the picture toward one mood, warm lights kept; null for none.</summary>
+    public WashDefinition Wash { get; set; }
     /// <summary>Tonemap exposure.</summary>
     public float Exposure { get; set; } = 1f;
+}
+
+/// <summary>
+/// A colour wash (day to night): each colour moves toward its own brightness times the gain plus the lift (r, g, b on the
+/// finished sRGB picture), except warm ones, so windows and fires keep their colour in the blue.
+/// </summary>
+public sealed class WashDefinition
+{
+    /// <summary>0..1: how far colours move.</summary>
+    public float Amount { get; set; }
+    public float[] Gain { get; set; } = [1f, 1f, 1f];
+    public float[] Lift { get; set; } = [0f, 0f, 0f];
+
+    public Vector3 Apply(Vector3 c)
+    {
+        float light = Vector3.Dot(c, new Vector3(0.25f, 0.6f, 0.15f)), warm = Maths.SmoothStep(0f, 0.25f, c.X - c.Z);
+        var washed = light * new Vector3(Gain[0], Gain[1], Gain[2]) + new Vector3(Lift[0], Lift[1], Lift[2]);
+        return Vector3.Clamp(Vector3.Lerp(c, washed, Amount * (1f - warm)), Vector3.Zero, Vector3.One);
+    }
 }
 
 public sealed class SunDefinition
@@ -83,6 +108,8 @@ public sealed class SkyDefinition
     /// bounces back). Empty keeps the scene's own.
     /// </summary>
     public string Ground { get; set; } = "";
+    /// <summary>One colour of light from all round in place of the sky's own; empty takes the sky's.</summary>
+    public string Ambient { get; set; } = "";
     /// <summary>Sky light on everything in shade.</summary>
     public float AmbientEnergy { get; set; } = 1f;
     /// <summary>
@@ -90,6 +117,10 @@ public sealed class SkyDefinition
     /// procedural sky.
     /// </summary>
     public CloudsDefinition Clouds { get; set; }
+    /// <summary>A volumetric sky (data/skies) for the scene's Skyscape to show; the terrain itself leaves it alone.</summary>
+    public string Volumetric { get; set; } = "";
+    /// <summary>Its clouds' style (features/Sky/presets/clouds); empty takes the scene's.</summary>
+    public string CloudStyle { get; set; } = "";
 }
 
 /// <summary>Painted clouds (sky_painted.gdshader): flat-shaded cumulus and high wisps. They don't move.</summary>
@@ -113,6 +144,11 @@ public sealed class FogDefinition
 {
     public string Color { get; set; } = "#b3cce6";
     public float Density { get; set; } = 0.0003f;
+    /// <summary>
+    /// [from, to] metres from the camera over which the fog closes in, up to <see cref="Density"/> as a share, in its own
+    /// colour; empty thickens evenly with distance and takes on the sky's.
+    /// </summary>
+    public float[] Reach { get; set; } = [];
 }
 
 public sealed class ShadowBakeDefinition

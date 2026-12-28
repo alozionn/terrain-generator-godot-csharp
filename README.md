@@ -14,9 +14,11 @@ before main).
 - `data/` – levels, layouts, palettes, lighting presets, ground texture set, foliage meshes and sets (biomes). Everything a level is made of.
 - `assets/` – ground textures, Mushrook's shelter, the nature pack, generated trees (`assets/trees/`).
 - `src/features/Ocean/` – the FFT ocean, a copy of the renderer folder from [Tech_ocean](https://github.com/alozionn/ocean-renderer-godot-csharp) at the commit in `vendor.json` (`./vendor.ps1 ocean` updates it; `src/features/Ocean/VENDOR.txt` records it). Don't edit it here; ocean changes belong in that repo. The demo hands it the terrain heights as its sea floor, so the waves calm, surf runs and the shallows tint around the island.
+- **Water that comes with a model**: a mesh whose only material is named `Water_*` (the stream of `painted_sample`) is not dressed by the terrain, which doesn't know the ocean. A consumer swaps it for an `Ocean.InlandWater` with a look of `data/water` after `Generated`, as `DemoRoot.Water.cs` does; until then it shows its plain grey import material.
 - `src/features/Demo/` – orbit camera demo: R reroll, P palette, L lighting, G grid, RMB orbit, MMB pan, wheel zoom, F3 cycles the FPS readout. `main.tscn` is the harbour village; `islet.tscn` is a small island after the concept sketch (house on a raised yard, sea stack in the shallows, pontoon with a boat, a calmer sea in `data/ocean_islet.json`). Placements with `"elevation"` sit at that height (0 = sea level) instead of on the ground, and a placement's `"water"` list (circles, boxes, hulls in model units) tells the demo where the model meets the water: they become the ocean's water bodies, so the rock, the pontoon piles and the boat get waterline foam and a calm lee like the island does, and a placement with a `hull` rides the swell (the ocean's own `Ocean.Floater`: heave, pitch and roll fitted to `SampleWater` over the hull's footprint); a layout's `"shelf"` sets how far out the sea bed drops to open-sea depth.
 - `src/features/Terrain/grass/` – the grass field: blades placed on the GPU (`GrassField`, `grass_place.glsl`, `grass_field.gdshader`) wherever a palette with a `grass` block shows grassy ground, in drifts if it sets `clusters`. `Terrain.SetGrass(cells, amount)` clears or regrows it at runtime, e.g. under a building a game places. `Terrain.FoliageMesh(id)` hands a game the same swaying, coloured mesh the island uses, for trees it owns. A palette without the block keeps the foliage sets' grass clumps.
 - `src/dev/` – the layout editor (`layout_editor.tscn`, `src/dev/editor/`), headless stage capture, renderer perf probe, Terrain3D comparison bridge. Not in Ship builds.
+- `src/features/Demo/painted_sample.tscn` opens a small land painted in Blender, with nothing over it (H brings the panel back, 1, 2 and 3 are its cameras, right drag orbits, G shows the building cells). It draws at 1.25 times the size a side and shrinks it (`Supersampling`, `--supersampling x`), which costs about 40% more than drawing it plainly.
 - `tools/` – `check.ps1`, `perf_check.ps1` (board timings) and the Blender generators for trees, rocks and the pontoon (`tools/blender/`).
 
 ## Running
@@ -49,7 +51,7 @@ The layout editor: the layout graph over the ground the seed makes of it. Drag p
 godot --path . -- --shot C:/temp/shot.png --view 94,98,30,38,30
 ```
 
-Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nofoliage` (to review the ground paint), `--shape` (the bare land under a plain grid, 1 m lines and a stronger one every 10 m; B in the demo), `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`.
+Demo flags: `--shot out.png` (settles 3 s, averages frame time over 3 s, saves, quits), `--view x,z,yaw,pitch,distance`, `--level path`, `--palette id`, `--lighting id`, `--nogrid`, `--nofoliage` (to review the ground paint), `--shape` (the bare land under a plain grid, 1 m lines and a stronger one every 10 m; B in the demo), `--nossao`, `--noshadow`, `--nofog`, `--nodebugmenu`, `--water look` (a file of `data/water`: `storybook`, `storybook_day`, `painted`, `painted_dusk`), `--sea-style natural|painted`, `--reflections 0..4` (every water).
 
 ```bash
 godot --path . res://src/dev/perf_probe.tscn -- --mode ground_foliage --view 94,98,30,38,30 --splits 2 --shadowdist 250
@@ -80,10 +82,12 @@ The demo's sky is the volumetric one from `godot_tech/sky` (https://github.com/a
 
 `<godot>` is the Godot executable from `local.settings.json`.
 
-**Placing clouds (cloud maps).** A level can name a painted cloud map with `"cloudMap": "id"`: its own layer, kept apart from the ground layout, that the terrain ignores and the demo hands to the sky. The map is `data/cloudmaps/<id>.json` plus an image beside it; the sky's README says what the colours mean. One map can cover many levels (an island chain on one 60 km map, each level naming it) or each level its own. Clouds you see from the board are 5 to 30 km out, so a map is tens of kilometres across even for a 200 m level; at 1024 pixels over 40 km a pixel is 39 m. `harbour_village` ships an example.
+**A level's own sky.** A lighting preset names one with `"sky": { "volumetric": "id", "cloudStyle": "id" }`: `data/skies/<id>.json` is a sky preset like the sky's own, `cloudStyle` one of the sky's cloud styles. The preset still lights the level, so a new sky never changes the ground's colours; a sky with a `sunYaw` and `sunElevation` has a sun of its own that lights only the clouds (a sunset behind a moonlit scene). The `LevelSky` node (`src/features/LevelSky/`) hands sky and cloud map to the scene's `Skyscape` on the terrain's `Lit` event, and gives the scene's sky back on a level without one. After changing the sky's settings yourself, call `PickSun()`; with several terrains, set `LevelSky.Terrain` to the one on show. A game that vendors both copies it: put it in the scene after both and point `Terrain` and `Sky` at the two nodes. `painted_sample` uses it.
+
+**Placing clouds (cloud maps).** A level can name a painted cloud map with `"cloudMap": "id"`: its own layer, kept apart from the ground layout, that the terrain ignores and `LevelSky` hands to the sky. The map is `data/cloudmaps/<id>.json` plus an image beside it; the sky's README says what the colours mean. One map can cover many levels (an island chain on one 60 km map, each level naming it) or each level its own. Clouds you see from the board are 5 to 30 km out, so a map is tens of kilometres across even for a 200 m level; at 1024 pixels over 40 km a pixel is 39 m. `harbour_village` ships an example.
 
 - **Flags.**
-  - `--sky id` picks a preset; `--sky off` restores the level's own sky.
+  - `--sky id` picks a preset; `--sky off` hides the volumetric sky and shows the plain one of the lighting preset.
   - `--clouds id` picks a cloud style.
   - `--cloudmap id` lays a painted cloud map over the world in place of the level's; `--cloudmap off` shows none.
   - `--fly x,y,z,yaw,pitch` starts in the fly camera at that position. y is the height in metres.
@@ -164,6 +168,8 @@ godot --path . --resolution 1920x1080 -- --world realm --tour C:/temp/tour
 - `assets/skies/`: Poly Haven "evening road 01" (CC0) and Screaming Brain Studios "Cloudy Skyboxes" 07 and 03 (CC0), copied from Tech_ocean; see `assets/skies/README.md`.
 - `assets/buildings/`: Mushrook's shelter model.
 - `assets/trees/`: generated by `tools/blender/make_tree.py` (Blender 5.2, headless): `blender -b --factory-startup --python tools/blender/make_tree.py -- --out assets/trees/round_tree_1.gltf --seed 1`.
+- `assets/trees/painted_tree.glb`: the painted tree, by `tools/blender/make_painted_tree.py` (Blender 5.2, headless): `blender -b --factory-startup --python tools/blender/make_painted_tree.py -- --light day --out assets/trees`. Cut-out sprays of small leaves over the crown's masses, light and dark per vertex, bark painted into a texture. Shown in the level `painted_trees`; an experiment, no other level uses it.
+- `assets/painted_sample/`, `data/layouts/painted_sample.json` and `.land`: a small land modelled and painted in Blender and exported as it is by `blender -b --factory-startup --python tools/blender/painted_sample.py -- --out .scratch/target --export .`. Import once afterwards. `tools/blender/game_level.py` does the export and serves any scene built with `painted.py`; a game keeps its own levels and their scripts in its own repo.
 - `assets/props/pontoon.glb`: generated by `tools/blender/make_pontoon.py` (same way, `--out assets/props/pontoon.glb --length 12`); `assets/props/sea_stack.glb` by `tools/blender/make_rock.py` (`--out assets/props/sea_stack.glb --height 14 --seed 3`).
 - `assets/kenney_nature/`: Nature Kit by Kenney (https://www.kenney.nl), CC0 (`assets/kenney_nature/LICENSE.txt`), 45 of its models, used by the `kenney_*` foliage sets, which both levels use. Their flat material colours are remapped by the `kenney` colour scheme in `data/foliage/meshes.json`.
 - `assets/boats/`: Pirate Kit 2.1 by Kenney (https://www.kenney.nl), CC0, copied from the ocean repo's demo.
@@ -197,8 +203,8 @@ The repo moved onto the shared standard (December 2026). What a consumer that co
   `field_map`, `field_map_rect`, `field_gust_map`, `wind_direction`, `wind_speed`, `gust_scale`, `field_dry`,
   `field_tall`). Without them the grass and ground shaders don't compile.
 - Sky: `src/features/Sky/` is vendored here for the demo only. A consumer that wants it vendors it from
-  `godot-sky-tech` itself and adds a `Skyscape` node; `cloudMap` in a level does nothing until the game hands it over
-  (`Skyscape.SetCloudMap`).
+  `godot-sky-tech` itself and adds a `Skyscape` node; `cloudMap` in a level and `volumetric` in a lighting preset do nothing
+  without the `LevelSky` node.
 
 ## Export notes
 
@@ -219,7 +225,7 @@ godot --path . -- --level res://data/levels/hollow.json
 godot --path . -- --level res://data/levels/ember_crescent.json
 ```
 
-Keys 1-9 jump to the level's cameras (`"views"` in the level file: x, z, yaw, pitch, distance, lift; read by the demo only), H hides the text. WASD moves the focus. `--shots dir` saves a frame of every view and quits; `--view id` starts at one. `--perf` prints the GPU and CPU render time at every view (and the instance count per foliage mesh) and quits; `--skip a,b` leaves out foliage meshes whose id starts with one of these, to see what each costs. `--clumps` draws the foliage sets' grass clumps instead of the grass field, to compare the two. F1 opens the options panel (`src/features/Demo/DemoRoot.Options.cs`, on the parameter panel copied from the ocean demo into `src/features/Demo/ui/`): level, camera, grass (blades or clumps), palette, lighting, zone grid, new seed, wind speed and direction, gust length, dry and tall patches, SSAO, shadows, fog, live FPS, GPU and CPU render time and draw calls, and distance switches to compare in motion (tree switch distance up to full detail, shadow cascades 1/2/4, shadow range). Each row shows its current state. Shot and perf runs ignore input on the window. Dev options: `--treescale x` scales the trees' switch distances, and a shot prints how many blades of grass are drawn.
+Keys 1-9 jump to the level's cameras (`"views"` in the level file: x, z, yaw, pitch, distance, lift; read by the demo only), H hides the text. WASD moves the focus. `--shots dir` saves a frame of every view and quits; `--view id` starts at one. `--perf` prints the GPU and CPU render time at every view (and the instance count per foliage mesh) and quits; `--skip a,b` leaves out foliage meshes whose id starts with one of these, to see what each costs. `--clumps` draws the foliage sets' grass clumps instead of the grass field, to compare the two. F1 opens the options panel (`src/features/Demo/DemoRoot.Options.cs`, on the parameter panel copied from the ocean demo into `src/features/Demo/ui/`): level, camera, grass (blades or clumps), palette, lighting, zone grid, new seed, wind speed and direction, gust length, dry and tall patches, SSAO, shadows, fog, water (look of rivers and lakes, style of the sea, reflections), live FPS, GPU and CPU render time and draw calls, and distance switches to compare in motion (tree switch distance up to full detail, shadow cascades 1/2/4, shadow range). Each row shows its current state. Shot and perf runs ignore input on the window. Dev options: `--treescale x` scales the trees' switch distances, and a shot prints how many blades of grass are drawn.
 
 The view named `board` is the game camera, the one the frame budget is for. `tools/perf_check.ps1 [-budget 1.4] [-extra "--clumps"]` runs every level in `data/levels`, prints the cost of each view and fails when a board camera (or, for a level without views, the starting camera) takes more than the budget in GPU + CPU render time (`--perf --budget ms` in the demo). 1.4 ms is about 700 fps at 1080p.
 

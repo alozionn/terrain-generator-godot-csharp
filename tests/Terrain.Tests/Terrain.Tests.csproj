@@ -9,6 +9,8 @@
     <Compile Include="../../src/features/WorldMap/Core/**/*.cs" LinkBase="src/features/WorldMap/Core" />
     <Compile Include="../../src/**/*Tests.cs" Exclude="../../src/features/Ocean/**;../../src/features/Sky/**" LinkBase="src" />
     <None Include="../../data/**/*.json" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/features/Sky/presets/clouds/*.json" LinkBase="data/clouds" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/**/*.land" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="TUnit" Version="1.95.10" />

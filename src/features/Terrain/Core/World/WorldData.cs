@@ -80,6 +80,8 @@ public sealed class WorldData
     public (int From, int To) Hole { get; init; }
     /// <summary>The coarse land beyond the map; null where there is sea.</summary>
     public WorldData Surround { get; set; }
+    /// <summary>The painted land this world was taken from; null for generated ground.</summary>
+    public PaintedLand Land { get; set; }
     /// <summary>The layout graph as laid out for this seed; null for a layout without one.</summary>
     public GraphPlan Plan { get; set; }
     /// <summary>0 cold .. 1 hot, per sample.</summary>

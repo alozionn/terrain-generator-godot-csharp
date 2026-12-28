@@ -77,9 +77,12 @@ public partial class Ocean : Node3D
         AddToGroup(Group);
         _root = ((Resource)GetScript()).ResourcePath.GetBaseDir() + "/";
         _surface = GetNode<MeshInstance3D>("Surface");
-        Material = (ShaderMaterial)_surface.MaterialOverride;
+        // WHY: the scene's material is shared by every ocean made from it, and a style changes its shader
+        Material = (ShaderMaterial)_surface.MaterialOverride.Duplicate();
+        _surface.MaterialOverride = Material;
         BuildSurface();
         Material.SetShaderParameter(SurfaceUniforms.Caustics, CausticTexture.Get());
+        Material.SetShaderParameter(SurfaceUniforms.Strokes, WaterTextures.Strokes);
         _spray = GetNodeOrNull<GpuParticles3D>("Spray");
         _sprayMaterial = _spray?.ProcessMaterial as ShaderMaterial;
         _rd = RenderingServer.GetRenderingDevice();

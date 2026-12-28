@@ -228,6 +228,10 @@
       "bladeThin": [14, 60], "bladeMin": 0.35, "thin": [55, 150], "thinMin": 0.3, "compensate": 0.8, "range": 210, "castShadows": false },
     { "id": "flowers_pink", "scene": "procedural:flowers", "color": "#a6d552", "rootColor": "#4f8a2a", "headColor": "#f58a9c",
       "blades": 14, "bladeHeight": [0.25, 0.45], "bladeWidth": 0.04, "radius": 0.3, "heads": 0.7,
-      "bladeThin": [15, 60], "bladeMin": 0.45, "thin": [45, 120], "thinMin": 0.35, "compensate": 0.7, "range": 170, "castShadows": false }
+      "bladeThin": [15, 60], "bladeMin": 0.45, "thin": [45, 120], "thinMin": 0.35, "compensate": 0.7, "range": 170, "castShadows": false },
+    // tools/blender/make_painted_tree.py: sprays of painted leaves with their own light and dark per vertex, bark in a texture
+    { "id": "painted_tree", "scene": "res://assets/trees/painted_tree.glb", "wind": 0.15, "stiffness": 0.9, "leafNormals": 0.05, "range": 450, "lightBeyond": 45, "bakedShadow": true, "shadowDensity": 0.8 },
+    // the same in woods beyond a map: pictures of itself from the board's camera on
+    { "id": "painted_tree_far", "scene": "res://assets/trees/painted_tree.glb", "wind": 0.15, "stiffness": 0.9, "leafNormals": 0.05, "range": 450, "lightBeyond": 22, "bakedShadow": true, "shadowDensity": 0.8 }
   ]
 }

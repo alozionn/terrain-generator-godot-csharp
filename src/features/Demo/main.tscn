@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bjy5d5rgg6xex" path="res://src/features/Terrain/Terrain.cs" id="2"]
 [ext_resource type="PackedScene" path="res://src/features/Ocean/ocean.tscn" id="3"]
 [ext_resource type="Script" path="res://src/features/Sky/Skyscape.cs" id="4"]
+[ext_resource type="Script" path="res://src/features/LevelSky/LevelSky.cs" id="5"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.55, 0.85, 1)
@@ -52,6 +53,11 @@ Environment = NodePath("../WorldEnvironment")
 script = ExtResource("4")
 Environment = NodePath("../WorldEnvironment")
 Sun = NodePath("../Sun")
+
+[node name="LevelSky" type="Node" parent="." node_paths=PackedStringArray("Terrain", "Sky")]
+script = ExtResource("5")
+Terrain = NodePath("../Terrain")
+Sky = NodePath("../Skyscape")
 
 [node name="Ocean" parent="." unique_id=1350192061 instance=ExtResource("3")]
 ConfigPath = "res://data/ocean.json"

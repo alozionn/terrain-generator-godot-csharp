@@ -15,6 +15,12 @@ public partial class DemoRoot : Node3D
     [Export] public float Pitch { get; set; } = 48f;
     [Export] public float Zoom { get; set; } = 0.75f;
     [Export] public bool Grid { get; set; } = true;
+    /// <summary>The level's view to open on, as --view does; empty shows the whole map.</summary>
+    [Export] public string View { get; set; } = "";
+    /// <summary>Opens on the picture alone, as H leaves it.</summary>
+    [Export] public bool Bare { get; set; }
+    /// <summary>Draws this much larger a side and shrinks it, for the smoothest leaves and grass; the cost grows with its square.</summary>
+    [Export] public float Supersampling { get; set; } = 1f;
     /// <summary>A world map (data/worlds) to start on, as --world does; empty starts on the terrain's level.</summary>
     [Export] public string World { get; set; } = "";
 
@@ -47,6 +53,7 @@ public partial class DemoRoot : Node3D
         bool Flag(string name) => Array.IndexOf(args, name) >= 0;
         string levelArg = Arg("--level");
         ReadViews(levelArg ?? _terrain.LevelPath);
+        ReadWaterFlags(Arg);
         OnGenerated();
         ReadRunFlags(args);
 
@@ -75,13 +82,18 @@ public partial class DemoRoot : Node3D
         if (levelArg != null) _terrain.LoadLevel(levelArg);
         if (Arg("--palette") is { } palette) _terrain.SetPalette(palette);
         // WHY: --view id or x,z,yaw,pitch,distance frames a shot; --nogrid hides the cell grid
-        if (Arg("--view") is { } view)
+        if ((Arg("--view") ?? View) is { Length: > 0 } view)
         {
             int named = _views.FindIndex(w => w.id == view);
             if (named >= 0) GoToView(named);
             else SetView(Array.ConvertAll(view.Split(','),
                 s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)));
         }
+        if (Bare) SetUi(false);
+        if (Arg("--supersampling") is { } scale)
+            Supersampling = float.Parse(scale, System.Globalization.CultureInfo.InvariantCulture);
+        if (Supersampling != 1f)
+            (GetViewport().Scaling3DScale, GetViewport().ScreenSpaceAA) = (Supersampling, Viewport.ScreenSpaceAAEnum.Smaa);
         if (Flag("--nogrid")) _terrain.ShowGrid = false;
         // WHY: --nofoliage hides foliage (render layer 2) from the camera, to review the ground paint
         if (Flag("--nofoliage")) _camera.CullMask &= ~2u;
@@ -161,7 +173,7 @@ public partial class DemoRoot : Node3D
         _distance = _terrain.World.Size * Zoom;
         UpdateCamera();
         if (GetNodeOrNull<global::Ocean.Ocean>("Ocean") is { } ocean) FitOcean(ocean);
-        ShowCloudMap();
+        FitInlandWater();
         string issues = _terrain.Issues.Count == 0 ? "no issues" : string.Join("\n", _terrain.Issues);
         _info.Text = $"{_terrain.Level.Id}\n{issues}\n" +
                      "F1 options · 1-9 cameras · WASD move · RMB orbit · MMB pan · wheel zoom · G grid · B bare shape · H hide all";
@@ -201,7 +213,7 @@ public partial class DemoRoot : Node3D
                 if (k.Keycode == Key.G) _terrain.ShowGrid = !_terrain.ShowGrid;
                 else if (k.Keycode == Key.B) _terrain.ShapeOnly = !_terrain.ShapeOnly;
                 else if (k.Keycode is >= Key.Key1 and <= Key.Key9) GoToView((int)(k.Keycode - Key.Key1));
-                else if (k.Keycode == Key.H) GetNode<CanvasLayer>("Ui").Visible = !GetNode<CanvasLayer>("Ui").Visible;
+                else if (k.Keycode == Key.H) SetUi(!GetNode<CanvasLayer>("Ui").Visible);
                 break;
             case InputEventMouseButton mb:
                 _viewId = "free";
@@ -226,6 +238,12 @@ public partial class DemoRoot : Node3D
                 UpdateCamera();
                 break;
         }
+    }
+
+    void SetUi(bool visible)
+    {
+        GetNode<CanvasLayer>("Ui").Visible = visible;
+        GetNodeOrNull<CanvasLayer>("/root/DebugMenu")?.Visible = visible;
     }
 
     void UpdateCamera()

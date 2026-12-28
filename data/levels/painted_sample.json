@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "painted_sample",
+  // The smallest level that uses everything a land painted in Blender can bring: tools/blender/painted_sample.py makes it
+  "seed": 7,
+  "layout": "painted_sample",
+  "palette": "painted_sample",
+  "size": 48,
+  "sampleSpacing": 0.25,
+  "cellSize": 2.0,
+  "lighting": "painted_sample",
+  // the ground is taken as painted (level 0); cells with path or water under them don't count
+  "zones": [ { "id": "field", "origin": [4, 9], "cells": [9, 8], "height": [2.5, 4.0], "corner": 1, "level": 0, "blend": 0 } ],
+  "views": [
+    { "id": "board", "view": [24, 24, 0, 42, 40], "fov": 35 },
+    { "id": "low", "view": [26, 24, 20, 14, 22, 1.5], "fov": 40 },
+    { "id": "horizon", "view": [24, 20, 14, 3, 20, 4], "fov": 50 }
+  ]
+}

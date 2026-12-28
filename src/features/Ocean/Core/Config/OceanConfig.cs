@@ -35,7 +35,7 @@ public sealed class OceanConfig
     public FoamConfig Foam { get; set; } = new();
     public SprayConfig Spray { get; set; } = new();
     public string FoamTexture { get; set; } = "crest";
-    /// <summary>Overrides of ocean.gdshader uniform defaults by name: numbers, "#rrggbb" or [r, g, b].</summary>
+    /// <summary>Overrides of water.gdshaderinc uniform defaults by name: numbers, "#rrggbb" or [r, g, b].</summary>
     public Dictionary<string, JsonElement> Surface { get; set; } = [];
 
     /// <summary>The calm preset.</summary>

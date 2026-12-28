@@ -1,0 +1,21 @@
+{
+  // A fair morning: big soft cumulus in clear blue. No sun of its own: it stands where the lighting preset
+  // has it, and the preset lights the level
+  "id": "painted_sample",
+  "sunIntensity": 12,
+  "turbidity": 0.5,
+  "haze": 120000,
+  "coverage": 0.42,
+  "cloudType": 0.5,
+  "storms": 0,
+  "extinction": 0.1,
+  "weatherTile": 30000,
+  "shapeTile": 7000,
+  "ambient": 1.8,
+  "cirrus": 0.2,
+  "cirrocumulus": 0.2,
+  "windSpeed": 10,
+  "shafts": 0,
+  "cloudShadows": 0.25,
+  "skyTint": [0.85, 0.95, 1.1]
+}

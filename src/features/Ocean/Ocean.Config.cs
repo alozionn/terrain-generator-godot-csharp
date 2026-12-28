@@ -124,29 +124,15 @@ public partial class Ocean
         _bodiesDirty = true;
     }
 
-    /// <summary>
-    /// Writes the named surface overrides to the material; names without an override go back to the shader default.
-    /// </summary>
     void ApplySurfaceOverrides(IEnumerable<string> names)
     {
-        var shader = Material.Shader.GetRid();
-        foreach (var name in names)
-        {
-            if (!Config.Surface.TryGetValue(name, out var value))
-                Material.SetShaderParameter(name, RenderingServer.ShaderGetParameterDefault(shader, name));
-            else if (OceanConfigJson.TryNumber(value, out float f))
-                Material.SetShaderParameter(name, f);
-            else if (OceanConfigJson.TryBool(value, out bool on))
-                Material.SetShaderParameter(name, on);
-            else if (OceanConfigJson.TryColor(value, out var c))
-                Material.SetShaderParameter(name, new Color(c.X, c.Y, c.Z));
-        }
+        SurfaceUniforms.Override(Material, names, Config.Surface);
         if (_sprayMaterial == null) return;
         foreach (var name in SurfaceUniforms.ShoreShared)
         {
             var v = Material.GetShaderParameter(name);
             _sprayMaterial.SetShaderParameter(name,
-                v.VariantType != Variant.Type.Nil ? v : RenderingServer.ShaderGetParameterDefault(shader, name));
+                v.VariantType != Variant.Type.Nil ? v : RenderingServer.ShaderGetParameterDefault(Material.Shader.GetRid(), name));
         }
     }
 }
