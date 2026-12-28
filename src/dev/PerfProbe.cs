@@ -58,17 +58,17 @@ public partial class PerfProbe : Node3D
                 AddChild(new MeshInstance3D { Mesh = FlatMesh(world, palette) });
                 break;
             case "ground":
-                new GroundRenderer(this).Build(world, ground, textures);
+                new GroundRenderer(this).Build(world, ground, textures, new Pace()).GetAwaiter().GetResult();
                 break;
             case "ground_foliage":
                 var foliage = Foliage();
-                new GroundRenderer(this).Build(world, ground, textures, foliage);
+                new GroundRenderer(this).Build(world, ground, textures, new Pace(), foliage).GetAwaiter().GetResult();
                 // WHY: --skip a,b drops those meshes, to see what each one costs
                 foreach (var id in Arg("--skip", "").Split(',',
                     StringSplitOptions.RemoveEmptyEntries)) foliage.ByMesh.Remove(id);
                 var instancer = new FoliageInstancer(this);
-                instancer.LoadMeshes(meshes, 1f);
-                instancer.Build(foliage);
+                instancer.LoadMeshes(meshes, 1f, new Pace()).GetAwaiter().GetResult();
+                instancer.Build(foliage, new Pace()).GetAwaiter().GetResult();
                 GD.Print("[Probe] instances: "
                     + string.Join(", ", foliage.ByMesh.OrderByDescending(p => p.Value.Count).Select(p =>
                     $"{p.Key} {p.Value.Count}")));

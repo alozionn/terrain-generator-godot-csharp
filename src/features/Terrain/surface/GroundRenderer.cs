@@ -37,7 +37,7 @@ internal sealed class GroundRenderer
     }
 
     /// <param name="foliage">Cover colours painted under ground cover (CUSTOM2); null for none.</param>
-    public void Build(WorldData w, GroundMaps g, GroundTextures textures, FoliageResult foliage = null)
+    public async Task Build(WorldData w, GroundMaps g, GroundTextures textures, Pace pace, FoliageResult foliage = null)
     {
         Clear();
         _material ??= new ShaderMaterial();
@@ -87,6 +87,7 @@ internal sealed class GroundRenderer
                 };
                 _parent.AddChild(chunk);
                 _chunks.Add(chunk);
+                await pace.Breathe();
             }
 
         if (!Collides) return;

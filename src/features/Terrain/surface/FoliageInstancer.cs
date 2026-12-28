@@ -44,7 +44,7 @@ internal sealed class FoliageInstancer
     public IReadOnlyDictionary<string, ShadowProxy[]> Proxies => _proxies;
 
     /// <param name="versionScale">Scales the meshes' version distances (<see cref="Terrain.VersionScale"/>).</param>
-    public void LoadMeshes(FoliageMeshSetDefinition set, float versionScale)
+    public async Task LoadMeshes(FoliageMeshSetDefinition set, float versionScale, Pace pace)
     {
         _meshes.Clear();
         _versionScale = versionScale;
@@ -55,6 +55,7 @@ internal sealed class FoliageInstancer
             if (lods.Count > 0) _meshes[def.Id] =
                 (def, lods, FoliageMeshes.LodEnds(def, lods.Count, ChunkSize * 0.71f));
             if (FoliageMeshes.Proxies(def) is { Length: > 0 } proxies) _proxies[def.Id] = proxies;
+            await pace.Breathe();
         }
     }
 
@@ -63,7 +64,7 @@ internal sealed class FoliageInstancer
     /// <summary>A foliage mesh as the instances draw it (full detail, coloured, swaying), or null.</summary>
     public Mesh Mesh(string id) => _meshes.TryGetValue(id, out var mesh) ? mesh.lods[0] : null;
 
-    public void Build(FoliageResult foliage, string[] hidden = null, ICollection<string> replaced = null)
+    public async Task Build(FoliageResult foliage, Pace pace, string[] hidden = null, ICollection<string> replaced = null)
     {
         _root?.QueueFree();
         _root = new FoliageVersions { Name = "Foliage" };
@@ -101,7 +102,11 @@ internal sealed class FoliageInstancer
             // WHY: the farther a distance version draws, the bigger its chunks: from a board camera the far ones are the only
             // ones drawn, and there every chunk is a draw call that culls nothing
             float[] sizes = split ? [ChunkSize, ChunkSize, MaxChunkSize] : [chunk];
-            foreach (var card in mesh.lods) FoliageImpostor.Bake(_parent, card, list.Max(f => f.Scale));
+            foreach (var card in mesh.lods)
+            {
+                FoliageImpostor.Bake(_parent, card, list.Max(f => f.Scale));
+                await pace.Breathe();
+            }
             foreach (float size in sizes.Distinct())
             foreach (var instances in (size == chunk ? chunks : Chunks(list, size)).Values)
             {
@@ -141,6 +146,7 @@ internal sealed class FoliageInstancer
                     if (split) _root.Add(node, Origins(instances), windows[lod % windows.Length]);
                     MultiMeshCount++;
                 }
+                await pace.Breathe();
             }
         }
     }

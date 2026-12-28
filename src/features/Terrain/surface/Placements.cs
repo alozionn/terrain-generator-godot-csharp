@@ -18,7 +18,7 @@ internal sealed class Placements
 
     public Node3D Node(string id) => _byId.GetValueOrDefault(id);
 
-    public void Build(WorldData w, IReadOnlyList<PlacementDefinition> placements)
+    public async Task Build(WorldData w, IReadOnlyList<PlacementDefinition> placements, Pace pace)
     {
         foreach (var n in _nodes) n.QueueFree();
         _nodes.Clear();
@@ -26,6 +26,7 @@ internal sealed class Placements
 
         foreach (var p in placements)
         {
+            await pace.Breathe();
             if (!ResourceLoader.Exists(p.Scene))
             {
                 GD.PushError($"[Terrain] placement '{p.Id}': missing scene {p.Scene}");
