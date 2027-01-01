@@ -21,30 +21,12 @@ public partial class DemoRoot
         string preset = _terrain.Level.Ocean is { Length: > 0 } id ? $"res://data/ocean_{id}.json" : ocean.ConfigPath;
         if (preset != (_oceanPreset ?? ocean.ConfigPath)) ocean.LoadConfig(preset);
         _oceanPreset = preset;
-        var (floor, samples, spacing, origin) = w.Surround is { } ring ? WithSurround(w, ring)
-            : (w.Height, w.Samples, w.SampleSpacing, 0f);
-        ocean.SetSeaFloor(global::Ocean.SeaFloor.FromHeights(floor, samples, samples, spacing,
-            new System.Numerics.Vector2(origin), seaLevel: ocean.GlobalPosition.Y));
+        var floor = SurroundStage.Floor(w);
+        ocean.SetSeaFloor(global::Ocean.SeaFloor.FromHeights(floor.Height, floor.Samples, floor.Samples, floor.SampleSpacing,
+            new System.Numerics.Vector2(floor.Origin), seaLevel: ocean.GlobalPosition.Y));
         ocean.ClearBodies();
         foreach (var body in WaterBodies()) ocean.AddBody(body);
         AddFloaters(ocean);
-    }
-
-    /// <summary>The map's ground and the nearest of the land beyond it, so the water doesn't change at the map's edge.</summary>
-    static (float[] Heights, int Samples, float Spacing, float Origin) WithSurround(WorldData w, WorldData ring)
-    {
-        const float spacing = 2f;
-        float margin = MathF.Min(160f, -ring.Origin);
-        int n = (int)((w.Size + 2f * margin) / spacing) + 1;
-        var heights = new float[n * n];
-        for (int z = 0; z < n; z++)
-            for (int x = 0; x < n; x++)
-            {
-                float px = x * spacing - margin, pz = z * spacing - margin;
-                bool inside = px >= 0f && pz >= 0f && px <= w.Size && pz <= w.Size;
-                heights[z * n + x] = inside ? w.HeightAt(px, pz) : ring.HeightAt(px - ring.Origin, pz - ring.Origin);
-            }
-        return (heights, n, spacing, -margin);
     }
 
     /// <summary>The placements' waterline footprints, moved with their placed models, as the ocean's bodies.</summary>

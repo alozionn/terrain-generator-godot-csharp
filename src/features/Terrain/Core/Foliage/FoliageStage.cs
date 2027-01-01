@@ -45,7 +45,8 @@ public static class FoliageStage
         foreach (var a in instances ?? [])
         {
             if (string.IsNullOrEmpty(a.Mesh) || a.At is not { Length: 2 }) continue;
-            float ax = Math.Clamp(a.At[0], 0f, w.Size - 0.01f), az = Math.Clamp(a.At[1], 0f, w.Size - 0.01f);
+            float ax = Math.Clamp(a.At[0], w.Origin, w.Origin + w.Size - 0.01f),
+                az = Math.Clamp(a.At[1], w.Origin, w.Origin + w.Size - 0.01f);
             if (!result.ByMesh.TryGetValue(a.Mesh, out var placed)) result.ByMesh[a.Mesh] = placed = [];
             float rad = MathF.PI / 180f;
             placed.Add(new FoliageInstance(ax, w.HeightAt(ax, az) - a.Sink, az, a.Yaw * rad,
@@ -85,15 +86,17 @@ public static class FoliageStage
                 var lists = variants.Select(m => result.ByMesh.TryGetValue(m, out var l) ? l
                     : result.ByMesh[m] = []).ToArray();
 
-                int n = (int)MathF.Ceiling(w.Size / sp.Spacing);
-                for (int gz = 0; gz < n; gz++)
-                    for (int gx = 0; gx < n; gx++)
+                // WHY: counted from the map's corner, so land beyond the map leaves the map's own plants where they were
+                float end = w.Origin + w.Size;
+                int first = (int)MathF.Floor(w.Origin / sp.Spacing), last = (int)MathF.Ceiling(end / sp.Spacing);
+                for (int gz = first; gz < last; gz++)
+                    for (int gx = first; gx < last; gx++)
                     {
                         uint h = Seeds.Hash(gx, gz, s);
                         if (Seeds.Unit(h) >= p) continue;
                         float x = (gx + Seeds.Unit(Seeds.Mix(h + 1))) * sp.Spacing,
                             z = (gz + Seeds.Unit(Seeds.Mix(h + 2))) * sp.Spacing;
-                        if (x >= w.Size || z >= w.Size) continue;
+                        if (x < w.Origin || z < w.Origin || x >= end || z >= end) continue;
                         if (biome >= 0)
                         {
                             float jx = (Seeds.Unit(Seeds.Mix(h + 11)) * 2 - 1) * w.RegionBlend,
@@ -109,8 +112,7 @@ public static class FoliageStage
                             if (Seeds.Unit(Seeds.Mix(h + 3)) >= keep) continue;
                         }
 
-                        int sx = Math.Min(w.Samples - 1, (int)MathF.Round(x / w.SampleSpacing)),
-                            sz = Math.Min(w.Samples - 1, (int)MathF.Round(z / w.SampleSpacing));
+                        int sx = w.Nearest(x), sz = w.Nearest(z);
                         if (allowed != null && !allowed.Contains(w.Band[w.Index(sx, sz)])) continue;
                         float y = w.HeightAt(x, z);
                         if (y < sp.Height[0] || y > sp.Height[1]) continue;
@@ -146,9 +148,7 @@ public static class FoliageStage
                         if (claimed.Blocked(x, z)) continue;
                         if (sp.UnderCanopy < 1f && Seeds.Unit(Seeds.Mix(h + 20)) >= sp.UnderCanopy
                             && canopies.Blocked(x, z)) continue;
-                        if (occupied != null
-                            && occupied[Math.Min(w.Cells - 1, (int)(z / w.CellSize)) * w.Cells
-                            + Math.Min(w.Cells - 1, (int)(x / w.CellSize))]) continue;
+                        if (occupied != null && occupied[w.Cell(z) * w.Cells + w.Cell(x)]) continue;
 
                         float scale = Maths.Lerp(sp.Scale, Seeds.Unit(Seeds.Mix(h + 4)));
                         if (sp.PlayableScale != 1f || sp.PlayableDensity < 1f)
@@ -255,8 +255,8 @@ public static class FoliageStage
     /// </summary>
     static float RoadEdgeAt(WorldData w, float xm, float zm)
     {
-        float fx = Math.Clamp(xm / w.SampleSpacing, 0, w.Samples - 1.001f);
-        float fz = Math.Clamp(zm / w.SampleSpacing, 0, w.Samples - 1.001f);
+        float fx = Math.Clamp((xm - w.Origin) / w.SampleSpacing, 0, w.Samples - 1.001f);
+        float fz = Math.Clamp((zm - w.Origin) / w.SampleSpacing, 0, w.Samples - 1.001f);
         int x = (int)fx, z = (int)fz;
         float tx = fx - x, tz = fz - z;
         float a = w.RoadEdge[w.Index(x, z)], b = w.RoadEdge[w.Index(x + 1, z)];

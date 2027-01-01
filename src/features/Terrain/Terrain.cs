@@ -57,7 +57,11 @@ public partial class Terrain : Node3D
     public PaletteDefinition Palette { get; private set; }
     public LayoutDefinition Layout { get; private set; }
     public WorldData World { get; private set; }
+    /// <summary>What is drawn and planted: <see cref="World"/>, with the first metres of the land beyond it if it has any.</summary>
+    public WorldData Drawn => World?.Apron ?? World;
+    /// <summary>The paint of <see cref="Drawn"/>.</summary>
     public GroundMaps Ground { get; private set; }
+    /// <summary>What grows on <see cref="Drawn"/>, in the map's metres.</summary>
     public FoliageResult Foliage { get; private set; }
     public LightingDefinition Lighting { get; private set; }
     /// <summary>Baked decor shadow on the ground (1 lit, 0 shadowed).</summary>
@@ -92,6 +96,8 @@ public partial class Terrain : Node3D
 
     public override void _Ready()
     {
+        // WHY: another terrain on the same environment may light it before this one does
+        _scene = (Godot.Environment)Environment?.Environment?.Duplicate();
         if (!string.IsNullOrEmpty(LevelPath)) LoadLevel(LevelPath);
     }
 
@@ -132,9 +138,7 @@ public partial class Terrain : Node3D
             await _foliage.LoadMeshes(_meshes, VersionScale, pace);
         }
         _reloadMeshes = false;
-        var sets = new List<FoliageSetDefinition>();
-        foreach (var id in level.Foliage)
-            if (Read<FoliageSetDefinition>($"{DataRoot}/foliage/sets/{id}.json") is { } set) sets.Add(set);
+        var sets = ReadSets(level.Foliage);
         string lightingId = string.IsNullOrEmpty(level.Lighting) ? "default" : level.Lighting;
         var lighting = Read<LightingDefinition>($"{DataRoot}/lighting/{lightingId}.json") ?? new LightingDefinition();
 
@@ -142,10 +146,17 @@ public partial class Terrain : Node3D
         var land = layout.Land == null ? null
             : PaintedLand.Parse(layout.Land, FileAccess.GetFileAsBytes($"{DataRoot}/layouts/{level.Layout}.land"));
         var result = await pace.Work(() => LevelGenerator.Generate(level, layout, palette, sets, land));
-        var painted = await pace.Work(() => GroundMaps.Build(result.World, palette, _textures.Ids, level.Seed, sets));
-        var occupied = result.World.CellMask(result.Placements.Where(p => p.At.Length == 0)
+        var drawn = result.World.Apron ?? result.World;
+        var painted = await pace.Work(() => GroundMaps.Build(drawn, palette, _textures.Ids, level.Seed, sets));
+        var occupied = drawn.CellMask(result.Placements.Where(p => p.At.Length == 0)
             .Select(p => (p.Cell[0], p.Cell[1], p.Cells[0], p.Cells[1])));
-        var grown = await pace.Work(() => FoliageStage.Run(result.World, sets, level.Seed, occupied, result.Instances));
+        var grown = await pace.Work(() => FoliageStage.Run(drawn, sets, level.Seed, occupied, result.Instances));
+        if (layout.Surround is { } beyond && drawn != result.World)
+        {
+            var wild = ReadSets(beyond.Foliage);
+            var far = await pace.Work(() => FoliageStage.Run(drawn, wild, Seeds.Derive(level.Seed, "surround"), occupied));
+            SurroundStage.Blend(result.World, grown, far);
+        }
         Level = level;
         Layout = layout;
         Palette = palette;
@@ -163,14 +174,16 @@ public partial class Terrain : Node3D
         // WHY: headless and the Compatibility renderer have no compute: the clumps stay
         var grass = BladeGrass && RenderingServer.GetRenderingDevice() != null ? palette.Grass : null;
         bool[] grows = [.. _textures.Ids.OrderBy(t => t.Value).Select(t => palette.Grass?.Textures.Contains(t.Key) == true)];
-        var board = await pace.Work(() => new PlayableField(World, level.Seed));
+        var board = await pace.Work(() => new PlayableField(Drawn, level.Seed));
         var sun = new LawnLight(lighting.Sun.ToSun(), level.Seed, [.. Enumerable.Range(0, grows.Length).Where(i => grows[i])], board);
         float[] lift = palette.Grass == null ? []
-            : await pace.Work(() => LawnPaint.Apply(World, Ground, Foliage, palette.Grass, sun));
-        await _ground.Build(World, Ground, _textures, pace, Foliage);
+            : await pace.Work(() => LawnPaint.Apply(Drawn, Ground, Foliage, palette.Grass, sun));
+        // WHY: first, as it also eases the paint at the edge of the land drawn here
         var plants = await WithBeyond(level.Seed, pace);
+        _ground.Solid = World;
+        await _ground.Build(Drawn, Ground, _textures, pace, Foliage);
         await _foliage.Build(plants, pace, HiddenFoliage, grass == null ? null : GrassMaps.Replaced(grass, _meshes));
-        FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
+        FieldMaps.Apply(Drawn, new Vector2(GlobalPosition.X, GlobalPosition.Z), level.Seed);
         await pace.Breathe();
         var blades = grass == null ? null : new GrassPaint(grows, _textures.AverageColours(), lift, board, grass, level.Seed);
         await GrowGrass(grass, blades, pace);
@@ -223,7 +236,7 @@ public partial class Terrain : Node3D
         if (World == null) return;
         (Visible, ProcessMode) = (true, ProcessModeEnum.Inherit);
         ShareShadows();
-        FieldMaps.Apply(World.Size, new Vector2(GlobalPosition.X, GlobalPosition.Z), Level.Seed);
+        FieldMaps.Apply(Drawn, new Vector2(GlobalPosition.X, GlobalPosition.Z), Level.Seed);
         ApplyLighting();
         Generated?.Invoke();
     }

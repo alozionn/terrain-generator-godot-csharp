@@ -87,7 +87,7 @@ public partial class LevelSky : Node
             }
         }
         // WHY: a sky the preset doesn't ask for would light a level that is lit all round by one colour
-        bool off = sky == "" && !string.IsNullOrEmpty(wanted.Ambient);
+        bool off = sky == "" && !string.IsNullOrEmpty(wanted.Ambient) && !wanted.Reflects;
         if (off != _off) Sky.SetActive(!(_off = off));
     }
 

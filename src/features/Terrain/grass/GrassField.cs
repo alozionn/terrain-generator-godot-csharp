@@ -44,6 +44,7 @@ public partial class GrassField : Node3D
     internal void Build(WorldData world, GrassMaps maps, GrassDefinition def)
     {
         (_world, _maps, _def) = (world, maps, def);
+        Position = new Vector3(world.Origin, 0f, world.Origin);
         // WHY: the wind the project starts with: a lawn is combed by the wind it usually has, not by each change of it
         _downwind = ProjectSettings.GetSetting("shader_globals/wind_direction").AsGodotDictionary()["value"].AsVector2().Angle();
         _openSize = Mathf.CeilToInt(world.Size / ClearedTexel);
@@ -84,6 +85,7 @@ public partial class GrassField : Node3D
     public void SetOpen(Rect2 area, float amount)
     {
         const float ease = 0.4f;
+        area.Position -= new Vector2(_world.Origin, _world.Origin);
         int x0 = Math.Max(0, (int)(area.Position.X / ClearedTexel)), z0 = Math.Max(0, (int)(area.Position.Y / ClearedTexel));
         int x1 = Math.Min(_openSize, Mathf.CeilToInt(area.End.X / ClearedTexel));
         int z1 = Math.Min(_openSize, Mathf.CeilToInt(area.End.Y / ClearedTexel));

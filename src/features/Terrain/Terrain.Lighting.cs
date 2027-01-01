@@ -32,10 +32,10 @@ public partial class Terrain
     public void RebakeShadows(Rect2 area)
     {
         if (Shadows == null) return;
-        float t = Shadows.Texel;
-        int x0 = (int)Mathf.Floor(area.Position.X / t), z0 = (int)Mathf.Floor(area.Position.Y / t);
-        int x1 = (int)Mathf.Ceil(area.End.X / t), z1 = (int)Mathf.Ceil(area.End.Y / t);
-        ShadowBake.Rebake(Shadows, World, Foliage, _foliage.Proxies, x0, z0, x1, z1);
+        float t = Shadows.Texel, o = Shadows.Origin;
+        int x0 = (int)Mathf.Floor((area.Position.X - o) / t), z0 = (int)Mathf.Floor((area.Position.Y - o) / t);
+        int x1 = (int)Mathf.Ceil((area.End.X - o) / t), z1 = (int)Mathf.Ceil((area.End.Y - o) / t);
+        ShadowBake.Rebake(Shadows, Drawn, Foliage, _foliage.Proxies, x0, z0, x1, z1);
         _shadowImage.SetData(Shadows.Size, Shadows.Size, false, Image.Format.R8, ShadowBytes(Shadows));
         _shadowTexture.Update(_shadowImage);
     }
@@ -44,7 +44,7 @@ public partial class Terrain
     {
         var sun = Lighting.Sun.ToSun();
         var bake = Lighting.Bake;
-        Shadows = await pace.Work(() => ShadowBake.Bake(World, Foliage, _foliage.Proxies, sun, MathF.Max(0.1f, bake.Texel),
+        Shadows = await pace.Work(() => ShadowBake.Bake(Drawn, Foliage, _foliage.Proxies, sun, MathF.Max(0.1f, bake.Texel),
             Math.Max(0, bake.Blur), bake.Softness));
         byte[] texels = await pace.Work(() => ShadowBytes(Shadows));
         _shadowImage = Image.CreateFromData(Shadows.Size, Shadows.Size, false, Image.Format.R8, texels);
@@ -59,7 +59,7 @@ public partial class Terrain
         float extent = Shadows.Size * Shadows.Texel;
         RenderingServer.GlobalShaderParameterSet("terrain_shadow", _shadowTexture);
         RenderingServer.GlobalShaderParameterSet("terrain_shadow_rect",
-            new Vector4(GlobalPosition.X, GlobalPosition.Z, 1f / extent, 1f / extent));
+            new Vector4(GlobalPosition.X + Shadows.Origin, GlobalPosition.Z + Shadows.Origin, 1f / extent, 1f / extent));
         RenderingServer.GlobalShaderParameterSet("terrain_shadow_strength", Math.Clamp(Lighting.Bake.Strength, 0f, 1f));
     }
 
@@ -104,7 +104,7 @@ public partial class Terrain
         env.AdjustmentColorCorrection = g.Wash == null ? null : WashTable(g.Wash);
         bool flat = !string.IsNullOrEmpty(l.Sky.Ambient);
         env.AmbientLightSource = flat ? Godot.Environment.AmbientSource.Color : _scene.AmbientLightSource;
-        env.ReflectedLightSource = flat ? Godot.Environment.ReflectionSource.Disabled : _scene.ReflectedLightSource;
+        env.ReflectedLightSource = flat && !l.Sky.Reflects ? Godot.Environment.ReflectionSource.Disabled : _scene.ReflectedLightSource;
         if (flat) env.AmbientLightColor = Hex.ToColor(l.Sky.Ambient);
         bool closes = l.Fog.Reach.Length == 2;
         env.FogMode = closes ? Godot.Environment.FogModeEnum.Depth : _scene.FogMode;
