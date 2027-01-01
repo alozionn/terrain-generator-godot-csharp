@@ -104,7 +104,7 @@ public partial class Terrain
         env.AdjustmentColorCorrection = g.Wash == null ? null : WashTable(g.Wash);
         bool flat = !string.IsNullOrEmpty(l.Sky.Ambient);
         env.AmbientLightSource = flat ? Godot.Environment.AmbientSource.Color : _scene.AmbientLightSource;
-        env.ReflectedLightSource = flat ? Godot.Environment.ReflectionSource.Disabled : _scene.ReflectedLightSource;
+        env.ReflectedLightSource = flat && !l.Sky.Reflects ? Godot.Environment.ReflectionSource.Disabled : _scene.ReflectedLightSource;
         if (flat) env.AmbientLightColor = Hex.ToColor(l.Sky.Ambient);
         bool closes = l.Fog.Reach.Length == 2;
         env.FogMode = closes ? Godot.Environment.FogModeEnum.Depth : _scene.FogMode;

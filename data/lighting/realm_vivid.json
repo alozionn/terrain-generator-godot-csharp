@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "realm_vivid",
+  // realm_day with violet shade and colours as they are, without the filmic curve: stronger colours, the sea still mirrors the sky
+  "sun": { "yaw": 300, "elevation": 42, "color": "#fff0d0", "energy": 1.9, "angularSize": 0 },
+  "sky": { "top": "#2f86e8", "horizon": "#bfe6f8", "ground": "#5a7040", "ambient": "#7a78e2", "ambientEnergy": 0.7, "reflects": true,
+           "clouds": { "cover": 0.44, "scale": 1.0, "wisps": 0.4, "color": "#ffffff", "shade": "#bcd0ee", "sunGlow": 0.3, "seed": 4 } },
+  "fog": { "color": "#cfe8e4", "density": 0.0007, "reach": [38, 100] },
+  "bake": { "texel": 0.5, "blur": 1, "strength": 0.9 },
+  "grade": { "ssao": false, "linear": true, "glow": 0.3, "glowThreshold": 1.1, "glowLevels": [0, 0.5, 0.8, 0.9, 1.1, 1.3, 0.9],
+             "saturation": 1.12, "contrast": 1.03 }
+}

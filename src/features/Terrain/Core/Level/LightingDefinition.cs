@@ -110,6 +110,8 @@ public sealed class SkyDefinition
     public string Ground { get; set; } = "";
     /// <summary>One colour of light from all round in place of the sky's own; empty takes the sky's.</summary>
     public string Ambient { get; set; } = "";
+    /// <summary>With <see cref="Ambient"/>: the sea and other shiny things still mirror the sky, or deep water is black.</summary>
+    public bool Reflects { get; set; }
     /// <summary>Sky light on everything in shade.</summary>
     public float AmbientEnergy { get; set; } = 1f;
     /// <summary>

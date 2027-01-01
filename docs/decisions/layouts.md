@@ -56,7 +56,10 @@ standing on it. The level's size and sample spacing must match its `samples`.
 - The whole land is lifted above 0, so no sea shows. Zones and cells work as on any other land.
 - A placement with `at` (metres) stands free of the cells and may carry a `light`. Material names pick shaders: `Glow_*`, `Petals_*` (`PaintedModel`); `Water_*` becomes the ocean's inland water in a look of `data/water` (`DemoRoot.Water`).
 - A lighting preset with `sky.ambient` lights a level with one flat colour; `LevelSky` then hides the volumetric sky, whose sun would win,
-  unless the preset names a sky (`sky.volumetric`): that one only shows, and the preset keeps lighting the level.
+  unless the preset names a sky (`sky.volumetric`): that one only shows, and the preset keeps lighting the level. `sky.reflects` keeps
+  the sky and its mirror image in the water with the flat colour: without it a deep sea is black.
+- Terrains sharing an environment each copy it when they enter the scene. Copied at a terrain's first level, it held the light of
+  another terrain's level: a world map opened from a dusk scene had no sky in its sea (2027-01-01).
 - `surround` works for a painted land too: the wood goes on past the map (`painted_far`). Its ground is the palette's, not the
   painting, so the band's `tint` brings it near the painted edge. Its trees are entries of their own (`*_far`) that turn into pictures sooner.
 - Trees on the map keep `lightBeyond` 45: at 20 the board view cost 40% less, but crowns turned into soft pictures 30 m from the camera.

@@ -92,6 +92,8 @@ public partial class Terrain : Node3D
 
     public override void _Ready()
     {
+        // WHY: another terrain on the same environment may light it before this one does
+        _scene = (Godot.Environment)Environment?.Environment?.Duplicate();
         if (!string.IsNullOrEmpty(LevelPath)) LoadLevel(LevelPath);
     }
 
