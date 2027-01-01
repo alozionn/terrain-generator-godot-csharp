@@ -32,7 +32,7 @@ public static class SurroundStage
         if (def is not { Reach: > 0 }) return;
         var (across, steps) = Steps(map, def);
         float spacing = map.Size / across;
-        int margin = Math.Max(2, (int)MathF.Ceiling(def.Reach / spacing));
+        int margin = Math.Max(Math.Max(2, steps + 1), (int)MathF.Ceiling(def.Reach / spacing));
         var hills = new Hills(map, def, new Noise(Seeds.Derive(seed, "surround")), spacing);
         map.Apron = steps == 0 ? null : Apron(hills, (int)MathF.Round(steps * spacing / map.SampleSpacing));
         if (map.Apron != null) BandStage.Run(map.Apron, palette);

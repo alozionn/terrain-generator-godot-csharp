@@ -107,6 +107,17 @@ public class SceneryTests
     }
 
     [Test]
+    public async Task ShortSurroundKeepsARingOutsideItsApron()
+    {
+        var w = new WorldData(161, 1f, 2);
+        var def = new SurroundDefinition { Reach = 40f, Spacing = 8f, FoliageReach = 120f };
+        SurroundStage.Run(w, def, Load<PaletteDefinition>("palettes/realm.json"), 7);
+        await Assert.That(w.Apron).IsNotNull();
+        await Assert.That(w.Surround.Hole.From).IsGreaterThan(0);
+        await Assert.That(w.Surround.Hole.To).IsLessThan(w.Surround.Samples - 1);
+    }
+
+    [Test]
     public async Task PaintAndPlantsCarryOnPastTheEdge()
     {
         var (result, layout, beyond) = Generate("realm");
