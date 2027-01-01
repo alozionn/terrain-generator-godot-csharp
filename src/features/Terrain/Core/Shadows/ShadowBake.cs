@@ -16,6 +16,8 @@ public sealed class ShadowMap
     public required int Size { get; init; }
     /// <summary>Metres per texel.</summary>
     public required float Texel { get; init; }
+    /// <summary>Metres from the map's corner to this grid's, along x and z.</summary>
+    public float Origin { get; init; }
     public required Vector3 ToSun { get; init; }
     public required float[] Depth { get; init; }
     /// <summary>Depth-weighted sum of the distance along the sun ray to where the shadow is cast.</summary>
@@ -32,7 +34,7 @@ public sealed class ShadowMap
     /// <summary>Light at a position in metres (nearest texel), 1 off the map.</summary>
     public float At(float x, float z)
     {
-        int tx = (int)MathF.Floor(x / Texel), tz = (int)MathF.Floor(z / Texel);
+        int tx = (int)MathF.Floor((x - Origin) / Texel), tz = (int)MathF.Floor((z - Origin) / Texel);
         return tx < 0 || tz < 0 || tx >= Size || tz >= Size ? 1f : Light[tz * Size + tx];
     }
 }
@@ -61,7 +63,7 @@ public static class ShadowBake
         int size = Math.Max(1, (int)MathF.Ceiling(w.Size / texel));
         var map = new ShadowMap
         {
-            Size = size, Texel = texel, ToSun = Vector3.Normalize(toSun), BlurRadius = blurRadius, Softness = softness,
+            Size = size, Texel = texel, Origin = w.Origin, ToSun = Vector3.Normalize(toSun), BlurRadius = blurRadius, Softness = softness,
             Depth = new float[size * size], Reach = new float[size * size], Light = new float[size * size],
         };
         Rebake(map, w, foliage, proxies, 0, 0, size, size);
@@ -87,14 +89,15 @@ public static class ShadowBake
         }
 
         if (map.ToSun.Y > 0.02f) Terrain(map, w, dx0, dz0, dx1, dz1);
-        if (map.ToSun.Y > 0.02f)
-            foreach (var (mesh, list) in foliage.ByMesh)
-            {
-                if (!proxies.TryGetValue(mesh, out var parts) || parts.Length == 0) continue;
+        // WHY: in strips, each with every caster in the same order: the sums come out the same on any number of cores
+        const int strips = 16;
+        int Row(int strip) => dz0 + (dz1 - dz0) * strip / strips;
+        if (map.ToSun.Y > 0.02f) System.Threading.Tasks.Parallel.For(0, strips, strip =>
+        {
+            foreach (var (mesh, list) in foliage.ByMesh.Where(m => proxies.ContainsKey(m.Key)))
                 foreach (var f in list)
-                    foreach (var p in parts)
-                        Cast(map, w, f, p, dx0, dz0, dx1, dz1);
-            }
+                    foreach (var p in proxies[mesh]) Cast(map, w, f, p, dx0, Row(strip), dx1, Row(strip + 1));
+        });
 
         // WHY: summed-area table of transmitted light over the rebuilt area, then a box blur per texel whose radius
         // grows with how far up the sun ray its shadow was cast
@@ -118,7 +121,10 @@ public static class ShadowBake
                 int ax = Math.Max(dx0, x - r) - dx0, bx = Math.Min(dx1 - 1, x + r) - dx0 + 1;
                 int az = Math.Max(dz0, z - r) - dz0, bz = Math.Min(dz1 - 1, z + r) - dz0 + 1;
                 double sum = sat[bz * sw + bx] - sat[az * sw + bx] - sat[bz * sw + ax] + sat[az * sw + ax];
-                map.Light[i] = (float)(sum / ((bx - ax) * (bz - az)));
+                float light = (float)(sum / ((bx - ax) * (bz - az)));
+                // WHY: nothing is shadowed past a grid that reaches beyond the map, so its shadows fade out before its edge
+                float rim = MathF.Min(MathF.Min(x, z), n - 1 - MathF.Max(x, z)) * map.Texel;
+                map.Light[i] = map.Origin < 0f ? Maths.Lerp(1f, light, Maths.SmoothStep(0f, -map.Origin * 0.4f, rim)) : light;
             }
     }
 
@@ -171,13 +177,13 @@ public static class ShadowBake
         {
             for (int tx = x0; tx < x1; tx++)
             {
-                float px = (tx + 0.5f) * map.Texel, pz = (tz + 0.5f) * map.Texel;
+                float px = map.Origin + (tx + 0.5f) * map.Texel, pz = map.Origin + (tz + 0.5f) * map.Texel;
                 float start = w.HeightAt(px, pz) + 0.05f;
                 float t = map.Texel, step = map.Texel, block = 0f, at = 0f;
                 while (true)
                 {
                     float x = px + flat.X * t, z = pz + flat.Y * t;
-                    if (x < 0 || z < 0 || x >= w.Size || z >= w.Size) break;
+                    if (w.Past(x, z) >= 0f) break;
                     float ray = start + rise * t;
                     if (ray > top) break;
                     float o = Math.Clamp((w.HeightAt(x, z) - ray) / HillSoft, 0f, 1f);
@@ -211,10 +217,10 @@ public static class ShadowBake
         float ax = c.X - slopeX * hiDrop, bx = c.X - slopeX * loDrop;
         float az = c.Z - slopeZ * hiDrop, bz = c.Z - slopeZ * loDrop;
         float pad = reach / l.Y;
-        int tx0 = Math.Max(x0, (int)MathF.Floor((MathF.Min(ax, bx) - pad) / map.Texel));
-        int tx1 = Math.Min(x1, (int)MathF.Ceiling((MathF.Max(ax, bx) + pad) / map.Texel) + 1);
-        int tz0 = Math.Max(z0, (int)MathF.Floor((MathF.Min(az, bz) - pad) / map.Texel));
-        int tz1 = Math.Min(z1, (int)MathF.Ceiling((MathF.Max(az, bz) + pad) / map.Texel) + 1);
+        int tx0 = Math.Max(x0, (int)MathF.Floor((MathF.Min(ax, bx) - pad - map.Origin) / map.Texel));
+        int tx1 = Math.Min(x1, (int)MathF.Ceiling((MathF.Max(ax, bx) + pad - map.Origin) / map.Texel) + 1);
+        int tz0 = Math.Max(z0, (int)MathF.Floor((MathF.Min(az, bz) - pad - map.Origin) / map.Texel));
+        int tz1 = Math.Min(z1, (int)MathF.Ceiling((MathF.Max(az, bz) + pad - map.Origin) / map.Texel) + 1);
 
         var inv = new Vector3(1f / r.X, 1f / r.Y, 1f / r.Z);
         var d = l * inv;
@@ -223,7 +229,7 @@ public static class ShadowBake
         for (int tz = tz0; tz < tz1; tz++)
             for (int tx = tx0; tx < tx1; tx++)
             {
-                float px = (tx + 0.5f) * map.Texel, pz = (tz + 0.5f) * map.Texel;
+                float px = map.Origin + (tx + 0.5f) * map.Texel, pz = map.Origin + (tz + 0.5f) * map.Texel;
                 var ground = new Vector3(px, w.HeightAt(px, pz), pz);
                 var q = (ground - c) * inv;
                 float b = Vector3.Dot(q, d), cc = Vector3.Dot(q, q) - 1f;

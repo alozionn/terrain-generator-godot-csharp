@@ -74,10 +74,16 @@ public sealed class WorldData
     public bool[] Bridge { get; }
     /// <summary>Height of the bridge's deck, metres, where <see cref="Bridge"/> says there is one.</summary>
     public float[] Deck { get; }
-    /// <summary>Metres from the map's corner to this world's, along x and z: below 0 for the land beyond the map.</summary>
+    /// <summary>
+    /// Metres from the map's corner to this world's, along x and z: below 0 with land beyond the map. Positions are the map's.
+    /// </summary>
     public float Origin { get; init; }
     /// <summary>First and last sample, along x and z, of the square another world fills; nothing is drawn inside it.</summary>
     public (int From, int To) Hole { get; init; }
+    /// <summary>
+    /// The map with the first metres of the land beyond it, as fine as the map: what is drawn. Null where there is none.
+    /// </summary>
+    public WorldData Apron { get; set; }
     /// <summary>The coarse land beyond the map; null where there is sea.</summary>
     public WorldData Surround { get; set; }
     /// <summary>The painted land this world was taken from; null for generated ground.</summary>
@@ -110,8 +116,17 @@ public sealed class WorldData
 
     /// <summary>Biome at a position in metres (nearest sample, clamped to the map).</summary>
     public int BiomeAt(float xm, float zm) =>
-        BiomeAt(Math.Clamp((int)MathF.Round(xm / SampleSpacing), 0, Samples - 1),
-            Math.Clamp((int)MathF.Round(zm / SampleSpacing), 0, Samples - 1));
+        BiomeAt(Nearest(xm), Nearest(zm));
+
+    /// <summary>The sample nearest to a position in metres, along x or z.</summary>
+    public int Nearest(float metres) => Math.Clamp((int)MathF.Round((metres - Origin) / SampleSpacing), 0, Samples - 1);
+
+    /// <summary>The cell at a position in metres, along x or z.</summary>
+    public int Cell(float metres) => Math.Clamp((int)((metres - Origin) / CellSize), 0, Cells - 1);
+
+    /// <summary>Metres past this world's nearest edge; 0 or less on it.</summary>
+    public float Past(float xm, float zm) =>
+        MathF.Max(MathF.Max(Origin - xm, xm - Origin - Size), MathF.Max(Origin - zm, zm - Origin - Size));
 
     public int Index(int x, int z) => z * Samples + x;
     public float H(int x, int z) => Height[z * Samples + x];
@@ -144,13 +159,14 @@ public sealed class WorldData
         return (lo, hi);
     }
 
-    /// <summary>Per-cell flags for the given footprints (x, z, sizeX, sizeZ), clipped to the map.</summary>
+    /// <summary>Per-cell flags for the given footprints (x, z, sizeX, sizeZ, in the map's cells), clipped to this world.</summary>
     public bool[] CellMask(IEnumerable<(int x, int z, int sx, int sz)> footprints)
     {
         var mask = new bool[Cells * Cells];
+        int before = (int)MathF.Round(-Origin / CellSize);
         foreach (var (x0, z0, sx, sz) in footprints)
-            for (int z = Math.Max(0, z0); z < Math.Min(Cells, z0 + sz); z++)
-                for (int x = Math.Max(0, x0); x < Math.Min(Cells, x0 + sx); x++)
+            for (int z = Math.Max(0, before + z0); z < Math.Min(Cells, before + z0 + sz); z++)
+                for (int x = Math.Max(0, before + x0); x < Math.Min(Cells, before + x0 + sx); x++)
                     mask[z * Cells + x] = true;
         return mask;
     }
@@ -188,8 +204,8 @@ public sealed class WorldData
     /// </summary>
     public float Sample(float[] field, float xm, float zm)
     {
-        float fx = Math.Clamp(xm / SampleSpacing, 0, Samples - 1.001f);
-        float fz = Math.Clamp(zm / SampleSpacing, 0, Samples - 1.001f);
+        float fx = Math.Clamp((xm - Origin) / SampleSpacing, 0, Samples - 1.001f);
+        float fz = Math.Clamp((zm - Origin) / SampleSpacing, 0, Samples - 1.001f);
         int x = (int)fx, z = (int)fz;
         int i = z * Samples + x;
         return Maths.Bilinear(field[i], field[i + 1], field[i + Samples], field[i + Samples + 1], fx - x, fz - z);

@@ -9,7 +9,8 @@ between levels, as a general piece here rather than in mushrook-3d.
 
 - Layout: `rivers` (`RiverDefinition`), `surround` (`SurroundDefinition`). Both optional; without them a level generates
   as before.
-- `WorldData`: `Rivers`, `Bridge`, `Surround`, and `Origin` / `Hole` for the ring itself.
+- `WorldData`: `Rivers`, `Bridge`, `Surround` and `Apron`, and `Origin` / `Hole` for those two. Positions are always the map's metres.
+- `Terrain.World` is the map, `Terrain.Drawn` what is drawn and planted: the map with its apron. `Ground` and `Foliage` go with `Drawn`.
 - `Terrain.Suspend()` / `Resume()`: put a generated level away and bring it back without generating.
 - `src/features/WorldMap/`: `WorldMap.Open(definition, progress)`, `Close`, `WalkTo(point)`, `Enter()`, `Near`, `Traveller`,
   event `Entered`; `WorldProgress` (`At`: [x, z] in metres, `Cleared`) is plain data for the game's save. Definitions in `data/worlds/`.
@@ -60,6 +61,10 @@ standing on it. The level's size and sample spacing must match its `samples`.
   the sky and its mirror image in the water with the flat colour: without it a deep sea is black.
 - Terrains sharing an environment each copy it when they enter the scene. Copied at a terrain's first level, it held the light of
   another terrain's level: a world map opened from a dusk scene had no sky in its sea (2027-01-01).
+- The land beyond the map begins with an apron (60 m at most) as fine as the map, painted, planted, shaded and grassed in one go with it
+  (2027-01-01). Before, the 5 m ring started on the map's edge, and everything changed on that line: shore, blades, lawn colours, tree
+  shadows, the kind of wood. Heights go on turned about the edge, so slopes and coasts keep their direction. The map's own trees and
+  paint stay as they were. `SurroundStage.Floor` is the sea's ground with that land. A painted land gets no apron: its picture ends with it.
 - `surround` works for a painted land too: the wood goes on past the map (`painted_far`). Its ground is the palette's, not the
   painting, so the band's `tint` brings it near the painted edge. Its trees are entries of their own (`*_far`) that turn into pictures sooner.
 - Trees on the map keep `lightBeyond` 45: at 20 the board view cost 40% less, but crowns turned into soft pictures 30 m from the camera.

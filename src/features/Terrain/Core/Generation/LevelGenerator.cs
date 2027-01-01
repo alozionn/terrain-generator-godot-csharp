@@ -74,12 +74,12 @@ public static class LevelGenerator
         ClimateStage.Run(world, level.Climate, Seeds.Derive(level.Seed, "climate"));
         RegionStage.Run(world, level.Regions, Seeds.Derive(level.Seed, "regions"));
         BiomeStage.Run(world, foliageSets ?? [], Seeds.Derive(level.Seed, "biomes"));
-        world.Surround = SurroundStage.Run(world, layout.Surround, palette, level.Seed);
         if (world.Plan != null)
         {
             issues.AddRange(world.Plan.Problems);
             GraphStage.PinBiomes(world, world.Plan, issues);
         }
+        SurroundStage.Run(world, layout.Surround, palette, level.Seed);
         issues.AddRange(ConstraintStage.Run(world, zones, placements));
         if (world.Plan != null)
         {

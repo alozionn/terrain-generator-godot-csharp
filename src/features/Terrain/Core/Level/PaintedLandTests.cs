@@ -55,10 +55,9 @@ public class PaintedLandTests
     public async Task TheWoodGoesOnPastTheEdge()
     {
         var (result, _, layout) = Painted();
-        var ring = result.World.Surround ?? throw new InvalidOperationException("no land beyond the map");
         var meshes = Load<FoliageMeshSetDefinition>("foliage/meshes.json").Meshes.Select(m => m.Id).ToHashSet();
         var sets = layout.Surround.Foliage.Select(s => Load<FoliageSetDefinition>($"foliage/sets/{s}.json")).ToList();
-        var plants = SurroundStage.Plant(ring, layout.Surround, sets, 7);
+        var plants = SurroundStage.Plant(result.World, layout.Surround, sets, 7);
         float size = result.World.Size;
         var trees = plants.ByMesh.Values.SelectMany(l => l).ToList();
         int[] sides = [trees.Count(f => f.X < 0), trees.Count(f => f.X > size), trees.Count(f => f.Z < 0), trees.Count(f => f.Z > size)];

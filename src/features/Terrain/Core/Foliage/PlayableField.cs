@@ -45,10 +45,7 @@ public sealed class PlayableField
     public float At(float xm, float zm)
     {
         // WHY: a point on a playable cell is on the board even next to a non-playable sample
-        int cx = Math.Min(_w.Cells - 1, (int)(xm / _w.CellSize)),
-            cz = Math.Min(_w.Cells - 1, (int)(zm / _w.CellSize));
-        if (cx >= 0 && cz >= 0 && _w.IsPlayable(cx, cz)) return 0f;
-        return _w.Sample(_d, xm, zm);
+        return _w.IsPlayable(_w.Cell(xm), _w.Cell(zm)) ? 0f : _w.Sample(_d, xm, zm);
     }
 
     /// <summary>0 on the board and a metre past it, so nothing leans over its edge, easing to 1 over about fade metres.</summary>

@@ -41,7 +41,7 @@ public sealed class GrassMaps
         var clusters = paint.Def.Clusters;
         for (int i = 0; i < n * n; i++)
         {
-            float x = i % n * w.SampleSpacing, z = i / n * w.SampleSpacing;
+            float x = w.Origin + i % n * w.SampleSpacing, z = w.Origin + i / n * w.SampleSpacing;
             float grows = 0;
             var c = Vector3.Zero;
             for (int k = 0; k < paint.Grows.Length; k++)
@@ -57,6 +57,8 @@ public sealed class GrassMaps
             if (clusters.Threshold > -1f)
                 keep *= Maths.SmoothStep(clusters.Threshold, clusters.Threshold + MathF.Max(1e-3f, clusters.Softness),
                     drifts.Fbm(x * clusters.Frequency, z * clusters.Frequency, 2));
+            // WHY: blades end with the finely sampled land, so they thin out towards its edge; the ground there is painted as grass
+            if (w.Origin < 0f) keep *= Maths.SmoothStep(0f, -w.Origin * 0.5f, -w.Past(x, z));
             maps.Field[i * 4] = Maths.ToByte(grows * keep);
             maps.Field[i * 4 + 1] = Maths.ToByte(share[i]);
             maps.Field[i * 4 + 2] = Maths.ToByte(height[i] / MaxHeight);
@@ -84,8 +86,7 @@ public sealed class GrassMaps
             var own = Maths.ToLinear(LevelJson.ParseColor(def.Color));
             foreach (var f in placed)
             {
-                int i = w.Index(Math.Clamp((int)MathF.Round(f.X / w.SampleSpacing), 0, n - 1),
-                    Math.Clamp((int)MathF.Round(f.Z / w.SampleSpacing), 0, n - 1));
+                int i = w.Index(w.Nearest(f.X), w.Nearest(f.Z));
                 float b = def.Blades * f.Scale * f.Scale / area;
                 blades[i] += b;
                 height[i] += h * f.Scale * b;

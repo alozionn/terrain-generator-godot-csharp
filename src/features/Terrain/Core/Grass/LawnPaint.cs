@@ -24,7 +24,7 @@ public static class LawnPaint
         for (int z = 0; z < n; z++)
             for (int x = 0; x < n; x++)
             {
-                float px = x * w.SampleSpacing / def.MoundSize, pz = z * w.SampleSpacing / def.MoundSize;
+                float px = (w.Origin + x * w.SampleSpacing) / def.MoundSize, pz = (w.Origin + z * w.SampleSpacing) / def.MoundSize;
                 // WHY: bent coordinates, so mounds are not all round and their edges wander
                 float bx = px + 0.35f * seed.Fbm(px * 0.9f, pz * 0.9f, 2), bz = pz + 0.35f * seed.Fbm(px * 0.9f + 51f, pz * 0.9f - 23f, 2);
                 mounds[z * n + x] = 0.75f * Mound(seed, bx, bz) + 0.25f * Mound(seed, bx * 2.3f + 7f, bz * 2.3f - 3f);
@@ -61,7 +61,7 @@ public static class LawnPaint
             var tint = Vector3.Lerp(Vector3.One, shade, dark) * Vector3.Lerp(Vector3.One, lit, bright);
             if (patches.Length > 0) tint *= patches[i];
             // WHY: strong tones on bare cells would read as a rule of the game, not as light
-            float open = light.Board.Open(i % n * w.SampleSpacing, i / n * w.SampleSpacing, def.PlayableFade);
+            float open = light.Board.Open(w.Origin + i % n * w.SampleSpacing, w.Origin + i / n * w.SampleSpacing, def.PlayableFade);
             tint = Vector3.Lerp(Vector3.One, tint, Math.Clamp(grassy, 0f, 1f) * Maths.Lerp(def.PlayablePaint, 1f, open));
             ground.Tint[i] *= tint;
             if (foliage.CoverColor.Length > 0) foliage.CoverColor[i] *= Maths.ToLinear(tint);
@@ -79,7 +79,7 @@ public static class LawnPaint
         var tints = new Vector3[n * n];
         for (int i = 0; i < n * n; i++)
         {
-            float x = i % n * w.SampleSpacing / def.Size, z = i / n * w.SampleSpacing / def.Size;
+            float x = (w.Origin + i % n * w.SampleSpacing) / def.Size, z = (w.Origin + i / n * w.SampleSpacing) / def.Size;
             float bent = x + 0.3f * noise.Fbm(x * 1.7f + 11f, z * 1.7f, 2);
             float tone = Math.Clamp(2.4f * noise.Fbm(bent, z, 2), -1f, 1f);
             tints[i] = Vector3.Lerp(Vector3.One, tone > 0f ? warm : cool, Maths.SmoothStep(0f, 1f, MathF.Abs(tone)));

@@ -146,7 +146,7 @@ public sealed class GroundMaps
                     tint *= Vector3.Lerp(Vector3.One, biome.Tint[i], applies);
                     if (bi >= 0 && biome.PatchTex[bi] >= 0)
                     {
-                        float px = x * w.SampleSpacing, pz = z * w.SampleSpacing, f = biome.Frequency[i];
+                        float px = w.Origin + x * w.SampleSpacing, pz = w.Origin + z * w.SampleSpacing, f = biome.Frequency[i];
                         float p = biome.Amount[i] * applies
                                 * Maths.SmoothStep(biome.Threshold[i], biome.Threshold[i] + 0.25f,
                                     patchNoise.Fbm(px * f, pz * f, 3));
@@ -177,7 +177,7 @@ public sealed class GroundMaps
                 {
                     // WHY: layout graph roads, laid last so nothing breaks them up: the road texture down the middle,
                     // fading straight across its edge (which noise moves in and out) so the edge follows the road
-                    float px = x * w.SampleSpacing, pz = z * w.SampleSpacing;
+                    float px = w.Origin + x * w.SampleSpacing, pz = w.Origin + z * w.SampleSpacing;
                     float edge = w.RoadEdge[i] + road.Ragged * roadNoise.Fbm(px * 0.2f, pz * 0.2f, 2);
                     float onBoard = w.IsPlayable(Math.Min(w.Cells - 1, x / w.SamplesPerCell),
                         Math.Min(w.Cells - 1, z / w.SamplesPerCell)) ? road.Playable : 1f;
@@ -220,8 +220,8 @@ public sealed class GroundMaps
                 tint *= 1f + ero.Shade * w.Ridge[i];
 
                 float m = 1f + palette.Macro.Amount
-                    * macro.Fbm(x * w.SampleSpacing * palette.Macro.Frequency,
-                    z * w.SampleSpacing * palette.Macro.Frequency, 3);
+                    * macro.Fbm((w.Origin + x * w.SampleSpacing) * palette.Macro.Frequency,
+                    (w.Origin + z * w.SampleSpacing) * palette.Macro.Frequency, 3);
                 Settle(paint);
                 paint.CopyTo(maps.Weights.AsSpan(i * Slots, Slots));
                 maps.Tint[i] = tint * m;

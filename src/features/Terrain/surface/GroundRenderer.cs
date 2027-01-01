@@ -25,8 +25,8 @@ internal sealed class GroundRenderer
         foreach (var c in _chunks) c.MaterialOverride = material ?? _material;
     }
 
-    /// <summary>Off for ground nothing stands on (the land beyond the map).</summary>
-    public bool Collides { get; init; } = true;
+    /// <summary>The land things can stand on, the map without what lies beyond it; null for none.</summary>
+    public WorldData Solid { get; set; }
 
     public void Clear()
     {
@@ -90,13 +90,13 @@ internal sealed class GroundRenderer
                 await pace.Breathe();
             }
 
-        if (!Collides) return;
+        if (Solid is not { } s) return;
         // WHY: HeightMapShape3D is centred and one unit per sample; scale the shape, never the body
-        _body = new StaticBody3D { Name = "GroundCollision", Position = new Vector3(w.Size * 0.5f, 0, w.Size * 0.5f) };
+        _body = new StaticBody3D { Name = "GroundCollision", Position = new Vector3(s.Size * 0.5f, 0, s.Size * 0.5f) };
         _body.AddChild(new CollisionShape3D
         {
-            Shape = new HeightMapShape3D { MapWidth = w.Samples, MapDepth = w.Samples, MapData = w.Height },
-            Scale = new Vector3(w.SampleSpacing, 1, w.SampleSpacing),
+            Shape = new HeightMapShape3D { MapWidth = s.Samples, MapDepth = s.Samples, MapData = s.Height },
+            Scale = new Vector3(s.SampleSpacing, 1, s.SampleSpacing),
         });
         _parent.AddChild(_body);
     }
